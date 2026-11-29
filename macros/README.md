@@ -3,7 +3,7 @@
 Simcenter STAR-CCM+ Java macros that produce capsule artifacts. Run them from
 inside the simulation; they write files, they do not read the capsule back.
 
-Macros here are reusable across cases. `t7/` and `t8/` are the exceptions:
+Macros here are reusable across cases. `t7/`, `t8/` and `t9/` are the exceptions:
 each holds the chain that builds the capsules of one Part, for that Part's
 case. No capsule carries a copy of them; a capsule's `manifest.json` names
 what built it.
@@ -88,6 +88,34 @@ scalars as time statistics over whole periods of `cl`, and
 `tools/build_signals.py` writes `signals/` over the same window, as SPEC 0.11
 4.9.1 defines it. Both have a test beside them on synthetic signals. The plane
 and the view come from the extractor below, with the card in `examples/`.
+
+## t9/
+
+The post-processing chain behind `modes/` and `snapshots/` of the cylinder at
+Re 100, the Part 8 case. Three tools, in this order:
+
+1. `ExportSnapshots.java` continues the unsteady run and writes one CSV of
+   `u_over_U`, `v_over_U` and `omega_D_over_U` every 0.1 D/U on a fixed grid
+   of 241 by 121 nodes, with `snapshot_index.csv` beside them. The cadence,
+   the window and the grid are set by `T9_SNAP_*` keys, read from the
+   environment or from `t9_snapshots.properties`; the input `.sim` is never
+   overwritten.
+2. `tools/pod_modes.py` reads the snapshots and decomposes the velocity
+   fluctuation over the whole periods that `signals/signals.json` declares.
+   It writes `modes/` (the energies, the temporal coefficients and the modes
+   on a station) and the tables of the modes and of the phase-averaged
+   vorticity that the third step draws. It needs numpy.
+   `tools/check_snapshot.py` checks one snapshot against its grid, and
+   `tools/test_pod_modes.py` runs the decomposition on a synthetic travelling
+   wave.
+3. `RenderXyzTable.java` draws a table of X, Y, Z and scalar columns on the
+   region of a `.sim`, one PNG per column, with a fixed symmetric range. The
+   colormap is viridis unless `t9_render.properties` names another, and is
+   imported from `colormap_dir` when the `.sim` lacks it; the files are in
+   `extractor/colormaps/`. The `.sim` is never saved.
+
+The capsule records these three in `manifest.postprocess.chain`. Planes,
+views and `signals/` come from `t8/` and from the extractor.
 
 ---
 

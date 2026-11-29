@@ -4,6 +4,10 @@ What changed in the Simulation Capsule, newest first: the specification, the val
 
 ## Since 0.16 (on main)
 
+### The tools behind `modes/` and `snapshots/` (2026-11-28)
+
+`macros/t9/` holds the three tools that produce the `modes/` and `snapshots/` layers of the cylinder at Re 100: `ExportSnapshots.java` writes the velocity and vorticity snapshots on a fixed grid, `tools/pod_modes.py` decomposes them over whole periods and writes `modes/` and the render tables, and `RenderXyzTable.java` draws those tables. `tools/check_snapshot.py` and `tools/test_pod_modes.py` come with them. A capsule that carries these layers can now name every step of `manifest.postprocess.chain` by path and commit in this repository. `macros/README.md` describes the order.
+
 ### Every published capsule is kept as published (2026-11-27)
 
 `examples/as-published/` now holds every capsule exactly as its post shipped it, from Part 2 on, and `examples/frozen.sha256` guards 123 files instead of 39. Seven capsules joined the five of Parts 2 to 6: `capsule_naca0012_aoa7` as it stood when Part 6b was published on 2026-09-11, the five cubes of Parts 7 and 7a, and the cylinder of Part 8. The copies under `examples/` stay where they were, and from Part 7 on they are the same bytes.
