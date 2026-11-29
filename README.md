@@ -204,6 +204,7 @@ each one starts from.
 - [Wake Symmetry Breaking in Transient CFD: How the Initial Condition Selects the Side-Force Plane of a Cube at Re = 300](docs/side-runs/cube-re300-symmetry-plane/README.md) shows that the initial condition selects the plane in which the cube wake breaks symmetry, while drag and Strouhal numbers do not change.
 - [Symmetry-Plane Selection in the Cube Wake at Re = 300: Rotated, Tilted and Wide-Domain Runs](docs/side-runs/cube-re300-turned/README.md) turns and tilts the cube inside a fixed mesh and finds that the wake always oscillates in a plane through a face, while the mesh only decides which face.
 - [Strouhal and Drag of a 2D Cylinder from Re = 50 to 180: the Two Per Cent That Was the Domain](docs/side-runs/cylinder-re-sweep/README.md) sweeps the cylinder from Re 50 to 180 and traces a steady 2 per cent excess in Strouhal number to the side boundaries at 15 diameters, not to mesh or time step.
+- [Gradient Limiter and Recirculation Length of a Steady 2D Cylinder at Re = 700: One Switch, a Fifth of the Bubble](docs/side-runs/cylinder-limiter-bubble-length/README.md) takes the TVB factor of the gradient limiter from 1 to 0 on one steady mesh and finds the recirculation bubble a fifth shorter while the drag moves by 1.1 per cent.
 
 ## Repository contents
 
