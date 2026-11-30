@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.16"
-TOOL_VERSION = "1.17"
+SPEC_VERSION = "0.17"
+TOOL_VERSION = "1.18"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -188,6 +188,7 @@ SIGNED_TOLERANCE = 1e-6
 # a rule that arrived after it.
 SINCE_0_15 = (0, 15)
 SINCE_0_16 = (0, 16)
+SINCE_0_17 = (0, 17)
 SPEC_VERSION_FORM = re.compile(r"^(\d+)\.(\d+)$")
 # SPEC 4.2 since 0.15: a candidate was dropped or it sustained a scalar.
 CANDIDATE_STATUSES = ("discarded", "kept")
@@ -255,6 +256,16 @@ MEASURED_COLORMAP = "grayscale"
 # The comparison sign is not cosmetic: '>' cuts at the next level up and
 # roughly halves the reported fraction.
 THRESHOLD_COMPARISONS = (">=", ">")
+
+# SPEC 4.7 since 0.17: a pair says whether its number comes from the tables
+# behind the views or from the image, and a table pair declares its tables.
+PAIR_SOURCES = ("table", "image")
+AREA_SOURCES = ("exported", "estimated")
+TABLE_NAME_KEYS = ("base_table", "variant_table")
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+
+# SPEC 4.8 since 0.17: the layer folders the manifest records file by file.
+LAYER_DIRS = ("modes", "snapshots")
 
 # Below this a base value is practically zero and a relative delta computed
 # against it reports the divisor, not the difference.
@@ -1072,6 +1083,85 @@ def relative_against_zero(node, trail=()):
     return hits
 
 
+def is_span(value):
+    """A [low, high] pair of numbers, low first."""
+    return (isinstance(value, list) and len(value) == 2
+            and all(is_number(v) for v in value) and value[0] < value[1])
+
+
+def check_pair_table(check, root, rel, where, pair, difference):
+    """SPEC 4.7 since 0.17: a pair measured on tables declares them, the
+    window, the areas and the fraction. A pair with neither key was measured
+    on the image, as every pair before 0.17 was."""
+    source = pair.get("source")
+    table = pair.get("table")
+    if source is None and table is None:
+        return
+    flag = since(check, root, SINCE_0_17)
+    if source not in PAIR_SOURCES:
+        flag("%s/source is %r, the SPEC allows %s: a pair says where its "
+             "number comes from" % (where, source,
+                                    " or ".join(PAIR_SOURCES)), rel)
+        return
+    if source != "table":
+        if table is not None:
+            flag("%s carries a table block and its source is %r: the number "
+                 "of the pair has one origin" % (where, source), rel)
+        return
+    if not isinstance(table, dict):
+        flag("%s/source is table and the pair carries no table block"
+             % where, rel)
+        return
+    hashes = table.get("sha256")
+    for key in TABLE_NAME_KEYS:
+        if not (isinstance(table.get(key), str) and table[key]):
+            flag("%s/table/%s does not name a table" % (where, key), rel)
+        digest = hashes.get(key) if isinstance(hashes, dict) else None
+        if not (isinstance(digest, str) and SHA256_HEX.match(digest)):
+            flag("%s/table/sha256/%s is not a sha256: the tables are a link "
+                 "of the chain and are hashed like the rest" % (where, key),
+                 rel)
+    if table.get("area_source") not in AREA_SOURCES:
+        flag("%s/table/area_source is %r, the SPEC allows %s: an estimated "
+             "area is declared as estimated"
+             % (where, table.get("area_source"), " or ".join(AREA_SOURCES)),
+             rel)
+    window = table.get("window")
+    if not (isinstance(window, dict) and window):
+        flag("%s/table/window is missing: the changed fraction is a "
+             "fraction of the area inside it" % where, rel)
+    else:
+        for axis in sorted(window):
+            if not is_span(window[axis]):
+                flag("%s/table/window/%s is %r, not a [low, high] pair"
+                     % (where, axis, window[axis]), rel)
+    evaluated = table.get("area_evaluated")
+    if not (is_number(evaluated) and evaluated > 0):
+        flag("%s/table/area_evaluated is %r, not a positive area: a "
+             "fraction without its denominator cannot be checked"
+             % (where, evaluated), rel)
+    unmatched = table.get("area_unmatched")
+    if not (is_number(unmatched) and unmatched >= 0):
+        flag("%s/table/area_unmatched is %r: the area left without a pair "
+             "is published, zero included" % (where, unmatched), rel)
+    fraction = table.get("changed_area_fraction")
+    if not (is_number(fraction) and 0 <= fraction <= 1):
+        flag("%s/table/changed_area_fraction is %r, not a share between 0 "
+             "and 1: with source table it is the number of the pair"
+             % (where, fraction), rel)
+    floor = table.get("remap_floor")
+    identical = difference.get("mesh_identical") \
+        if isinstance(difference, dict) else None
+    if floor is None:
+        if identical is False:
+            flag("%s/table/remap_floor is missing and mesh_identical is "
+                 "false: on two meshes the pair publishes what the pairing "
+                 "alone changes" % where, rel)
+    elif not (is_number(floor) and 0 <= floor <= 1):
+        flag("%s/table/remap_floor is %r, not a share between 0 and 1"
+             % (where, floor), rel)
+
+
 def resolve_commit(root, repo, sha):
     """Return 'known', 'unknown', 'shallow' or 'unavailable' for a base
     commit.
@@ -1257,6 +1347,8 @@ def check_diff_manifest(root, entries):
             elif not re.match(r"^[a-z0-9_]+\.png$", value):
                 check.error("%s/%s is not a snake_case PNG filename: %s"
                             % (where, side, value), rel)
+        check_pair_table(check, root, rel, where, pair,
+                         data.get("difference"))
 
     deltas = data.get("scalar_deltas")
     if deltas is not None and not isinstance(deltas, (dict, list)):
@@ -2088,6 +2180,111 @@ def check_transient_layers(root, entries):
     return check
 
 
+def hash_matches(path, recorded):
+    """The recorded sha256 is the file's, or that of the same text with LF
+    line ends: a checkout that rewrote the line ends of a table has not
+    changed the capsule, and the rest of the validator reads it the same."""
+    if sha256_of(path) == recorded:
+        return True
+    if os.path.splitext(path)[1].lower() not in TEXT_SUFFIXES:
+        return False
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest() == recorded
+
+
+def check_layer_block(flag, root, layer, block, present):
+    """One layer folder against its block of the manifest."""
+    rel = "manifest.json"
+    if not isinstance(block.get("card"), dict):
+        flag("%s/card is %r, not the block of the case card that asked for "
+             "the layer" % (layer, block.get("card")), rel)
+    listed = block.get("files")
+    if not isinstance(listed, list):
+        flag("%s/files is not a list: every file of %s/ has an entry with "
+             "its path and sha256" % (layer, layer), rel)
+        return
+    recorded = {}
+    for index, entry in enumerate(listed):
+        name = entry.get("file") if isinstance(entry, dict) else None
+        if not (isinstance(name, str) and name):
+            flag("%s/files/%d names no file" % (layer, index), rel)
+            continue
+        recorded[name.replace("\\", "/")] = entry
+    for name in present:
+        entry = recorded.get(name)
+        if entry is None:
+            flag("not in %s/files of the manifest: every file of the "
+                 "folder has its entry" % layer, name)
+            continue
+        digest = entry.get("sha256")
+        if not (isinstance(digest, str) and SHA256_HEX.match(digest)):
+            flag("%s/files records no sha256 for %s" % (layer, name), rel)
+        elif not hash_matches(os.path.join(root, *name.split("/")), digest):
+            flag("the sha256 that %s/files records is not the file's"
+                 % layer, name)
+        if not name.lower().endswith(".png"):
+            continue
+        bar = entry.get("colorbar")
+        if not isinstance(bar, dict):
+            flag("%s/files records no colorbar for %s: a picture whose "
+                 "scale is not written down cannot be compared with "
+                 "anything" % (layer, name), rel)
+            continue
+        if not is_span(bar.get("range")):
+            flag("the colorbar of %s has no [min, max] range" % name, rel)
+        if not (isinstance(bar.get("colormap"), str) and bar["colormap"]):
+            flag("the colorbar of %s names no colormap" % name, rel)
+    for name in sorted(set(recorded) - set(present)):
+        flag("%s/files lists %s, which the capsule does not carry"
+             % (layer, name), rel)
+
+
+def check_layers_recorded(root, entries):
+    check = Check("layers_recorded", "The manifest records modes/ and "
+                  "snapshots/ and the chain that produced them", "SPEC 4.8")
+    files = [e.replace("\\", "/") for e in entries]
+    carried = {layer: sorted(f for f in files if f.startswith(layer + "/"))
+               for layer in LAYER_DIRS}
+    if not any(carried.values()):
+        check.skip("no modes/ or snapshots/")
+        return check
+    flag = since(check, root, SINCE_0_17)
+    rel = "manifest.json"
+    manifest = load_json(root, rel)
+    if not isinstance(manifest, dict):
+        flag("the capsule carries %s and no manifest.json that records them"
+             % " and ".join(layer + "/" for layer in LAYER_DIRS
+                            if carried[layer]), rel)
+        return check
+    for layer in LAYER_DIRS:
+        if not carried[layer]:
+            continue
+        block = manifest.get(layer)
+        if not isinstance(block, dict):
+            flag("no '%s' block with card and files: the manifest records "
+                 "each layer folder under its name" % layer, rel)
+            continue
+        check_layer_block(flag, root, layer, block, carried[layer])
+    post = manifest.get("postprocess")
+    chain = post.get("chain") if isinstance(post, dict) else None
+    if not (isinstance(chain, list) and chain):
+        flag("postprocess/chain is missing or empty: the tools that "
+             "produced the layers outside the adapter are named by path and "
+             "sha256, apart from the main chain", rel)
+        return check
+    for index, tool in enumerate(chain):
+        if not isinstance(tool, dict):
+            flag("postprocess/chain/%d is not an object" % index, rel)
+            continue
+        if not (isinstance(tool.get("path"), str) and tool["path"]):
+            flag("postprocess/chain/%d names no path" % index, rel)
+        digest = tool.get("sha256")
+        if not (isinstance(digest, str) and SHA256_HEX.match(digest)):
+            flag("postprocess/chain/%d carries no sha256" % index, rel)
+    return check
+
+
 def colorbars(node, trail=()):
     """Every colorbar object in the manifest, with where it sits."""
     if isinstance(node, dict):
@@ -2401,6 +2598,7 @@ CHECKS = [
     check_window_consistency,
     check_candidates,
     check_transient_layers,
+    check_layers_recorded,
     check_reference_block,
     check_dimensional_flags,
     check_extensions,

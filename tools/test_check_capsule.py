@@ -97,6 +97,22 @@ Three things are proved here.
     without its values and delta, and a line whose stem or header says too
     little warn, and fail under --strict. In a capsule that declares 0.15,
     or no version, the same defects are information.
+14. What 0.17 adds, SPEC 4.7 and 4.8. A capsule whose manifest declares
+    0.17 passes with modes/ and snapshots/ recorded file by file, each with
+    its sha256, the colorbar of every image and the chain of postprocess;
+    written with CRLF line ends it passes too, on the hashes of the LF
+    text. A file without its entry, a hash that is not the file's, an image
+    without colorbar, range or colormap, an entry for a file the capsule
+    does not carry, a block without its card, a folder without its block
+    and a chain that is missing or names a tool without path or sha256
+    warn, and fail under --strict. A pair of diff.json measured on tables
+    passes with its tables, hashes, window, areas and fraction; a source
+    outside table and image, a table block under source image, and a table
+    pair without a hash, a window, its areas, its fraction or, on two
+    meshes, the floor of the remap warn, and fail under --strict. In a
+    capsule that declares 0.16, or no version, the same defects are
+    information, and a pair without source is read as measured on the
+    image.
 
 Run: python test_check_capsule.py
 Exit 0 when all hold. Standard library only, temporary files, nothing
@@ -795,6 +811,108 @@ def build_v016(root, bad=False, declared="0.16", crlf=False):
         write(os.path.join(root, *rel.split("/")), text)
 
 
+def build_v017(root, bad=False, declared="0.17", crlf=False, bare=False):
+    """The transient capsule with its layers recorded as SPEC 0.17 asks.
+    Hashes of text files are those of the LF text, so the CRLF copy proves
+    that rewritten line ends do not break the record."""
+    texts = transient_files(False)
+    del texts["manifest.json"]
+    for rel, content in texts.items():
+        # Written as bytes: the hashes below are those of the LF text on
+        # every platform, and the CRLF copy holds CRLF and nothing else.
+        data = content.encode("utf-8")
+        target = os.path.join(root, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(data.replace(b"\n", b"\r\n") if crlf else data)
+    images = ("planes/plane_z0.png", "modes/mode_01_u.png",
+              "snapshots/snapshot_u_over_U_p25.png")
+    for rel in images:
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        write_png(os.path.join(root, *rel.split("/")))
+    bar = {"colormap": "viridis", "range": [-0.5, 0.5], "signed": True,
+           "levels": 255}
+
+    def entry(rel):
+        if rel in texts:
+            digest = sha256_hex(texts[rel].encode("utf-8"))
+        else:
+            digest = check_capsule.sha256_of(
+                os.path.join(root, *rel.split("/")))
+        out = {"file": rel, "sha256": digest}
+        if rel.endswith(".png"):
+            out["colorbar"] = dict(bar)
+        return out
+    modes = [entry(rel) for rel in sorted(list(texts) + list(images))
+             if rel.startswith("modes/")]
+    snapshots = [entry("snapshots/snapshot_u_over_U_p25.png")]
+    chain = [{"file": "pod_modes", "path": "macros/modes/pod_modes.py",
+              "sha256": sha256_hex(b"fixture pod_modes")},
+             {"file": "render_table", "path": "macros/modes/render_table.java",
+              "sha256": sha256_hex(b"fixture render_table")}]
+    manifest = {
+        "capsule": "capsule_transient_modes",
+        "modes": {"card": {"method": "pod", "station": "z0",
+                           "source": "user"}, "files": modes},
+        "snapshots": {"card": {"field": "u_over_U", "phases": [0.25],
+                               "source": "user"}, "files": snapshots},
+        "postprocess": {"chain": chain}}
+    if bad:
+        by_name = {e["file"]: e for e in modes}
+        modes.remove(by_name["modes/coefficients.csv"])
+        by_name["modes/modes.json"]["sha256"] = sha256_hex(b"another file")
+        del by_name["modes/modes_z0.csv"]["sha256"]
+        by_name["modes/mode_01_u.png"]["colorbar"] = {"note": "by eye"}
+        modes.append({"file": "modes/mode_03_u.png",
+                      "sha256": sha256_hex(b"not carried"),
+                      "colorbar": dict(bar)})
+        manifest["modes"]["card"] = None
+        del snapshots[0]["colorbar"]
+        chain[0] = {"step": "decomposition", "tool": "pod_modes"}
+    if bare:
+        manifest = {"capsule": "capsule_transient_modes"}
+    if declared:
+        manifest["spec_version"] = declared
+    write(os.path.join(root, "manifest.json"), json.dumps(manifest, indent=2))
+
+
+def table_pair(**changes):
+    """The pair of diff_manifest(), measured on tables (SPEC 4.7 since
+    0.17), before the changes a fixture applies to its table block."""
+    pair = dict(diff_manifest()["pairs"][0], source="table")
+    pair["table"] = {
+        "base_table": "table_cp_nearfield.csv",
+        "variant_table": "table_cp_nearfield.csv",
+        "sha256": {"base_table": sha256_hex(b"fixture base table"),
+                   "variant_table": sha256_hex(b"fixture variant table")},
+        "area_source": "exported",
+        "window": {"x": [-0.5, 1.5], "y": [-0.6, 0.6]},
+        "area_evaluated": 2.4, "area_unmatched": 0.0,
+        "changed_area_fraction": 0.075}
+    pair["table"].update(changes)
+    return pair
+
+
+def build_table_diff(root, pair, declared="0.17", mesh_identical=True):
+    """A variant whose diff.json carries that pair, in a capsule that
+    declares a version of the SPEC."""
+    difference = dict(diff_manifest()["difference"],
+                      mesh_identical=mesh_identical)
+    build_variant(root, overrides={"pairs": [pair],
+                                   "difference": difference})
+    manifest = {"capsule": "capsule_naca0012_aoa8"}
+    if declared:
+        manifest["spec_version"] = declared
+    write(os.path.join(root, "manifest.json"), json.dumps(manifest, indent=2))
+
+
+def pair_findings(root):
+    """What diff_manifest says of the pairs: the base of these fixtures is
+    not a repository, and its warning is not the subject."""
+    return [f for f in findings(root, "diff_manifest")
+            if f["message"].startswith("pairs/")]
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -885,6 +1003,40 @@ def main():
                                        "capsule_wake_re0600_h40")
             build_v016(v016[label], **options)
         v016_bad = v016["bad"]
+        v017 = {}
+        for label, options in (
+                ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"bad": True}),
+                ("bad_crlf", {"bad": True, "crlf": True}),
+                ("bare", {"bare": True}),
+                ("before", {"bad": True, "declared": "0.16"}),
+                ("silent", {"bad": True, "declared": None})):
+            v017[label] = os.path.join(workspace, "v017_" + label,
+                                       "capsule_transient_modes")
+            build_v017(v017[label], **options)
+        v017_bad = v017["bad"]
+        broken_table = {"sha256": {"base_table": sha256_hex(b"only one")},
+                        "area_source": "guessed", "window": {"x": [1.5, -0.5]},
+                        "area_evaluated": 0, "area_unmatched": None,
+                        "changed_area_fraction": 1.4}
+        tables = {}
+        for label, pair, options in (
+                ("ok", table_pair(), {}),
+                ("two_meshes", table_pair(remap_floor=0.004),
+                 {"mesh_identical": False}),
+                ("bad", table_pair(**broken_table),
+                 {"mesh_identical": False}),
+                ("before", table_pair(**broken_table),
+                 {"mesh_identical": False, "declared": "0.16"}),
+                ("raster", dict(table_pair(), source="raster"), {}),
+                ("both", dict(table_pair(), source="image"), {}),
+                ("blockless", dict(diff_manifest()["pairs"][0],
+                                   source="table"), {}),
+                ("image", dict(diff_manifest()["pairs"][0], source="image"),
+                 {}),
+                ("unsaid", diff_manifest()["pairs"][0], {})):
+            tables[label] = os.path.join(workspace, "tables_" + label,
+                                         "capsule_naca0012_aoa8")
+            build_table_diff(tables[label], pair, **options)
         build_v015(v015_ok)
         build_v015(v015_crlf, crlf=True)
         build_v015(v015_bad, bad=True)
@@ -1088,7 +1240,7 @@ def main():
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
-                     v016_bad):
+                     v016_bad, v017_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -1740,6 +1892,136 @@ def main():
             else:
                 print("PASS  a capsule that %s is told what 0.16 asks and "
                       "fails nothing" % said)
+
+        # 14. What 0.17 adds.
+        for label in ("ok", "crlf"):
+            got = failed_checks(v017[label], strict=True)
+            said = findings(v017[label], "layers_recorded")
+            if got or said:
+                failures.append("a 0.17 capsule with its layers recorded "
+                                "(%s) should pass strict in silence, failed "
+                                "%s: %s" % (label, sorted(got),
+                                            [findings(v017[label], c)
+                                             for c in got] or said))
+            elif status_of(v017[label], "layers_recorded") != "PASS":
+                failures.append("layers_recorded should run on it (%s)"
+                                % label)
+            else:
+                print("PASS  modes/ and snapshots/ recorded with hashes, "
+                      "colorbars and their chain pass strict (%s)" % label)
+
+        wanted = ["modes/card is None", "not in modes/files",
+                  "is not the file's", "records no sha256 for "
+                  "modes/modes_z0.csv", "has no [min, max] range",
+                  "names no colormap", "lists modes/mode_03_u.png",
+                  "records no colorbar for snapshots/",
+                  "postprocess/chain/0 names no path",
+                  "postprocess/chain/0 carries no sha256"]
+        said = ["%s %s" % (f["path"], f["message"])
+                for f in findings(v017_bad, "layers_recorded")]
+        absent = [w for w in wanted if not any(w in m for m in said)]
+        tight = failed_checks(v017_bad, strict=True)
+        if absent:
+            failures.append("0.17 fixture missed %s in %s" % (absent, said))
+        elif failed_checks(v017_bad):
+            failures.append("0.17 findings should warn, not fail: %s"
+                            % sorted(failed_checks(v017_bad)))
+        elif tight != {"layers_recorded"}:
+            failures.append("layers out of the record should fail only "
+                            "layers_recorded under --strict, failed %s"
+                            % sorted(tight))
+        elif failed_checks(v017["bad_crlf"], strict=True) != tight:
+            failures.append("CRLF changes the 0.17 findings: %s"
+                            % sorted(failed_checks(v017["bad_crlf"],
+                                                   strict=True)))
+        else:
+            print("PASS  a file without entry, a wrong hash, an image "
+                  "without colorbar and a tool without path or sha256 "
+                  "warn, fail strict, the same with CRLF line ends")
+
+        said = [f["message"] for f in findings(v017["bare"],
+                                                "layers_recorded")]
+        wanted = ["no 'modes' block", "no 'snapshots' block",
+                  "postprocess/chain is missing"]
+        absent = [w for w in wanted if not any(w in m for m in said)]
+        if absent or status_of(v017["bare"], "layers_recorded",
+                               strict=True) != "FAIL":
+            failures.append("layers nobody recorded should fail strict "
+                            "with %s, said %s" % (wanted, said))
+        else:
+            print("PASS  layer folders without their blocks and without "
+                  "chain warn, fail strict")
+
+        for label, said in (("before", "declares 0.16"),
+                            ("silent", "declares no version")):
+            got = failed_checks(v017[label], strict=True)
+            told = findings(v017[label], "layers_recorded")
+            if got:
+                failures.append("a capsule that %s is not held to 0.17, yet "
+                                "failed %s" % (said, sorted(got)))
+            elif len(told) < 10 or any(f["severity"] != check_capsule.INFO
+                                       for f in told):
+                failures.append("a capsule that %s should be told what 0.17 "
+                                "asks, as information: %s" % (said, told))
+            else:
+                print("PASS  a capsule that %s is told what 0.17 asks and "
+                      "fails nothing" % said)
+
+        quiet = {label: pair_findings(tables[label])
+                 for label in ("ok", "two_meshes", "image", "unsaid")}
+        if any(quiet.values()):
+            failures.append("a pair on tables in order, a pair on the image "
+                            "and a pair without source should pass: %s"
+                            % quiet)
+        else:
+            print("PASS  a pair measured on tables passes with its tables, "
+                  "window, areas and fraction; a pair without source is "
+                  "read as measured on the image")
+
+        wanted = ["sha256/variant_table is not a sha256",
+                  "area_source is 'guessed'", "window/x is [1.5, -0.5]",
+                  "area_evaluated is 0", "area_unmatched is None",
+                  "changed_area_fraction is 1.4",
+                  "remap_floor is missing and mesh_identical is false"]
+        told = pair_findings(tables["bad"])
+        said = [f["message"] for f in told]
+        absent = [w for w in wanted if not any(w in m for m in said)]
+        if absent:
+            failures.append("table fixture missed %s in %s" % (absent, said))
+        elif any(f["severity"] != check_capsule.WARN for f in told) \
+                or status_of(tables["bad"], "diff_manifest",
+                             strict=True) != "FAIL":
+            failures.append("a table block out of form should warn and "
+                            "fail strict, got %s" % told)
+        else:
+            print("PASS  a table pair without a hash, a window, its areas, "
+                  "its fraction or the floor of the remap warns, fails "
+                  "strict")
+
+        told = pair_findings(tables["before"])
+        if len(told) < 7 or any(f["severity"] != check_capsule.INFO
+                                for f in told):
+            failures.append("a 0.16 capsule should be told what 0.17 asks "
+                            "of a table pair, as information: %s" % told)
+        else:
+            print("PASS  a capsule that declares 0.16 is told what 0.17 "
+                  "asks of a table pair and fails nothing")
+
+        wanted = {"raster": "source is 'raster'",
+                  "both": "carries a table block and its source is 'image'",
+                  "blockless": "carries no table block"}
+        missed = {label: pair_findings(tables[label])
+                  for label, words in wanted.items()
+                  if [f["severity"] for f in pair_findings(tables[label])
+                      if words in f["message"]] != [check_capsule.WARN]}
+        if missed:
+            failures.append("a source outside table and image, a table "
+                            "under source image and source table without "
+                            "its block should fail strict: %s" % missed)
+        else:
+            print("PASS  a source outside table and image, a table block "
+                  "under source image and source table without its block "
+                  "warn, fail strict")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
 

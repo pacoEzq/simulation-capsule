@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.16. Draft.**
+**Version 0.17. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -63,7 +63,7 @@ inside it is spent from the token budget. A `README.md` sitting next to
 
 An alias is an identifier, not a record. It names what distinguishes this
 capsule from the others it will sit beside; everything else about how it was
-made is inside, in `environment` (4.2.1) and `manifest.json` (4.8). Six rules
+made is inside, in `environment` (4.2.1) and `manifest.json` (4.8). Seven rules
 cover every case so far.
 
 **A capsule on its own** is `capsule_<case>`, the case with the parameter
@@ -88,11 +88,22 @@ alias.
 alias on the reference and adds, on each variant, a suffix naming the
 variable and its value: `_ofm` for a second solver, `_m2` for a second mesh,
 `_single` for a second precision. The order is fixed: domain, solver, mesh,
-precision, replica (`_h40_ofm_m2`). A domain suffix names the extent that
+precision, layer, replica (`_h40_ofm_m2`). A domain suffix names the extent that
 differs and its value in reference lengths, `_h40` for a half-height of 40.
 The suffix repeats what `summary.json` already states, on purpose: the
 Reynolds number in `re0300` is also a key inside, and the alias is where a
 reader sees the variable before opening anything.
+
+**A capsule that adds layers to a published one** never takes its name. Two
+capsules with different content do not share an alias, even when one holds
+everything the other does: a reader who has the first and is handed the
+second must see from the name alone that there is more inside. The base keeps
+its alias; the new one adds a suffix naming the layer folder the base lacks,
+`capsule_cylinder_re0100_modes` for the cylinder with `modes/` and
+`snapshots/`. When several folders arrive together, the suffix names the one
+the others derive from: snapshots are rendered from the modes, so `_modes`.
+The layer goes after the precision and before the replica
+(`_ofm_modes_rep02`).
 
 A suffix never reuses the letter of a parameter of the same alias. Where
 it would, the suffix is spelled out: `_mesh2` next to a Mach number `m2`,
@@ -175,6 +186,14 @@ published, byte for byte, under `examples/as-published/`, and the validator
 reports their form as a warning. Their migrated copies, derived by script and
 subject to `--strict`, are the ones under `examples/`. The pair is the record of
 how the format got here, and the transformation between them is reproducible.
+
+`examples/as-published/` holds every published capsule, not only those five.
+A capsule enters it when the post that links it is published, as a copy, and
+from then on no byte of that copy moves: `examples/frozen.sha256` lists every
+file with its hash. The capsule under `examples/` is the current one. For
+Parts 2 to 6b it was derived from the published one as the format moved on;
+from Part 7 on it is the same capsule, byte for byte. A later capsule of the
+same case that holds something else takes another name (2.1).
 
 ### 3.2 Character set
 
@@ -715,6 +734,16 @@ Reached <max_iterations> iterations; <q> failed the stationarity gate in windows
 absolute log ratio of the two standard deviations and `over tolerance` means above
 `k_sd` divided by the square root of `n`; it is not `sd_log_ratio_over_tol`.
 
+A run can reach `max_iterations` with every gated quantity passing the gate
+and a signal that is still not flat. Its `stop_reason` names the quantity
+whose standard deviation over the last window is largest:
+
+```
+Reached <max_iterations> iterations; <q> passed the stationarity gate in windows <a>-<b> and <c>-<d> but its signal is not flat (sd = <x>, n = <n> cycles).
+```
+
+`x` is that standard deviation and `n` the cycle count, as above.
+
 **One window, two halves.** A periodic run has the one window of 4.9.1 and
 no second window to compare it with. Its gate reads the two halves of that
 window, the first `n_periods // 2` periods against the last
@@ -1022,6 +1051,38 @@ so that zero keeps a level of its own: `view_contract` then carries
 over 255. `diff.json` names both the published colormap and the
 measured one.
 
+**Subtract before rounding.** Where the solver can export the field behind a view
+as a table, the measured difference comes from the table, not from the image. A
+PNG holds 256 levels, so a difference taken between two quantized frames carries
+up to one level of error on every pixel, and a threshold in levels inherits it.
+The grayscale diff stays as the figure of the pair; the published fraction is the
+table's. Five rules make the table measurement reproducible:
+
+1. **Source.** The raw export of the section or surface the view draws: one row
+   per cell or face, with its centre, its area and the field. An area that was
+   estimated rather than exported is declared as estimated.
+2. **Pairing.** The difference is evaluated on the cells of the base. Each base
+   cell takes the value of the variant cell whose centre is nearest, and weighs
+   by its own area.
+3. **Window.** The changed fraction is a fraction of the area inside the window,
+   and the window is the framing of the view: the extent its camera shows,
+   declared in coordinates.
+4. **Different meshes.** When the two meshes differ, `mesh_identical` is `false`
+   and the pair publishes the floor of the remap: the changed fraction the pairing
+   alone produces, measured between the base and the base carried through the
+   variant's cell centres. A difference smaller than the floor is not read.
+5. **Unmatched cells.** A base cell is unmatched when the centre of its nearest
+   variant cell lies farther than 0.75 times the side of the larger of the two
+   cells. It is left out, and the area left out is published.
+
+A pair says where its number comes from in `source`, `table` or `image`; a
+pair without the key was measured on the image. With `table` the pair carries
+a `table` block: `changed_area_fraction` inside it is the number of the pair,
+and `changed_pixel_fraction` stays as a fact about the figure.
+`area_evaluated` is the area inside the window that found a pair and
+`area_unmatched` the area rule 5 left out, both in the units of the table;
+`remap_floor` is there whenever `mesh_identical` is `false`.
+
 **Threshold in physical units.** The threshold is declared in the units of the field
 together with its comparison sign, `>=`, and the equivalent in levels is derived
 from it. A threshold expressed as a percentage of RGB describes the instrument, not
@@ -1041,7 +1102,9 @@ not the parameter under study.
 **The instrument does not travel.** The grayscale renders live in `diffsrc/` while
 the measurement runs and stay outside the capsule; `diff.json` declares the recipe
 to regenerate them. A `diffsrc/` directory inside a capsule is an error whether or
-not `diff` is declared.
+not `diff` is declared. The tables of a pair measured on tables are instrument
+as well: they stay outside the capsule, and `diff.json` names them and their
+hashes.
 
 `diffsrc/` lives at the repository root, one subdirectory per capsule, and each
 frame keeps the filename of the view it was rendered from:
@@ -1054,7 +1117,9 @@ For every pair, `diff.json` declares the sha256 of both measured views in
 `instrument_sha256 { base_frame, variant_frame }`. The tool hashes all four before
 measuring and stops if any one does not match. A view re-exported without
 regenerating its frame leaves the frame hash intact, and a run that checked only the
-frames would return the previous number in silence.
+frames would return the previous number in silence. A pair measured on tables adds
+their link: `table.sha256 { base_table, variant_table }`, hashed before measuring
+like the rest.
 
 Schema of `diff.json`:
 
@@ -1075,7 +1140,13 @@ pairs[]   { name, question, base_view, variant_view,
             instrument_sha256 { base_frame, variant_frame }, output,
             threshold_physical, threshold_comparison: ">=", threshold_levels,
             level_size, changed_pixel_fraction, max_delta_levels,
-            max_delta_physical }
+            max_delta_physical, source: "table" | "image",
+            table { base_table, variant_table,
+                    sha256 { base_table, variant_table },
+                    area_source: "exported" | "estimated",
+                    window { x, y, z },
+                    area_evaluated, area_unmatched, remap_floor,
+                    changed_area_fraction } }
 scalar_deltas { delta_cl, delta_cd, delta_cd_pressure, delta_cd_friction,
                 delta_cp_min, delta_cm_quarter_chord }
 known_differences[]
@@ -1110,6 +1181,18 @@ Macros are idempotent, fail loudly on missing preconditions, and never invent ob
 names. Each script or macro in the chain declares the solver build it was verified
 against.
 
+A capsule with `modes/` or `snapshots/` records them in two more blocks
+of the manifest, one per folder, keyed by the folder name. Each block holds
+`card`, the block of the case card that asked for the layer, copied as it
+was, and `files`, one entry per file with its path inside the capsule,
+`file`, and its `sha256`. Every image entry also carries its `colorbar` as
+3.3 asks for it: the range and the colormap, and `signed` and `levels`
+where they apply. A third block, `postprocess`, holds the `chain` of
+the tools that produced those folders outside the solver adapter, each by
+`path` and `sha256` like the main chain. The layers are post-processing of
+the solution, not part of the export, and a reader must be able to tell the
+two chains apart.
+
 Specified in Part 7.
 
 ### 4.9 `signals/`, `modes/`, `snapshots/` (provisional)
@@ -1124,6 +1207,17 @@ explains the rest.
 
 All three are specified below; `modes/` and `snapshots/` are written up in
 Part 9.
+
+**The package hands the layers over.** The adapter that writes `modes/`
+or `snapshots/` puts next to them a `postprocess.json` with two keys:
+`chain`, the tools that computed and drew the layers, by path and sha256,
+and `images`, the colorbar of every PNG, keyed by its path inside the
+capsule (`modes/mode_01_u.png`). The extractor copies both folders as
+they are, hashes every file and moves both keys into the manifest (4.8).
+It refuses a package with one of the folders and no `chain`, or with an
+image whose colorbar is not declared: a picture whose scale is not written
+down cannot be compared with anything (3.3). `postprocess.json` itself
+stays out of the capsule: what it says lives in the manifest.
 
 #### 4.9.1 `signals/`
 
@@ -1261,7 +1355,11 @@ whose energies differ by less than 20 percent, is rotated so that its first
 member crosses zero upward at phase 0 of the reference signal and its second
 lags a quarter of its period. A single mode takes the sign that makes its
 largest tabulated value positive. The energy is published per pair, which the
-rotation leaves unchanged, and per member as measured.
+rotation leaves unchanged, and per member as measured. Within a pair the order
+is the gauge's, not the energy's: the first member is the one that crosses
+zero upward at phase 0. Its measured energy can be the smaller of the two, so
+`energy_fraction` need not decrease within a pair, and `cumulative` follows
+the published order. Outside pairs, modes go in decreasing energy.
 
 **`modes.json`.**
 
@@ -1342,7 +1440,8 @@ pairing, image geometry, whether a view shows a field (4.6), whether a compact
 `setup.txt` decodes (4.1), whether the transient layers add up (4.9), whether
 a table says how its values were formed (3.6), whether a line is named by
 the coordinates it holds (4.3.1), whether the statistics share a span or
-say why not (4.2.2) and the rules of section 3. It does not read
+say why not (4.2.2), whether the manifest records the layers a capsule
+carries (4.8) and the rules of section 3. It does not read
 archives, so run it on the expanded directory.
 
 It checks form, not plausibility. `pressure.cp_stagnation` in
@@ -1375,6 +1474,7 @@ case before anything is corrected.
 | 0.14 | `modes/` and `snapshots/` specified (4.9.2, 4.9.3); the period cycle by cycle in `signals.json` (4.9.1); `phase_mean`, the eighth `_statistic` (4.2.2, 3.6); a signed field on a symmetric range (3.3); optional `mesh.wall` (4.2.2). The file names allowed in `modes/` and `snapshots/` change. Two new checks: see below. |
 | 0.15 | What a reader would otherwise supply: `candidates` and the token of a station (4.2); the basis of a duration in its key, one span or `windows_note`, the circular mean of an angle (4.2.2); the gate of a single window on its two halves, other stopping rules and the meaning of `solver_regime_mismatch` (4.2.3). Two parameters and a replica in an alias (2.1); a signed field in an odd number of levels, 255 (3.3, 4.7); `spec_version` in `manifest.json` (4.8). Three new checks, counted from the version a capsule declares: see below. |
 | 0.16 | A case computed on part of a symmetric body: `symmetry` (4.2). `lines/`, the station of one dimension less, a CSV with no image (4.3.1). The extent of the domain, `domain` (4.2), and a study of it, `discretization.domain` (4.2.4). The domain as the first suffix of an alias, and a suffix that never reuses the letter of a parameter (2.1). One new check, counted from the version a capsule declares: see below. |
+| 0.17 | The number of a diff taken from the tables behind its views, with the image kept as the figure (4.7). A capsule that adds layers to a published one takes a suffix naming the layer (2.1); `modes/`, `snapshots/` and the chain that produced them are recorded in `manifest.json` (4.8, 4.9). `examples/as-published/` holds every published capsule (3.1). A `stop_reason` for a run that passes its gate and is not flat (4.2.3); the order within a pair of modes (4.9.2). One new check, counted from the version a capsule declares: see below. |
 
 ### 0.3 → 0.4
 
@@ -1654,3 +1754,37 @@ case before anything is corrected.
   `manifest.json` declares 0.16 or later (4.8). The Ahmed body keeps its
   `domain` block with `x`, `y` and `z`, and the jet its
   `geometry.domain_x_D`; `_m2` stays as published.
+
+### 0.16 → 0.17
+
+- 4.7: the number of a pair comes from the tables behind its views where
+  the solver can export them. Five rules fix the source, the pairing by
+  nearest centre on the cells of the base, the window, the floor of the
+  remap between two meshes and the cells left without a pair.
+  `pairs[]` gains `source` and, for `table`, a `table` block with the
+  hashes of both tables, the window, the areas, `remap_floor` and
+  `changed_area_fraction`. The grayscale diff stays as the figure. The
+  tables are instrument and stay outside the capsule. `diff_manifest`
+  checks the block where a pair declares `table`; a pair without `source`
+  was measured on the image, as every published pair was.
+- 2.1: a capsule that adds layers to a published one takes a suffix naming
+  the layer folder, `_modes`; the order of suffixes is domain, solver,
+  mesh, precision, layer, replica.
+- 4.8, 4.9: a capsule with `modes/` or `snapshots/` records each folder in
+  a block of `manifest.json`, with the card block that asked for it and
+  every file by path and sha256, the colorbar of every image, and the
+  chain of the tools that produced them in `postprocess`. The package
+  hands them over in `postprocess.json`, which stays out of the capsule.
+  New check `layers_recorded`: every file of both folders has its entry,
+  the hash is the file's, every image has a colorbar with its range and
+  colormap, and `postprocess.chain` names each tool by path and sha256.
+- 3.1: `examples/as-published/` holds every published capsule, copied when
+  its post is published and frozen from then on.
+- 4.2.3: a `stop_reason` template for a run that reaches `max_iterations`
+  with every gated quantity passing and a signal that is not flat.
+- 4.9.2: within a pair the order is the gauge's, so `energy_fraction` need
+  not decrease inside it; outside pairs, modes go in decreasing energy.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None carries `modes/`,
+  `snapshots/` or a pair measured on tables, and what 0.17 adds is counted
+  only where `manifest.json` declares 0.17 or later (4.8).

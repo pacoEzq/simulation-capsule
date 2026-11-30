@@ -2,7 +2,11 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.16 (on main)
+## 0.17 (2026-11-30)
+
+### A diff measured on tables, and layers on the record
+
+Where the solver can export the field behind a view as a table, the number of a pair in `diff.json` comes from the two tables, subtracted before anything is rounded to the levels of a PNG; the grayscale diff stays as the figure of the pair. A capsule that adds layers to a published one takes a suffix naming the layer, `_modes`, and its manifest records `modes/` and `snapshots/` file by file, with the chain of the tools that produced them. Section 3.1 says what `examples/as-published/` holds since 2026-11-27: every published capsule. A `stop_reason` covers the run that passes its gate and is not flat, and within a pair of modes the order is the gauge's. One new check, `layers_recorded`: `check_capsule.py` 1.18 runs twenty-nine.
 
 ### The tools behind `modes/` and `snapshots/` (2026-11-28)
 

@@ -226,7 +226,7 @@ each one starts from.
 A capsule gets checked twice, by a program and by a reader.
 
 The program is [`tools/check_capsule.py`](tools/check_capsule.py), which turns the
-mechanical parts of the SPEC into twenty-eight checks: standard library only,
+mechanical parts of the SPEC into twenty-nine checks: standard library only,
 nothing to install. A capsule runs the checks its layers call for, and
 [`tools/README.md`](tools/README.md) says which. Every capsule in `examples/`
 runs through it on every push.
