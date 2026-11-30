@@ -64,6 +64,31 @@ three up to St 2: less than the one plane beside it. The run behind it wrote
 15,000 time steps of each signal; folded onto one cycle and its frequencies,
 that history fits in under a third of the capsule.
 
+## Part 9
+
+`capsule_cylinder_re0100_modes`, the same cylinder with `modes/` and
+`snapshots/`. Measured on 2026-11-30 with the same tool, LF endings.
+
+| Artifact | Part | cylinder_re0100_modes |
+|---|---|---|
+| `setup.txt` | T1 | 7,274 |
+| `summary.json` | T2 | 970 |
+| `planes/` | T3 | 13,705 |
+| `views/` | T6 | 1,200 |
+| `manifest.json` | T7 | 2,840 |
+| `signals/` | T8 | 10,533 |
+| `snapshots/` | T8/T9 | 2,400 |
+| `modes/` | T9 | 14,798 |
+| Text, measured | | 46,520 |
+| Images, estimated | | 7,200 |
+| **Total** | | **54,000** |
+| Share of a 60,000 token budget | | 90% |
+
+`modes/` costs 14,798 tokens, and 9,695 of them are one table: two modes of two
+components on the 620 nodes of the plane. The two mode images cost 2,400, and
+`modes.json` with the coefficients over 32 phases, 2,703. The two layers and
+their record in the manifest take the cylinder from 59% to 90% of the budget.
+
 ## What the numbers say
 
 **Numeric data is the expensive layer, not the pictures.** Images account for

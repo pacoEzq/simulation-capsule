@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.17 (on main)
+
+### `capsule_cylinder_re0100_modes`, the cylinder with `modes/` and `snapshots/` (2026-11-30)
+
+A thirteenth example capsule, for Part 9. It is the cylinder of `capsule_cylinder_re0100` extracted again with the extractor at `f924e37`, under SPEC 0.16, with two more layers made by the tools in `macros/t9/`: `modes/`, a proper orthogonal decomposition of the wake over the 32 periods of `signals/`, and `snapshots/`, two images of the phase-mean vorticity. It costs 54,000 tokens, 90% of the budget. It carries its own name because it holds more than the capsule it starts from (SPEC 2.1); `capsule_cylinder_re0100` stays as Part 8 published it. The scalars of the two agree to three significant figures, and the note of the new capsule lists the differences.
+
 ## 0.17 (2026-11-30)
 
 ### A diff measured on tables, and layers on the record

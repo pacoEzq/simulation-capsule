@@ -1,0 +1,40 @@
+# coefficients over tU/D 105.523 to 299.899 | 32 periods, St 0.1646 | 32 phases | 1943 samples every tU/D 0.1 | nondimensional
+# window: 32 whole periods of cl, from the first upward crossing of the fluctuation of cl about its mean over the search range tU/D 100 to 300 to the last upward crossing at or before 300
+# column phase: j / 32, j = 0 to 31; phase 0 at each upward crossing of cl, phase j by linear interpolation in time between samples within each cycle
+# column a01_mean: mean over the 32 cycles of the coefficient of POD mode 1 at that phase, in units of U, interpolated linearly in time between samples
+# column a01_sd: sample standard deviation over the 32 cycles of the coefficient of POD mode 1 at that phase: the spread from one cycle to the next
+# column a02_mean: mean over the 32 cycles of the coefficient of POD mode 2 at that phase, in units of U, interpolated linearly in time between samples
+# column a02_sd: sample standard deviation over the 32 cycles of the coefficient of POD mode 2 at that phase: the spread from one cycle to the next
+phase,a01_mean,a01_sd,a02_mean,a02_sd
+0,-0.000373797,7.11539e-05,-0.211506,8.08324e-05
+0.03125,0.0395745,6.9754e-05,-0.207327,8.12681e-05
+0.0625,0.0782789,7.26465e-05,-0.195422,8.34977e-05
+0.09375,0.114198,6.95188e-05,-0.176064,8.54504e-05
+0.125,0.145832,6.85021e-05,-0.149807,8.68535e-05
+0.15625,0.171804,7.53432e-05,-0.117495,8.50491e-05
+0.1875,0.190955,7.90925e-05,-0.0802827,7.87608e-05
+0.21875,0.202458,8.79734e-05,-0.0396507,6.86641e-05
+0.25,0.205891,8.59447e-05,0.00265348,6.39536e-05
+0.28125,0.20127,8.29326e-05,0.0447411,6.46083e-05
+0.3125,0.188958,7.66578e-05,0.0847883,6.97162e-05
+0.34375,0.169584,7.36935e-05,0.121183,7.17707e-05
+0.375,0.143978,6.99711e-05,0.152588,8.1888e-05
+0.40625,0.113106,7.07728e-05,0.177951,7.61815e-05
+0.4375,0.0780665,6.87354e-05,0.196509,7.68474e-05
+0.46875,0.0400546,6.5442e-05,0.207743,8.02043e-05
+0.5,0.000371266,6.08684e-05,0.21134,8.28258e-05
+0.53125,-0.0395704,5.87493e-05,0.207161,8.70892e-05
+0.5625,-0.0782671,5.83539e-05,0.195252,8.52284e-05
+0.59375,-0.114182,6.59754e-05,0.175897,8.0141e-05
+0.625,-0.145815,7.19359e-05,0.149642,7.54091e-05
+0.65625,-0.17179,7.78711e-05,0.11733,7.18731e-05
+0.6875,-0.190949,9.04001e-05,0.0801196,6.52615e-05
+0.71875,-0.202452,8.409e-05,0.0394838,6.33029e-05
+0.75,-0.20589,8.48023e-05,-0.00282141,6.04001e-05
+0.78125,-0.201273,8.53921e-05,-0.0449089,5.94243e-05
+0.8125,-0.188966,8.30759e-05,-0.0849546,6.098e-05
+0.84375,-0.169599,7.92632e-05,-0.121348,6.92263e-05
+0.875,-0.143993,7.42004e-05,-0.152749,7.03447e-05
+0.90625,-0.113127,6.59714e-05,-0.178115,7.90432e-05
+0.9375,-0.0780878,6.34761e-05,-0.196675,7.79172e-05
+0.96875,-0.0400724,6.14401e-05,-0.207913,8.02705e-05

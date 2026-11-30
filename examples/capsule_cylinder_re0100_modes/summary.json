@@ -1,0 +1,126 @@
+{
+  "reference": {
+    "length_scale_D_m": 1.0,
+    "velocity_m_per_s": 1.0,
+    "density_kg_per_m3": 1.0,
+    "dynamic_viscosity_pa_s": 0.01,
+    "re": 100,
+    "note": "Only dimensional block in this file. Unit values: D is the cylinder diameter and re = rho U D / mu. All other scalars are nondimensional groups."
+  },
+  "mesh": {
+    "cells": 179040
+  },
+  "environment": {
+    "solver": "Simcenter STAR-CCM+",
+    "version": "2606",
+    "build": "21.04.007",
+    "platform": "linux-x86_64-2.28",
+    "precision": "double"
+  },
+  "forces": {
+    "cd": 1.3208579290129852,
+    "cd_sd": 0.006119406130576012,
+    "cd_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "cd_n_windows": 1,
+    "cd_rms": 0.006119406130576012,
+    "cd_rms_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "cd_rms_n_windows": 1,
+    "cd_statistic": "time_mean",
+    "cd_t_start": 105.52290410971186,
+    "cd_t_end": 299.8992064225262,
+    "cd_n_periods": 32,
+    "cd_rms_statistic": "time_rms",
+    "cd_rms_t_start": 105.52290410971186,
+    "cd_rms_t_end": 299.8992064225262,
+    "cd_rms_n_periods": 32,
+    "cl": -0.00011674526269308513,
+    "cl_sd": 0.22137626363895882,
+    "cl_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "cl_n_windows": 1,
+    "cl_rms": 0.22137626363895882,
+    "cl_rms_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "cl_rms_n_windows": 1,
+    "cl_statistic": "time_mean",
+    "cl_t_start": 105.52290410971186,
+    "cl_t_end": 299.8992064225262,
+    "cl_n_periods": 32,
+    "cl_rms_statistic": "time_rms",
+    "cl_rms_t_start": 105.52290410971186,
+    "cl_rms_t_end": 299.8992064225262,
+    "cl_rms_n_periods": 32,
+    "formed": "time_mean over 32 whole periods of cl, tU/D 105.523 to 299.899"
+  },
+  "temporal": {
+    "st": 0.16462912206500177,
+    "st_n_cycles": 32,
+    "st_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "st_method": "n / (t_end - t_start), upward crossings of cl - mean(cl) in tU/D 100 to 300",
+    "cl_amplitude": 0.3131532600676627,
+    "cl_amplitude_window_tU_over_L": [
+      105.52290410971186,
+      299.8992064225262
+    ],
+    "cl_amplitude_method": "mean over whole periods of half the peak-to-peak cl",
+    "cl_peak_to_peak": 0.6263065201353254,
+    "formed": "upward crossings of cl - mean(cl) in tU/D 100 to 300, 32 whole periods of cl, tU/D 105.523 to 299.899",
+    "st_statistic": "whole_periods_per_time",
+    "st_t_start": 105.52290410971186,
+    "st_t_end": 299.8992064225262,
+    "st_n_periods": 32,
+    "cl_amplitude_statistic": "mean_half_peak_to_peak",
+    "cl_amplitude_t_start": 105.52290410971186,
+    "cl_amplitude_t_end": 299.8992064225262,
+    "cl_amplitude_n_periods": 32,
+    "cl_peak_to_peak_statistic": "mean_peak_to_peak",
+    "cl_peak_to_peak_t_start": 105.52290410971186,
+    "cl_peak_to_peak_t_end": 299.8992064225262,
+    "cl_peak_to_peak_n_periods": 32
+  },
+  "window": {
+    "search_tU_over_L": [
+      100.0,
+      300.0
+    ],
+    "method": "first upward crossing of cl - mean(cl) at or after t0 to the last at or before t1; mean(cl) over the samples in [t0, t1]",
+    "t_start": 105.52290410971186,
+    "t_end": 299.8992064225262,
+    "n_periods": 32,
+    "halves": {
+      "n_periods_each": 16,
+      "threshold": 0.001,
+      "first": {
+        "t_start": 105.52290410971186,
+        "t_end": 202.71369373839215,
+        "cd_mean": 1.3208130704233703,
+        "cl_rms": 0.2213464948235524
+      },
+      "second": {
+        "t_start": 202.71369373839215,
+        "t_end": 299.8992064225262,
+        "cd_mean": 1.3209027900383157,
+        "cl_rms": 0.22140602792502573
+      },
+      "rel_diff": {
+        "cd_mean": 6.792525749719296e-05,
+        "cl_rms": 0.00026892269521009896
+      },
+      "pass": true,
+      "reason": null
+    }
+  }
+}
