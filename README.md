@@ -261,11 +261,11 @@ form. That is the record, not a regression, and it is why the commands above nam
 ## Status
 
 The specification tracks the series and is incomplete by design: layers are
-specified as their tutorial publishes. Parts 1 to 8 are out (7a, 7b, 7c, 8a,
+specified as their tutorial publishes. Parts 1 to 9a are out (7a, 7b, 7c, 8a,
 8b), and Part 6b with them. Everything from `setup.txt` through `views/` is
 settled, and so is the `diff` extension of 4.7. Section 4.8, the manifest, is
-still marked provisional. The transient layers, `signals/` included, and the
-disclosure audit are still moving.
+still marked provisional. The transient layers, `signals/` and `modes/`
+included, and the disclosure audit are still moving.
 
 Breaking changes to settled layers get a version bump and a note in `SPEC.md`.
 
