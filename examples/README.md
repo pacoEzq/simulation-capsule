@@ -39,7 +39,7 @@ Each name opens the capsule's case card, which links to its files.
 | [`capsule_cube_re1000`](capsule_cube_re1000.md) | Cube, Re 1000, laminar | `+ diff.json`, `diff/` | Part 7 | [7b](../probes/part-7b_cube_re0100_re3000.md), [7c](../probes/part-7c_cube_re0100_re3000.md) |
 | [`capsule_cube_re3000`](capsule_cube_re3000.md) | Cube, Re 3000, laminar | `+ diff.json`, `diff/` | Part 7 | [7b](../probes/part-7b_cube_re0100_re3000.md), [7c](../probes/part-7c_cube_re0100_re3000.md) |
 | [`capsule_cylinder_re0100`](capsule_cylinder_re0100.md) | Cylinder, Re 100, laminar, 2D, unsteady | `+ signals/` | Part 8 | [8a](../probes/part-8a_cylinder_re0100.md), [8b](../probes/part-8b_cylinder_re0100.md) |
-| [`capsule_cylinder_re0100_modes`](capsule_cylinder_re0100_modes.md) | The same cylinder and the same run | `+ modes/`, `snapshots/` | Part 9, not yet published | none yet |
+| [`capsule_cylinder_re0100_modes`](capsule_cylinder_re0100_modes.md) | The same cylinder and the same run | `+ modes/`, `snapshots/` | Part 9a | [9a](../probes/part-9a_cylinder_re0100_modes.md) |
 
 Read down the table and the format assembles itself: scalars, then sections, then a
 volume sample, then named features, then curated views, then a comparison
@@ -50,8 +50,7 @@ into modes.
 Each directory here is the current copy of its capsule. The capsule exactly as
 its post shipped it is kept, frozen, under
 [`as-published/`](as-published/README.md), one for every part from Part 2 on.
-From Part 7 on the two are the same bytes. `capsule_cylinder_re0100_modes` has no
-copy there yet: it joins when Part 9 is published.
+From Part 7 on the two are the same bytes.
 
 Every capsule from Part 2 to Part 6 was handed whole to a language model and
 questioned about its own case before it was published: one reader each from
@@ -100,7 +99,7 @@ format.
 
 Between 8,400 and 65,000 tokens for the capsules of Parts 2 to 6b, measured per
 artifact in [token-ledger.md](token-ledger.md), which also measures the Part 8
-cylinder at 35,000, and at 54,000 with the `modes/` and `snapshots/` of Part 9.
+cylinder at 35,000, and at 54,000 with the `modes/` and `snapshots/` of Part 9a.
 The Part 7 capsules are not in the ledger yet.
 
 The headline is not the one most people expect. Images are cheap: they account for

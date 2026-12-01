@@ -67,6 +67,7 @@ became visible only after the fact.
 | 7c | no new file | 2 | [part-7c_cube_re0100_re3000.md](part-7c_cube_re0100_re3000.md) |
 | 8a | `+ signals/`, set aside by the prompt | 2 | [part-8a_cylinder_re0100.md](part-8a_cylinder_re0100.md) |
 | 8b | `+ signals/` | 2 | [part-8b_cylinder_re0100.md](part-8b_cylinder_re0100.md) |
+| 9a | `+ modes/`, with `signals/` set aside by the prompt | 3 | [part-9a_cylinder_re0100_modes.md](part-9a_cylinder_re0100_modes.md) |
 
 A probe of the format rather than of a part sits beside them:
 [setup-notation_cylinder_re0100.md](setup-notation_cylinder_re0100.md), the

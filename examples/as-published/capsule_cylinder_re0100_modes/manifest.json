@@ -1,0 +1,438 @@
+{
+  "capsule": "capsule_cylinder_re0100_modes",
+  "spec_version": "0.16",
+  "produced": "20261130T160438Z",
+  "written_by": "extract_capsule.py",
+  "card_source": "user",
+  "card": {
+    "file": "card.json",
+    "sha256": "4c21a80671c593d653bf1b0b505c7f6369e9244fdc813ecf9ea7f02aba0e06fc",
+    "version": 0
+  },
+  "body": {
+    "alias": "cylinder_re0100_modes",
+    "length": {
+      "symbol": "D",
+      "meaning": "cylinder diameter",
+      "source": "read"
+    },
+    "velocity": {
+      "symbol": "U",
+      "meaning": "inlet speed",
+      "source": "read"
+    },
+    "group": {
+      "symbol": "Re",
+      "value": 100,
+      "definition": "rho*U*D/mu",
+      "source": "read"
+    },
+    "regime": {
+      "value": "unsteady, laminar, implicit second-order transient, dt U/D = 0.02",
+      "source": "read"
+    },
+    "formation": {
+      "scalars": "time_mean over 32 whole periods of cl, tU/D 105.523 to 299.899",
+      "fields": "time_mean and time_rms over tU/D 100 to 300",
+      "source": "read"
+    },
+    "colormap": "viridis"
+  },
+  "adapter": {
+    "adapter": "starccm",
+    "solver": "Simcenter STAR-CCM+",
+    "version": "2606",
+    "build": "21.04.007",
+    "platform": "linux-x86_64-2.28",
+    "precision": "double",
+    "sim": {
+      "file": "cyl_L4_t300_xtr.sim",
+      "sha256": "ccd1150d97429179febc9ad83caead3e08ac8108a11752c2554c53262129814e"
+    },
+    "chain": [
+      {
+        "file": "station_builder",
+        "path": "macros/extractor/station_builder.java",
+        "sha256": "79b8e51c7ba8dccd5b6c3c361ad77c1126207b3078286c8f37b2b394ad686dd7"
+      },
+      {
+        "file": "output_exporter",
+        "path": "macros/extractor/output_exporter.java",
+        "sha256": "c057f9a6d52181857864eec7e0a05d275f30577e2ba99b58792e81702ca9e068"
+      },
+      {
+        "file": "object_audit",
+        "path": "macros/extractor/object_audit.java",
+        "sha256": "9551b819546baa36af6a17b14db574f8241d37fbbe84037afd47d4e16e625edb"
+      },
+      {
+        "file": "manifest_writer",
+        "path": "macros/extractor/manifest_writer.java",
+        "sha256": "7da9149358a03f63c8a28e74d762de563aed4ef3dd9954bb23cee83f86f4f299"
+      }
+    ],
+    "mesh": {
+      "cells": 179040
+    },
+    "audit": {
+      "result": "PASS",
+      "summary": {
+        "owned": 20,
+        "other": 156,
+        "missing_owned": []
+      }
+    }
+  },
+  "repo": {
+    "url": "https://github.com/pacoEzq/simulation-capsule",
+    "commit": "f924e37"
+  },
+  "planes": [
+    {
+      "file": "planes/plane_z0.csv",
+      "axis": "z_D",
+      "value": 0.0,
+      "grid": [
+        37,
+        17
+      ],
+      "spacing": "0.25",
+      "rows_expected": 629,
+      "rows_written": 620,
+      "missing_in_body": 9,
+      "columns": [
+        "x_D",
+        "y_D",
+        "cp_mean",
+        "cp_rms",
+        "u_over_U_mean",
+        "u_over_U_rms",
+        "v_over_U_mean",
+        "v_over_U_rms"
+      ],
+      "formation": "time_mean and time_rms over tU/D 100 to 300",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "724d4d9dd79b6ccb70d38493cb8fbb54422d044a6e89c565cadbb2bc7d52c042",
+      "sha256": "8fe16d82ed35b573500873c7a20de748b2ffbd5fadf227add1269d086e551f97",
+      "png": {
+        "file": "planes/plane_z0.png",
+        "sha256": "c133fdcb06620686725948e7efb3befcc62e641df84995de8859907c64070412",
+        "recipe": {
+          "file": "planes/plane_z0.png",
+          "part": "section_z0",
+          "scene": "LLM_plane_u_over_U_mean",
+          "displayer": "LLM_disp_plane_u_over_U_mean",
+          "field": "u_over_U_mean",
+          "camera": {
+            "focal_point": [
+              3.5,
+              0.0,
+              0.0
+            ],
+            "position": [
+              3.5,
+              0.0,
+              20.0
+            ],
+            "view_up": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "parallel_scale": 2.6,
+            "projection": 1
+          },
+          "colorbar": {
+            "range": [
+              -0.17326149254003312,
+              1.249817941802274
+            ],
+            "levels": 32,
+            "clip": "0",
+            "labels": 3,
+            "label_format": "%.2f",
+            "contour_style": "1",
+            "colormap": "viridis"
+          },
+          "title": "u_over_U_mean on z0, Re = 100, time_mean and time_rms over tU/D 100 to 300",
+          "part_substituted": [
+            {
+              "from": "section_z0",
+              "to": "fluid",
+              "reason": "2D region: section_<stem> holds no data"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "views/view_u_rms_z0.png",
+      "question": "Where in the wake does the streamwise velocity fluctuate most?",
+      "field": "u_over_U_rms",
+      "parts": [
+        "section_z0"
+      ],
+      "colorbar": {
+        "range": [
+          0.0,
+          0.4
+        ],
+        "colormap": "viridis"
+      },
+      "camera": {
+        "focal_point": [
+          3.5,
+          0.0,
+          0.0
+        ],
+        "position": [
+          3.5,
+          0.0,
+          20.0
+        ],
+        "view_up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "parallel_scale": 2.6,
+        "projection": 1
+      },
+      "formation": "time_mean and time_rms over tU/D 100 to 300",
+      "source": "inferred",
+      "why": "range set from the expected peak of u'_rms/U below 0.4 in a 2D cylinder wake at Re 100; check against the run before freezing",
+      "sha256": "d47f82db810f456d45f4e1c39c1b2e4914e9545f5ebbe0beb13b4764e9246a1e",
+      "recipe": {
+        "file": "views/view_u_rms_z0.png",
+        "scene": "view_u_rms_z0",
+        "displayer": "disp_u_rms_z0",
+        "field": "u_over_U_rms",
+        "part": "section_z0",
+        "camera": {
+          "focal_point": [
+            3.5,
+            0.0,
+            0.0
+          ],
+          "position": [
+            3.5,
+            0.0,
+            216.33307652783935
+          ],
+          "view_up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "parallel_scale": 2.6,
+          "projection": 1
+        },
+        "colorbar": {
+          "range": [
+            0.0,
+            0.4
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%.2f",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "title": "cylinder_re0100_modes, u_rms_z0, u_over_U_rms,\n0.0 to 0.4 clamped, time_mean and time_rms over tU/D 100 to 300",
+        "part_substituted": [
+          {
+            "from": "section_z0",
+            "to": "fluid",
+            "reason": "2D region: section_<stem> holds no data"
+          }
+        ],
+        "question": "Where in the wake does the streamwise velocity fluctuate most?",
+        "export": {
+          "call": "printAndWait(file, 1, 1024, 739)"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "colormap_lightness_monotonic": true,
+    "stations": 1,
+    "views": 1
+  },
+  "modes": {
+    "card": {
+      "method": "pod",
+      "fields": [
+        "u_over_U",
+        "v_over_U"
+      ],
+      "reference": "cl",
+      "region": {
+        "x_D": [
+          -2,
+          10
+        ],
+        "y_D": [
+          -3,
+          3
+        ],
+        "spacing": 0.05
+      },
+      "every_tU_over_L": 0.1,
+      "station": "z0",
+      "tabulate": [
+        1,
+        2
+      ],
+      "draw": [
+        1,
+        3
+      ],
+      "range": [
+        -3.25,
+        3.25
+      ],
+      "source": "user"
+    },
+    "files": [
+      {
+        "file": "modes/coefficients.csv",
+        "sha256": "847d501c39283bff65a6cda75e62584510db1954b4ed92f2045a5c79d3794e98"
+      },
+      {
+        "file": "modes/mode_01_v.png",
+        "sha256": "4f2a676030c2e5e7453ba9e3bca0cf5fcdfbe2e7a9b32942a41463ed8e4bc542",
+        "colorbar": {
+          "range": [
+            -3.25,
+            3.25
+          ],
+          "colormap": "viridis",
+          "signed": true,
+          "levels": 255
+        }
+      },
+      {
+        "file": "modes/mode_03_v.png",
+        "sha256": "93fd9e2e08c9c1b789dcce32b575371b53c44009236584d4d0f46bcea5d7f161",
+        "colorbar": {
+          "range": [
+            -3.25,
+            3.25
+          ],
+          "colormap": "viridis",
+          "signed": true,
+          "levels": 255
+        }
+      },
+      {
+        "file": "modes/modes.json",
+        "sha256": "981b128ab0432622c2fcc153690e139638227e50fa739ec6f37d588e5ec3bcfe"
+      },
+      {
+        "file": "modes/modes_z0.csv",
+        "sha256": "3778e7621f49c8e63ca9943efc3797ba57f0b11a1c8be90b275227d18bc14d69"
+      }
+    ]
+  },
+  "snapshots": {
+    "card": {
+      "field": "vorticity_D_over_U",
+      "phases": [
+        0.0,
+        0.25
+      ],
+      "range": [
+        -3,
+        3
+      ],
+      "formation": "phase_mean",
+      "source": "user"
+    },
+    "files": [
+      {
+        "file": "snapshots/snapshot_vorticity_p00.png",
+        "sha256": "df8ef7c48218f13c8a7aed5713d9fdb93a63281c52aa362a0fcf4ff7a7151f76",
+        "colorbar": {
+          "range": [
+            -3.0,
+            3.0
+          ],
+          "colormap": "viridis",
+          "signed": true,
+          "levels": 255
+        }
+      },
+      {
+        "file": "snapshots/snapshot_vorticity_p25.png",
+        "sha256": "81d6effc60ed9d4173c0240c1b4238dc7a154347ed253235d91dae70cce6971d",
+        "colorbar": {
+          "range": [
+            -3.0,
+            3.0
+          ],
+          "colormap": "viridis",
+          "signed": true,
+          "levels": 255
+        }
+      }
+    ]
+  },
+  "postprocess": {
+    "chain": [
+      {
+        "step": "snapshot export",
+        "tool": "ExportSnapshots",
+        "file": "ExportSnapshots.java",
+        "path": "macros/t9/ExportSnapshots.java",
+        "sha256": "8f070d71c740445d0bc1e3c0900c548c5c5c80dc73860aaa00a7f0277b7b13f7",
+        "repo": "https://github.com/pacoEzq/simulation-capsule",
+        "commit": "f924e37"
+      },
+      {
+        "step": "decomposition",
+        "tool": "pod_modes",
+        "file": "pod_modes.py",
+        "path": "macros/t9/tools/pod_modes.py",
+        "sha256": "3e11769d97b02edcb24ec04a5b72396fc87a0d5755c24fdcce4b54f99525126b",
+        "repo": "https://github.com/pacoEzq/simulation-capsule",
+        "commit": "f924e37"
+      },
+      {
+        "step": "render",
+        "tool": "RenderXyzTable",
+        "file": "RenderXyzTable.java",
+        "path": "macros/t9/RenderXyzTable.java",
+        "sha256": "54713195daeedf939eb56ed73b70cb6a5f2a9016b202212cdcf8d0c8e792deb1",
+        "repo": "https://github.com/pacoEzq/simulation-capsule",
+        "commit": "f924e37"
+      }
+    ]
+  },
+  "tokens": {
+    "tool": "capsule_ledger.py",
+    "eol": "LF",
+    "files": {
+      "manifest.json": 2840,
+      "modes/coefficients.csv": 1086,
+      "modes/mode_01_v.png": 1200,
+      "modes/mode_03_v.png": 1200,
+      "modes/modes.json": 1617,
+      "modes/modes_z0.csv": 9695,
+      "planes/plane_z0.csv": 12505,
+      "planes/plane_z0.png": 1200,
+      "setup.txt": 7274,
+      "signals/phase_average.csv": 2377,
+      "signals/signals.json": 728,
+      "signals/spectrum.csv": 7428,
+      "snapshots/snapshot_vorticity_p00.png": 1200,
+      "snapshots/snapshot_vorticity_p25.png": 1200,
+      "summary.json": 970,
+      "views/view_u_rms_z0.png": 1200
+    },
+    "total": 53720
+  }
+}

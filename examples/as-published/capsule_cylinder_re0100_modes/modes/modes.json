@@ -1,0 +1,222 @@
+{
+  "method": "pod",
+  "fields": [
+    "u_over_U",
+    "v_over_U"
+  ],
+  "reference": "cl",
+  "window_tU_over_L": [
+    105.52290410971186,
+    299.8992064225262
+  ],
+  "n_periods": 32,
+  "samples": {
+    "count": 1943,
+    "every_tU_over_L": 0.1,
+    "per_period": 60.7425945
+  },
+  "region": {
+    "x_D": [
+      -2.0,
+      10.0
+    ],
+    "y_D": [
+      -3.0,
+      3.0
+    ],
+    "grid": [
+      241,
+      121
+    ],
+    "spacing": 0.05,
+    "nodes_used": 28856,
+    "nodes_in_body": 305
+  },
+  "inner_product": "mean over the used nodes of u'^2 + v'^2 (f_u g_u + f_v g_v for two fields); u', v' the fluctuations of u_over_U, v_over_U about their mean over the samples t0 <= tU/D < t1",
+  "normalisation": "each mode has unit mean square over the used nodes; coefficient a_k in units of U, projection of the fluctuation on mode k; energy_k = variance of a_k over the samples; the energies sum to total_energy",
+  "gauge": "a pair (consecutive modes, same st_bin, energies within 20 %) is rotated so that the first coefficient crosses zero upward at phase 0 of cl and the second lags it by a quarter of its period (Fourier coefficient at st_bin over the window); a single mode is signed so that its value of largest magnitude in modes_z0.csv is positive",
+  "total_energy": 0.04611407307861117,
+  "modes": [
+    {
+      "mode": 1,
+      "energy_fraction": 0.4585021903878359,
+      "cumulative": 0.4585021903878359,
+      "st": 0.16462912206500177,
+      "st_bin": 32,
+      "pair": [
+        1,
+        2
+      ],
+      "pair_energy_fraction": 0.9494748838333648,
+      "symmetry": "even",
+      "symmetry_residual": 0.018419253040687988,
+      "wavelength_D": 5.065020071160324
+    },
+    {
+      "mode": 2,
+      "energy_fraction": 0.4909726934455288,
+      "cumulative": 0.9494748838333648,
+      "st": 0.16462912206500177,
+      "st_bin": 32,
+      "pair": [
+        1,
+        2
+      ],
+      "pair_energy_fraction": 0.9494748838333648,
+      "symmetry": "even",
+      "symmetry_residual": 0.018348739064047118,
+      "wavelength_D": 5.065020071160324
+    },
+    {
+      "mode": 3,
+      "energy_fraction": 0.01743888650282783,
+      "cumulative": 0.9669137703361925,
+      "st": 0.32925824413000354,
+      "st_bin": 64,
+      "pair": [
+        3,
+        4
+      ],
+      "pair_energy_fraction": 0.03473678748419802,
+      "symmetry": "odd",
+      "symmetry_residual": 0.04333178005171682,
+      "wavelength_D": 2.7270096359125287
+    },
+    {
+      "mode": 4,
+      "energy_fraction": 0.01729790098137019,
+      "cumulative": 0.9842116713175627,
+      "st": 0.32925824413000354,
+      "st_bin": 64,
+      "pair": [
+        3,
+        4
+      ],
+      "pair_energy_fraction": 0.03473678748419802,
+      "symmetry": "odd",
+      "symmetry_residual": 0.043623943565543936,
+      "wavelength_D": 2.7270096359125287
+    },
+    {
+      "mode": 5,
+      "energy_fraction": 0.007270482644831985,
+      "cumulative": 0.9914821539623947,
+      "st": 0.49388736619500534,
+      "st_bin": 96,
+      "pair": [
+        5,
+        6
+      ],
+      "pair_energy_fraction": 0.014504918383302838,
+      "symmetry": "even",
+      "symmetry_residual": 0.03354290088606701,
+      "wavelength_D": 1.730130436624148
+    },
+    {
+      "mode": 6,
+      "energy_fraction": 0.007234435738470853,
+      "cumulative": 0.9987165897008655,
+      "st": 0.49388736619500534,
+      "st_bin": 96,
+      "pair": [
+        5,
+        6
+      ],
+      "pair_energy_fraction": 0.014504918383302838,
+      "symmetry": "even",
+      "symmetry_residual": 0.033700639099050286,
+      "wavelength_D": 1.730130436624148
+    },
+    {
+      "mode": 7,
+      "energy_fraction": 0.0005216711096242618,
+      "cumulative": 0.9992382608104898,
+      "st": 0.6585164882600071,
+      "st_bin": 128,
+      "pair": [
+        7,
+        8
+      ],
+      "pair_energy_fraction": 0.0010428371090155449,
+      "symmetry": "odd",
+      "symmetry_residual": 0.06275928820248945,
+      "wavelength_D": 1.348148744814424
+    },
+    {
+      "mode": 8,
+      "energy_fraction": 0.000521165999391283,
+      "cumulative": 0.9997594268098811,
+      "st": 0.6585164882600071,
+      "st_bin": 128,
+      "pair": [
+        7,
+        8
+      ],
+      "pair_energy_fraction": 0.0010428371090155449,
+      "symmetry": "odd",
+      "symmetry_residual": 0.06278146081843332,
+      "wavelength_D": 1.348148744814424
+    }
+  ],
+  "tabulated": {
+    "to": 0.94,
+    "modes": [
+      1,
+      2
+    ],
+    "cumulative": 0.9494748838333648
+  },
+  "drawn": {
+    "to": 0.98,
+    "modes": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "cumulative": 0.9842116713175627
+  },
+  "closure": {
+    "rank": 2,
+    "rms_max_abs_diff": 0.07575109825544642,
+    "probe_reconstruction": {
+      "p1_v": {
+        "x_D": 2.0,
+        "y_D": 0.0,
+        "share": 0.9900073733313529,
+        "signal_share": 0.9986992044540146,
+        "max_abs_diff": 0.023498285665722984
+      },
+      "p2_v": {
+        "x_D": 5.0,
+        "y_D": 0.5,
+        "share": 0.9505507174007919,
+        "signal_share": 0.9419904698831998,
+        "max_abs_diff": 0.1819495706293986
+      }
+    }
+  },
+  "files": {
+    "coefficients.csv": {
+      "rows": 32,
+      "columns": {
+        "phase": "j / 32, j = 0 to 31; phase 0 at each upward crossing of cl, phase j by linear interpolation in time between samples within each cycle",
+        "a01_mean": "mean over the 32 cycles of the coefficient of POD mode 1 at that phase, in units of U, interpolated linearly in time between samples",
+        "a01_sd": "sample standard deviation over the 32 cycles of the coefficient of POD mode 1 at that phase: the spread from one cycle to the next",
+        "a02_mean": "mean over the 32 cycles of the coefficient of POD mode 2 at that phase, in units of U, interpolated linearly in time between samples",
+        "a02_sd": "sample standard deviation over the 32 cycles of the coefficient of POD mode 2 at that phase: the spread from one cycle to the next"
+      }
+    },
+    "modes_z0.csv": {
+      "rows": 620,
+      "columns": {
+        "x_D": "station node, as in plane_z0.csv",
+        "y_D": "station node, as in plane_z0.csv",
+        "m01_u": "u component of POD mode 1, grid node value, unit mean square",
+        "m01_v": "v component of POD mode 1, grid node value, unit mean square",
+        "m02_u": "u component of POD mode 2, grid node value, unit mean square",
+        "m02_v": "v component of POD mode 2, grid node value, unit mean square"
+      }
+    }
+  }
+}

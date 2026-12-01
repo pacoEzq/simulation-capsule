@@ -188,7 +188,8 @@ model-agnostic; nothing here depends on a particular frontier model.
 | 7c | [Integrity, a Capsule Sealed to a Commit](https://community.sw.siemens.com/s/question/0D5Vb00001fgMSYKA2/preparing-cfd-output-for-large-language-models-7c10-integrity-a-capsule-sealed-to-a-commit) | no new file: a capsule is publishable<br>only when it passes --strict and<br>its manifest names a commit |
 | 8a | [Transient Fields I, Time as Statistics: One Window of Whole Periods](https://community.sw.siemens.com/s/question/0D5Vb00001imOEMKA2/preparing-cfd-output-for-large-language-models-8a10-transient-fields-i-time-as-statistics-one-window-of-whole-periods) | no new file: every time statistic<br>in `summary.json` names its window<br>of whole periods and a halves test |
 | 8b | [Transient Fields I, Time as Statistics: the Cycle Through Its Phase and Its Spectrum](https://community.sw.siemens.com/s/question/0D5Vb00001l7xXkKAI/preparing-cfd-output-for-large-language-models-8b10-transient-fields-i-time-as-statistics-the-cycle-through-its-phase-and-its-spectrum) | `signals/` |
-| 9 | Transient fields II: modes (not yet) | `modes/`, `snapshots/` |
+| 9a | [Transient Fields II, Modes: a Field as Patterns and Coefficients](https://community.sw.siemens.com/s/question/0D5Vb00001obWbeKAE/preparing-cfd-output-for-large-language-models-9a10-transient-fields-ii-modes-a-field-as-patterns-and-coefficients) | `modes/` |
+| 9b | Transient fields II, modes: a pair is a wave that travels (not yet) | the pictures of `modes/`, `snapshots/` |
 | 10 | Confidentiality: what leaves the building (not yet) | `disclosure.json` |
 
 Part 6b runs alongside Part 6 rather than after it, and introduces the `diff`

@@ -54,7 +54,12 @@ base, St is 0.164629 against 0.164639, the mean `cd` 1.32086 against 1.32087,
 and the RMS of `cl` 0.22138 against 0.22146. The line of `cd` in the spectrum is
 on bin 64 in both, at St 0.329258 here and 0.329278 there.
 
-The Part 8a and 8b probe records read the base, not this capsule.
+The Part 8a and 8b probe records read the base, not this capsule. This one
+shipped with the [Part 9a post](https://community.sw.siemens.com/s/question/0D5Vb00001obWbeKAE/preparing-cfd-output-for-large-language-models-9a10-transient-fields-ii-modes-a-field-as-patterns-and-coefficients), and its probe record is
+[part-9a](../probes/part-9a_cylinder_re0100_modes.md). The capsule as attached
+to the post is kept under
+[`as-published/`](as-published/capsule_cylinder_re0100_modes/), the same
+bytes.
 
 ## Known issues
 

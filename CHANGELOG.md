@@ -4,6 +4,10 @@ What changed in the Simulation Capsule, newest first: the specification, the val
 
 ## Since 0.17 (on main)
 
+### Part 9a: its probe record and its frozen capsule (2026-12-02)
+
+Part 9a is published, with `capsule_cylinder_re0100_modes` attached. `probes/part-9a_cylinder_re0100_modes.md` records its probe: three readers were asked for the velocity the solver recorded at two probes, from the mean field and two modes, with `signals/` set aside as the truth. The recipe holds at the near probe and at the rod nobody simulated, and the record finds that the capsule states how a value was formed in time and not how it was taken in space. The capsule joins `examples/as-published/` as the post shipped it, the same bytes as under `examples/`, and `examples/frozen.sha256` lists its 16 files. The README table names Part 9a and Part 9b.
+
 ### `capsule_cylinder_re0100_modes`, the cylinder with `modes/` and `snapshots/` (2026-11-30)
 
 A thirteenth example capsule, for Part 9. It is the cylinder of `capsule_cylinder_re0100` extracted again with the extractor at `f924e37`, under SPEC 0.16, with two more layers made by the tools in `macros/t9/`: `modes/`, a proper orthogonal decomposition of the wake over the 32 periods of `signals/`, and `snapshots/`, two images of the phase-mean vorticity. It costs 54,000 tokens, 90% of the budget. It carries its own name because it holds more than the capsule it starts from (SPEC 2.1); `capsule_cylinder_re0100` stays as Part 8 published it. The scalars of the two agree to three significant figures, and the note of the new capsule lists the differences.

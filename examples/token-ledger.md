@@ -64,10 +64,10 @@ three up to St 2: less than the one plane beside it. The run behind it wrote
 15,000 time steps of each signal; folded onto one cycle and its frequencies,
 that history fits in under a third of the capsule.
 
-## Part 9
+## Part 9a
 
 `capsule_cylinder_re0100_modes`, the same cylinder with `modes/` and
-`snapshots/`. Measured on 2026-11-30 with the same tool, LF endings.
+`snapshots/`, as attached to Part 9a. Measured on 2026-11-30 with the same tool, LF endings.
 
 | Artifact | Part | cylinder_re0100_modes |
 |---|---|---|
