@@ -1,0 +1,204 @@
+{
+  "frame": {
+    "x": "streamwise, from inflow to outflow",
+    "y": "normal to lateral_yminus/lateral_yplus",
+    "z": "normal to lateral_zminus/lateral_zplus",
+    "handedness": "right",
+    "origin": "cube centre"
+  },
+  "reference": {
+    "side_m": 1.0,
+    "velocity_m_per_s": 1.0,
+    "density_kg_per_m3": 1.0,
+    "dynamic_viscosity_pa_s": 0.0033333333333333335,
+    "note": "Only dimensional block in this file. All other scalars are nondimensional groups."
+  },
+  "environment": {
+    "solver": "Altair AcuSolve",
+    "version": "2026.1",
+    "build": "1311104aakSY000_WSHA:05de2bfe",
+    "platform": "win64",
+    "precision": "double"
+  },
+  "mesh": {
+    "cells": 508096,
+    "nodes": 529716,
+    "element": "eight_node_brick",
+    "generator": "acu_mesh_cube.py, preset ref (block-structured hexahedra)",
+    "cube_cells_per_side": 20,
+    "spacing_wall_over_D": 0.019727,
+    "spacing_max_over_D": 0.49593,
+    "domain_over_D": {
+      "x": [
+        -5.0,
+        15.0
+      ],
+      "y": [
+        -5.0,
+        5.0
+      ],
+      "z": [
+        -5.0,
+        5.0
+      ]
+    },
+    "note": "Own mesh, not the reference mesh of the STAR-CCM+ capsule; no mesh-independence study."
+  },
+  "convergence": {
+    "solver": "AcuSolve, mode static, AUTO_SOLUTION_STRATEGY",
+    "criterion": "solver convergence_tolerance on residual and solution ratios",
+    "convergence_tolerance": 0.0001,
+    "time_basis": "solver time steps (pseudo-time); step means are not physical time averages",
+    "regime_expected": {
+      "value": "periodic (hairpin shedding)",
+      "source": "declared",
+      "ref": "Meng et al. JFM 2021; Klotz et al. JFM 2014"
+    },
+    "status": "no_steady_state",
+    "stop_reason": "Reached max_time_steps 300 without meeting convergence_tolerance",
+    "iterations": 300,
+    "max_iterations": 300,
+    "discard_iterations": 50,
+    "window_iterations": 50,
+    "windows_closed": 5,
+    "res_ratio_pressure_final": 4.620726e-06,
+    "sol_ratio_pressure_final": 0.04865018,
+    "res_ratio_velocity_final": 0.001792187,
+    "sol_ratio_velocity_final": 0.189405
+  },
+  "forces": {
+    "cd": 0.8911694094166633,
+    "cd_sd": 0.00041163169694306796,
+    "cd_window_iterations": 250,
+    "cd_n_windows": 5,
+    "cd_statistic": "iteration_mean",
+    "cd_pressure": 0.9074166755405833,
+    "cd_pressure_sd": 0.00037842025091984385,
+    "cd_pressure_window_iterations": 250,
+    "cd_pressure_n_windows": 5,
+    "cd_pressure_statistic": "iteration_mean",
+    "cd_friction": -0.016247266123919874,
+    "cd_friction_sd": 5.8219530788620074e-05,
+    "cd_friction_window_iterations": 250,
+    "cd_friction_n_windows": 5,
+    "cd_friction_statistic": "iteration_mean",
+    "cl": 5.239630440612426e-05,
+    "cl_sd": 0.04409419851254186,
+    "cl_window_iterations": 250,
+    "cl_n_windows": 5,
+    "cl_statistic": "iteration_mean",
+    "cy": 9.129757621262906e-05,
+    "cy_sd": 0.044030067953364685,
+    "cy_window_iterations": 250,
+    "cy_n_windows": 5,
+    "cy_statistic": "iteration_mean",
+    "note": "Integrated traction of the fluid on the six cube faces (acuTrans surface integrals). cd_pressure is the x force on the front and back faces, so it includes their normal viscous stress; cd_friction is the x force on the four side faces. cl along +z, cy along +y."
+  },
+  "pressure": {
+    "cp_stagnation": 1.0407639741897583,
+    "cp_stagnation_window_iterations": 250,
+    "cp_stagnation_n_windows": 5,
+    "cp_stagnation_statistic": "window_max",
+    "cp_base": -0.18308866202831267,
+    "cp_base_sd": 0.00031565321326977266,
+    "cp_base_window_iterations": 250,
+    "cp_base_n_windows": 5,
+    "cp_base_statistic": "iteration_mean",
+    "cp_min": -1.4843124151229858,
+    "cp_min_window_iterations": 250,
+    "cp_min_n_windows": 5,
+    "cp_min_statistic": "window_min",
+    "note": "cp_base is the area average of cp on the rear face (x = +D/2, area 1.0000 D^2); cp_stagnation and cp_min are the highest and lowest nodal cp on the six cube faces at any sampled iteration."
+  },
+  "wake": {
+    "x_reattach_D": 3.393407115936279,
+    "x_reattach_D_sd": 0.005682134041134537,
+    "x_reattach_D_window_iterations": 250,
+    "x_reattach_D_n_windows": 5,
+    "x_reattach_D_statistic": "iteration_mean",
+    "recirculation_length_D": 2.893407115936279,
+    "recirculation_length_D_sd": 0.005682134041134537,
+    "recirculation_length_D_window_iterations": 250,
+    "recirculation_length_D_n_windows": 5,
+    "recirculation_length_D_statistic": "iteration_mean",
+    "note": "x_reattach_D is the largest x of the u/U = 0 iso-surface behind the cube (linear in the hexahedra), at each sampled iteration; mean of instantaneous lengths, not the recirculation length of the time-averaged field."
+  },
+  "mass": {
+    "mdot_in_over_rhoUD2": -99.99984902573274,
+    "mdot_in_over_rhoUD2_sd": 3.548599716683702e-05,
+    "mdot_in_over_rhoUD2_window_iterations": 250,
+    "mdot_in_over_rhoUD2_n_windows": 5,
+    "mdot_in_over_rhoUD2_statistic": "iteration_mean",
+    "mdot_out_over_rhoUD2": 99.99834190004671,
+    "mdot_out_over_rhoUD2_sd": 0.00021627419286430086,
+    "mdot_out_over_rhoUD2_window_iterations": 250,
+    "mdot_out_over_rhoUD2_n_windows": 5,
+    "mdot_out_over_rhoUD2_statistic": "iteration_mean",
+    "mass_imbalance": 1.5071279787862643e-05,
+    "mass_imbalance_sd": 2.0500977762672356e-06,
+    "mass_imbalance_window_iterations": 250,
+    "mass_imbalance_n_windows": 5,
+    "mass_imbalance_statistic": "iteration_mean"
+  },
+  "probes": {
+    "LLM_u_over_U_axis_x2D": {
+      "value": -0.3546575343608856,
+      "sd": 0.0017723806386639133,
+      "window_iterations": 250,
+      "n_windows": 5,
+      "statistic": "iteration_mean",
+      "position_D": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "report": "acu_fields.py vtkProbeFilter at the position, nodal u/U"
+    }
+  },
+  "plane_extremes": {
+    "y0": {
+      "cp": [
+        -1.3983490467071533,
+        1.0407639741897583
+      ],
+      "u_over_U": [
+        -0.4371679723262787,
+        1.1451137065887451
+      ]
+    },
+    "x1": {
+      "cp": [
+        -0.24709266424179077,
+        -0.009948048740625381
+      ],
+      "u_over_U": [
+        -0.32703760266304016,
+        1.0962135791778564
+      ]
+    },
+    "x2": {
+      "cp": [
+        -0.16754880547523499,
+        -0.011454083025455475
+      ],
+      "u_over_U": [
+        -0.3937600255012512,
+        1.058943510055542
+      ]
+    },
+    "x4": {
+      "cp": [
+        -0.011209242977201939,
+        0.047867536544799805
+      ],
+      "u_over_U": [
+        0.12857431173324585,
+        1.0118343830108643
+      ]
+    },
+    "statistic": "window_min_max",
+    "window_iterations": 250,
+    "n_windows": 5
+  },
+  "windows_note": "All statistics span iterations 51-300 in 5 windows of 50; forces and mass are sampled at every iteration, pressure, wake, probes and plane_extremes at the 25 nodal outputs of that span (iterations 60 to 300, every 10)."
+}

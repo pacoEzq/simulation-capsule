@@ -213,11 +213,12 @@ each one starts from.
 |------|---------------|
 | `SPEC.md` | The capsule contract: directory layout, per-artifact rules, naming |
 | `CHANGELOG.md` | What each version added, newest first |
-| `examples/` | Complete capsules from the series reference cases |
+| `examples/` | Complete capsules from the series reference cases, and two from a second solver |
 | `diffsrc/` | Grayscale frames the published image diffs were measured from |
 | `probes/` | Probe test records: what models could and could not read from each capsule |
 | `tools/` | Python for building and checking capsule artifacts |
 | `macros/` | Java macros for Simcenter STAR-CCM+ export |
+| [`adapters/acusolve/`](adapters/acusolve/README.md) | An adapter for Altair AcuSolve that writes the package the extractor reads |
 | `assets/` | Figures used by the series |
 | [`docs/why-a-capsule/`](docs/why-a-capsule/README.md) | Why a Simulation Capsule, in five steps: the argument, what models did with one, and how to try it |
 | [`docs/side-runs/`](docs/side-runs/README.md) | Side Runs, one article per folder with its text, figures, data and scripts, and an index that ties each to its capsule |

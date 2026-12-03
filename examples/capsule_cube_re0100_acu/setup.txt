@@ -1,0 +1,246 @@
+[AcuSolve setup of cube_re0100_acu]
+
+solver: Altair AcuSolve 2026.1 (build 1311104aakSY000_WSHA:05de2bfe, win64, double precision)
+problem: cube_re0100_ref, run file cube_re0100_ref.1.Log, 8 subdomains
+nondimensional: D = 1 (cube side), U = 1 (inflow speed), rho = 1, mu = 1/Re = 0.01, Re = 100
+domain: x from -5 to 15 D (inflow to outflow), y and z from -5 to 5 D, cube centred at the origin
+boundaries: inflow velocity (1, 0, 0); outflow pressure 0; lateral_* symmetry; cube_* no-slip wall
+mesh: 529716 nodes, 508096 eight_node_brick elements, 20 cells per cube side, spacing 0.0197 to 0.4959 D
+solution: mode static, max_time_steps 200, convergence_tolerance 0.0001; ran 17 steps
+
+[Input deck cube_re0100_ref.inp, verbatim]
+
+#==============================================================
+# cube_re0100_ref.inp: cube of side D in a uniform stream, Re = 100
+# Written by acu_mesh_cube.py. Nondimensional: D = 1, U = 1, rho = 1, mu = 1/Re.
+#==============================================================
+
+ANALYSIS {
+    title                         = "Cube in a uniform stream"
+    sub_title                     = "Reynolds number = 100"
+    mode                          = static
+}
+
+EQUATION {
+    flow                          = navier_stokes
+}
+
+AUTO_SOLUTION_STRATEGY {
+    max_time_steps                = 200
+    convergence_tolerance         = 0.0001
+    relaxation_factor             = 0.4
+}
+
+DENSITY_MODEL( "fluid" ) {
+    density                       = 1
+}
+
+VISCOSITY_MODEL( "fluid" ) {
+    viscosity                     = 0.01
+}
+
+MATERIAL_MODEL( "fluid" ) {
+    density_model                 = "fluid"
+    viscosity_model               = "fluid"
+}
+
+COORDINATE {
+    coordinates                   = Read( "MESH.DIR/cube.crd" )
+}
+
+ELEMENT_SET( "fluid" ) {
+    elements                      = Read( "MESH.DIR/cube.cnn" )
+    shape                         = eight_node_brick
+    material_model                = "fluid"
+}
+
+SIMPLE_BOUNDARY_CONDITION( "inflow" ) {
+    surfaces                      = Read( "MESH.DIR/cube.inflow.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = inflow
+    inflow_type                   = velocity
+    x_velocity                    = 1
+    y_velocity                    = 0
+    z_velocity                    = 0
+}
+
+SIMPLE_BOUNDARY_CONDITION( "outflow" ) {
+    surfaces                      = Read( "MESH.DIR/cube.outflow.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = outflow
+    pressure                      = 0
+}
+
+SIMPLE_BOUNDARY_CONDITION( "lateral_yminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_yminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = symmetry
+}
+
+SIMPLE_BOUNDARY_CONDITION( "lateral_yplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_yplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = symmetry
+}
+
+SIMPLE_BOUNDARY_CONDITION( "lateral_zminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_zminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = symmetry
+}
+
+SIMPLE_BOUNDARY_CONDITION( "lateral_zplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_zplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = symmetry
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_xminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_xminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_xplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_xplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_yminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_yminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_yplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_yplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_zminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_zminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+SIMPLE_BOUNDARY_CONDITION( "cube_zplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_zplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    type                          = wall
+}
+
+NODAL_INITIAL_CONDITION( velocity ) {
+    default_values                = { 1, 0, 0 }
+}
+
+NODAL_INITIAL_CONDITION( pressure ) {
+    default_value                 = 0
+}
+
+NODAL_OUTPUT {
+    output_frequency              = 10
+}
+
+RESTART_OUTPUT {
+    output_frequency              = 10
+}
+
+SURFACE_OUTPUT( "inflow" ) {
+    surfaces                      = Read( "MESH.DIR/cube.inflow.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "outflow" ) {
+    surfaces                      = Read( "MESH.DIR/cube.outflow.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "lateral_yminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_yminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "lateral_yplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_yplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "lateral_zminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_zminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "lateral_zplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.lateral_zplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_xminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_xminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_xplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_xplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_yminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_yminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_yplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_yplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_zminus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_zminus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+SURFACE_OUTPUT( "cube_zplus" ) {
+    surfaces                      = Read( "MESH.DIR/cube.cube_zplus.srf" )
+    shape                         = four_node_quad
+    element_set                   = "fluid"
+    integrated_output_frequency   = 1
+}
+
+RUN

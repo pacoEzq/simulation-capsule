@@ -36,4 +36,5 @@ The format is defined by a tutorial series published on the Siemens Simcenter co
 - [docs/side-runs/](https://github.com/pacoEzq/simulation-capsule/blob/main/docs/side-runs/README.md): Side Runs, articles outside the series, each listed with the capsule it starts from.
 - [examples/](https://github.com/pacoEzq/simulation-capsule/tree/main/examples): example capsules.
 - [macros/](https://github.com/pacoEzq/simulation-capsule/tree/main/macros): Simcenter STAR-CCM+ macros that produce capsule artifacts.
+- [adapters/acusolve/](https://github.com/pacoEzq/simulation-capsule/blob/main/adapters/acusolve/README.md): an adapter for Altair AcuSolve that writes the package the extractor reads, and the two cube capsules made with it.
 - [tools/](https://github.com/pacoEzq/simulation-capsule/tree/main/tools): scripts that build and check a capsule.

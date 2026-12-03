@@ -1,0 +1,203 @@
+{
+  "frame": {
+    "x": "streamwise, from inflow to outflow",
+    "y": "normal to lateral_yminus/lateral_yplus",
+    "z": "normal to lateral_zminus/lateral_zplus",
+    "handedness": "right",
+    "origin": "cube centre"
+  },
+  "reference": {
+    "side_m": 1.0,
+    "velocity_m_per_s": 1.0,
+    "density_kg_per_m3": 1.0,
+    "dynamic_viscosity_pa_s": 0.01,
+    "note": "Only dimensional block in this file. All other scalars are nondimensional groups."
+  },
+  "environment": {
+    "solver": "Altair AcuSolve",
+    "version": "2026.1",
+    "build": "1311104aakSY000_WSHA:05de2bfe",
+    "platform": "win64",
+    "precision": "double"
+  },
+  "mesh": {
+    "cells": 508096,
+    "nodes": 529716,
+    "element": "eight_node_brick",
+    "generator": "acu_mesh_cube.py, preset ref (block-structured hexahedra)",
+    "cube_cells_per_side": 20,
+    "spacing_wall_over_D": 0.019727,
+    "spacing_max_over_D": 0.49593,
+    "domain_over_D": {
+      "x": [
+        -5.0,
+        15.0
+      ],
+      "y": [
+        -5.0,
+        5.0
+      ],
+      "z": [
+        -5.0,
+        5.0
+      ]
+    },
+    "note": "Own mesh, not the reference mesh of the STAR-CCM+ capsule; no mesh-independence study."
+  },
+  "convergence": {
+    "solver": "AcuSolve, mode static, AUTO_SOLUTION_STRATEGY",
+    "criterion": "solver convergence_tolerance on residual and solution ratios",
+    "convergence_tolerance": 0.0001,
+    "time_basis": "solver time steps (pseudo-time); step means are not physical time averages",
+    "regime_expected": {
+      "value": "steady",
+      "source": "declared",
+      "ref": "Meng et al. JFM 2021; Klotz et al. JFM 2014"
+    },
+    "status": "converged",
+    "stop_reason": "convergence_tolerance met at step 17",
+    "iterations": 17,
+    "max_iterations": 200,
+    "discard_iterations": 0,
+    "window_iterations": 1,
+    "windows_closed": 1,
+    "res_ratio_pressure_final": 3.130217e-08,
+    "sol_ratio_pressure_final": 0.0002987792,
+    "res_ratio_velocity_final": 3.516608e-05,
+    "sol_ratio_velocity_final": 0.0009878346
+  },
+  "forces": {
+    "cd": 1.352825286863733,
+    "cd_sd": 0.0,
+    "cd_window_iterations": 1,
+    "cd_n_windows": 1,
+    "cd_statistic": "instantaneous",
+    "cd_pressure": 1.0615450425071309,
+    "cd_pressure_sd": 0.0,
+    "cd_pressure_window_iterations": 1,
+    "cd_pressure_n_windows": 1,
+    "cd_pressure_statistic": "instantaneous",
+    "cd_friction": 0.29128024435660205,
+    "cd_friction_sd": 0.0,
+    "cd_friction_window_iterations": 1,
+    "cd_friction_n_windows": 1,
+    "cd_friction_statistic": "instantaneous",
+    "cl": 1.9234858932622861e-07,
+    "cl_sd": 0.0,
+    "cl_window_iterations": 1,
+    "cl_n_windows": 1,
+    "cl_statistic": "instantaneous",
+    "cy": -6.58186362502422e-07,
+    "cy_sd": 0.0,
+    "cy_window_iterations": 1,
+    "cy_n_windows": 1,
+    "cy_statistic": "instantaneous",
+    "note": "Integrated traction of the fluid on the six cube faces (acuTrans surface integrals). cd_pressure is the x force on the front and back faces, so it includes their normal viscous stress; cd_friction is the x force on the four side faces. cl along +z, cy along +y."
+  },
+  "pressure": {
+    "cp_stagnation": 1.1608871221542358,
+    "cp_stagnation_window_iterations": 1,
+    "cp_stagnation_n_windows": 1,
+    "cp_stagnation_statistic": "instantaneous",
+    "cp_base": -0.22598785161972046,
+    "cp_base_sd": 0.0,
+    "cp_base_window_iterations": 1,
+    "cp_base_n_windows": 1,
+    "cp_base_statistic": "instantaneous",
+    "cp_min": -1.77621591091156,
+    "cp_min_window_iterations": 1,
+    "cp_min_n_windows": 1,
+    "cp_min_statistic": "instantaneous",
+    "note": "cp_base is the area average of cp on the rear face (x = +D/2, area 1.0000 D^2); cp_stagnation and cp_min are the highest and lowest nodal cp on the six cube faces at the last iteration."
+  },
+  "wake": {
+    "x_reattach_D": 2.0306198596954346,
+    "x_reattach_D_sd": 0.0,
+    "x_reattach_D_window_iterations": 1,
+    "x_reattach_D_n_windows": 1,
+    "x_reattach_D_statistic": "instantaneous",
+    "recirculation_length_D": 1.5306198596954346,
+    "recirculation_length_D_sd": 0.0,
+    "recirculation_length_D_window_iterations": 1,
+    "recirculation_length_D_n_windows": 1,
+    "recirculation_length_D_statistic": "instantaneous",
+    "note": "x_reattach_D is the largest x of the u/U = 0 iso-surface behind the cube (linear in the hexahedra), at the last iteration of a converged run."
+  },
+  "mass": {
+    "mdot_in_over_rhoUD2": -99.999996877835,
+    "mdot_in_over_rhoUD2_sd": 0.0,
+    "mdot_in_over_rhoUD2_window_iterations": 1,
+    "mdot_in_over_rhoUD2_n_windows": 1,
+    "mdot_in_over_rhoUD2_statistic": "instantaneous",
+    "mdot_out_over_rhoUD2": 99.99998707762103,
+    "mdot_out_over_rhoUD2_sd": 0.0,
+    "mdot_out_over_rhoUD2_window_iterations": 1,
+    "mdot_out_over_rhoUD2_n_windows": 1,
+    "mdot_out_over_rhoUD2_statistic": "instantaneous",
+    "mass_imbalance": 9.800214279655224e-08,
+    "mass_imbalance_sd": 0.0,
+    "mass_imbalance_window_iterations": 1,
+    "mass_imbalance_n_windows": 1,
+    "mass_imbalance_statistic": "instantaneous"
+  },
+  "probes": {
+    "LLM_u_over_U_axis_x2D": {
+      "value": -0.008397181518375874,
+      "sd": 0.0,
+      "window_iterations": 1,
+      "n_windows": 1,
+      "statistic": "instantaneous",
+      "position_D": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "report": "acu_fields.py vtkProbeFilter at the position, nodal u/U"
+    }
+  },
+  "plane_extremes": {
+    "y0": {
+      "cp": [
+        -1.7762155532836914,
+        1.0726678371429443
+      ],
+      "u_over_U": [
+        -0.2054225653409958,
+        1.1207332611083984
+      ]
+    },
+    "x1": {
+      "cp": [
+        -0.1941540539264679,
+        -0.006183076184242964
+      ],
+      "u_over_U": [
+        -0.20144224166870117,
+        1.0651100873947144
+      ]
+    },
+    "x2": {
+      "cp": [
+        -0.03674376383423805,
+        -0.007441528607159853
+      ],
+      "u_over_U": [
+        -0.008397180587053299,
+        1.0298810005187988
+      ]
+    },
+    "x4": {
+      "cp": [
+        -0.007557163015007973,
+        0.019186606630682945
+      ],
+      "u_over_U": [
+        0.36825641989707947,
+        1.0126495361328125
+      ]
+    },
+    "statistic": "instantaneous",
+    "window_iterations": 1,
+    "n_windows": 1
+  }
+}

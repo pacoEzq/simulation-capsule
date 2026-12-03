@@ -1,0 +1,168 @@
+{
+ "card_version": 0,
+ "card_source": "user",
+ "body": {
+  "alias": "cube_re0300_acu",
+  "length": {
+   "symbol": "D",
+   "meaning": "cube edge",
+   "source": "read"
+  },
+  "velocity": {
+   "symbol": "U",
+   "meaning": "inlet speed",
+   "source": "read"
+  },
+  "group": {
+   "symbol": "Re",
+   "value": 300,
+   "definition": "rho*U*D/mu",
+   "source": "read"
+  },
+  "regime": {
+   "value": "steady solver (AcuSolve, mode static), flow not stationary (no_steady_state)",
+   "source": "read"
+  },
+  "formation": {
+   "scalars": "window_mean over steps 251-300 (status no_steady_state, 5 windows of 50 after step 50)",
+   "fields": "instantaneous at iteration 300",
+   "source": "read"
+  },
+  "fluid_region": {
+   "name": "fluid",
+   "source": "read"
+  },
+  "body_boundaries": {
+   "names": [
+    "cube_xminus",
+    "cube_xplus",
+    "cube_yminus",
+    "cube_yplus",
+    "cube_zminus",
+    "cube_zplus"
+   ],
+   "group": "cube",
+   "source": "read"
+  },
+  "colormap": "viridis"
+ },
+ "references": [
+  {
+   "key": "cd",
+   "from": "acuTrans surface integral traction on cube_*",
+   "source": "read"
+  },
+  {
+   "key": "cells",
+   "from": "malla.json elements",
+   "source": "read"
+  }
+ ],
+ "stations": [
+  {
+   "stem": "y0",
+   "axis": "y",
+   "value": 0.0,
+   "grid": [
+    33,
+    13
+   ],
+   "spacing": 0.25,
+   "fields": [
+    "cp",
+    "u_over_U",
+    "v_over_U",
+    "w_over_U"
+   ],
+   "source": "read",
+   "origin": [
+    -2.0,
+    -1.5
+   ],
+   "image_field": "u_over_U",
+   "range": [
+    -0.8,
+    1.4
+   ]
+  },
+  {
+   "stem": "x1",
+   "axis": "x",
+   "value": 1.0,
+   "grid": [
+    13,
+    13
+   ],
+   "spacing": 0.25,
+   "fields": [
+    "cp",
+    "u_over_U",
+    "v_over_U",
+    "w_over_U"
+   ],
+   "source": "read",
+   "origin": [
+    -1.5,
+    -1.5
+   ],
+   "image_field": "u_over_U",
+   "range": [
+    -0.8,
+    1.4
+   ]
+  },
+  {
+   "stem": "x2",
+   "axis": "x",
+   "value": 2.0,
+   "grid": [
+    13,
+    13
+   ],
+   "spacing": 0.25,
+   "fields": [
+    "cp",
+    "u_over_U",
+    "v_over_U",
+    "w_over_U"
+   ],
+   "source": "read",
+   "origin": [
+    -1.5,
+    -1.5
+   ],
+   "image_field": "u_over_U",
+   "range": [
+    -0.8,
+    1.4
+   ]
+  },
+  {
+   "stem": "x4",
+   "axis": "x",
+   "value": 4.0,
+   "grid": [
+    13,
+    13
+   ],
+   "spacing": 0.25,
+   "fields": [
+    "cp",
+    "u_over_U",
+    "v_over_U",
+    "w_over_U"
+   ],
+   "source": "read",
+   "origin": [
+    -1.5,
+    -1.5
+   ],
+   "image_field": "u_over_U",
+   "range": [
+    -0.8,
+    1.4
+   ]
+  }
+ ],
+ "views": []
+}

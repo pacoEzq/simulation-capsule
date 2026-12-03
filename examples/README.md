@@ -1,7 +1,7 @@
 # Example capsules
 
 Complete capsules from the reference cases of the tutorial series, published as
-they were built.
+they were built, and two of the same cube from a second solver.
 
 ## Why these are not all the same shape
 
@@ -94,6 +94,19 @@ what the capsule is honest about. The card sits outside the capsule directory on
 purpose: a capsule contains what SPEC.md defines and nothing else, so an example
 that carried its own documentation inside would no longer be an example of the
 format.
+
+## From a second solver
+
+Two capsules of the Part 7 cube were made with Altair AcuSolve instead of
+STAR-CCM+, through the adapter in
+[`adapters/acusolve/`](../adapters/acusolve/README.md): the same extractor and
+the same validator, another solver and another mesh. They belong to no part of
+the series and have no probe record.
+
+| Capsule | Case | Layers present | Same case in STAR-CCM+ |
+|---------|------|----------------|------------------------|
+| [`capsule_cube_re0100_acu`](capsule_cube_re0100_acu.md) | Cube, Re 100, laminar, AcuSolve | `setup.txt`, `summary.json`, `manifest.json`, `planes/`, `views/` | [`capsule_cube_re0100`](capsule_cube_re0100.md) |
+| [`capsule_cube_re0300_acu`](capsule_cube_re0300_acu.md) | Cube, Re 300, laminar, AcuSolve | `setup.txt`, `summary.json`, `manifest.json`, `planes/`, `views/` | [`capsule_cube_re0300`](capsule_cube_re0300.md) |
 
 ## What they cost
 

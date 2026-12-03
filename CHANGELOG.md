@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.18 (on main)
+
+### Capsules from a second solver: AcuSolve (2026-12-03)
+
+`adapters/acusolve/` turns an Altair AcuSolve case of the cube into the neutral package that `tools/extract_capsule.py` reads, so the extractor and the validator stay the ones the STAR-CCM+ capsules use; `manifest.json` names the scripts of the chain by path and sha256. Two capsules come from it, `capsule_cube_re0100_acu` and `capsule_cube_re0300_acu`, the Re 100 and Re 300 cubes of Part 7 on the adapter's own mesh, and both pass `check_capsule.py --strict`. At Re 100 the solver converges and `cd` is 1.353 against 1.342 for the STAR-CCM+ capsule; at Re 300 it reaches no steady state, as STAR-CCM+ did, and `cd` is 0.891 against 0.880.
+
 ## 0.18 (2026-12-03)
 
 ### The budget in counted tokens

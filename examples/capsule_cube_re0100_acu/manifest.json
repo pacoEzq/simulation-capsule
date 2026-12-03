@@ -1,0 +1,424 @@
+{
+  "capsule": "capsule_cube_re0100_acu",
+  "spec_version": "0.18",
+  "produced": "20261203T175117Z",
+  "written_by": "extract_capsule.py",
+  "card_source": "user",
+  "card": {
+    "file": "card.json",
+    "sha256": "06364db036eb4e34d217ef83f72e95af2b83c02767c691b9cb63b9d5ad96fd5d",
+    "version": 0
+  },
+  "body": {
+    "alias": "cube_re0100_acu",
+    "length": {
+      "symbol": "D",
+      "meaning": "cube edge",
+      "source": "read"
+    },
+    "velocity": {
+      "symbol": "U",
+      "meaning": "inlet speed",
+      "source": "read"
+    },
+    "group": {
+      "symbol": "Re",
+      "value": 100,
+      "definition": "rho*U*D/mu",
+      "source": "read"
+    },
+    "regime": {
+      "value": "steady solver (AcuSolve, mode static), converged run",
+      "source": "read"
+    },
+    "formation": {
+      "scalars": "instantaneous at iteration 17 (converged)",
+      "fields": "instantaneous at iteration 17",
+      "source": "read"
+    },
+    "colormap": "viridis"
+  },
+  "adapter": {
+    "adapter": "acusolve",
+    "solver": "Altair AcuSolve",
+    "version": "2026.1",
+    "build": "1311104aakSY000_WSHA:05de2bfe",
+    "platform": "win64",
+    "precision": "double",
+    "sim": {
+      "file": "cube_re0100_ref.inp",
+      "sha256": "24ceedeaaf92321907ff70fd2264c39a66b2fe7b217e6d936b02e9fd756d7673"
+    },
+    "mesh": {
+      "file": "mesh.json",
+      "sha256": "618d723dfbd8e89252573bfa28697caf9a404233777c7c8f8492872c950e7ef2",
+      "cells": 508096
+    },
+    "commands": [
+      "acuRun -pb cube_re0100_ref -inp cube_re0100_ref.inp -np 8",
+      "acuTrans -pb cube_re0100_ref -to ensight -ensopt gold -out -outv velocity,pressure -ts L",
+      "acuTrans -pb cube_re0100_ref -osi -osiv step,area,mass_flux,traction -osis _all -to table",
+      "acuTrans -dir ../ACUSIM.DIR -pb cube_re0100_ref -to ensight -ensopt gold -out -outv velocity,pressure -ts A",
+      "python acu_fields.py ens_all/cube_re0100_ref.1.case --first 17 --last 17"
+    ],
+    "chain": [
+      {
+        "file": "acu_mesh_cube.py",
+        "path": "adapters/acusolve/acu_mesh_cube.py",
+        "sha256": "ab4f40cb4ee385107b97d666dffb4f4a1cfb9a8ff02792d8b1fe7b9af4683a85"
+      },
+      {
+        "file": "acu_plane.py",
+        "path": "adapters/acusolve/acu_plane.py",
+        "sha256": "be0687c31d3920adf79320ad6c93329427f5260ae2994d9ba782d1248391e8fb"
+      },
+      {
+        "file": "acu_forces.py",
+        "path": "adapters/acusolve/acu_forces.py",
+        "sha256": "d544de3fae2364fd65509fb10bc0bc657563ef3bd91614eb8ff7aa23b3df67a9"
+      },
+      {
+        "file": "acu_fields.py",
+        "path": "adapters/acusolve/acu_fields.py",
+        "sha256": "8006791eda345a799fbc692f66cbf5ab30a86b56e6c7273ea0db6826edd96325"
+      },
+      {
+        "file": "acu_package.py",
+        "path": "adapters/acusolve/acu_package.py",
+        "sha256": "f31d32f6174687c4185e0dd3f605d2e119628ad27c06825a77138641844f59f2"
+      }
+    ]
+  },
+  "repo": {
+    "url": "https://github.com/pacoEzq/simulation-capsule",
+    "commit": "b1c1e38"
+  },
+  "planes": [
+    {
+      "file": "planes/plane_y0.csv",
+      "axis": "y_D",
+      "value": 0.0,
+      "grid": [
+        33,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 429,
+      "rows_written": 404,
+      "missing_in_body": 25,
+      "columns": [
+        "x_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 17",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "d7e5963c2fe1b1c1ec1c383070f6ba0b191d6a749e9750db7b55400a8b693ab8",
+      "sha256": "77ec870b2bbd518b86a4bf31bfb2762a17c2cfac767671ce54073b76db05b76f",
+      "png": {
+        "file": "planes/plane_y0.png",
+        "sha256": "5a6e8226de91194fb342996d631ed143a59e6b99d8c846a9cd00f0591c78c708",
+        "recipe": {
+          "file": "planes/plane_y0.png",
+          "renderer": "matplotlib tripcolor (gouraud)",
+          "field": "u_over_U",
+          "colorbar": {
+            "range": [
+              -0.8,
+              1.4
+            ],
+            "colormap": "viridis"
+          },
+          "window": [
+            -2.0,
+            6.0,
+            -1.5,
+            1.5
+          ],
+          "view": "from -y, x right, z up",
+          "size": [
+            1024,
+            480
+          ],
+          "background": "#F2EFE9",
+          "body_fill": "#A8A296"
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x1.csv",
+      "axis": "x_D",
+      "value": 1.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 17",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "36979e59fb6b578f9568bda8fcb933cc35c2c38795464462c5797bd0b6c39d72",
+      "sha256": "9c760dcad8b900616711720a59021275b4d312b9b820ced65a1d231de8dc5fa6",
+      "png": {
+        "file": "planes/plane_x1.png",
+        "sha256": "4601aa60891a8e92ce14fc720e615439790b2f591516758391c66f4cba87f298",
+        "recipe": {
+          "file": "planes/plane_x1.png",
+          "renderer": "matplotlib tripcolor (gouraud)",
+          "field": "u_over_U",
+          "colorbar": {
+            "range": [
+              -0.8,
+              1.4
+            ],
+            "colormap": "viridis"
+          },
+          "window": [
+            -1.5,
+            1.5,
+            -1.5,
+            1.5
+          ],
+          "view": "from +x, y right, z up",
+          "size": [
+            1024,
+            780
+          ],
+          "background": "#F2EFE9",
+          "body_fill": null
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x2.csv",
+      "axis": "x_D",
+      "value": 2.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 17",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "0380b4fb57f012a336c70b2df122bc7e3034ffded065975c1053e68df341bf7e",
+      "sha256": "073d0f336e4167e60ed088be5503c1b0618a7febe6334b2f0904135218c2eece",
+      "png": {
+        "file": "planes/plane_x2.png",
+        "sha256": "43a61d4a7d2893496c68858fce351a2c3ee116de565e9c1af101ae3e40ae5071",
+        "recipe": {
+          "file": "planes/plane_x2.png",
+          "renderer": "matplotlib tripcolor (gouraud)",
+          "field": "u_over_U",
+          "colorbar": {
+            "range": [
+              -0.8,
+              1.4
+            ],
+            "colormap": "viridis"
+          },
+          "window": [
+            -1.5,
+            1.5,
+            -1.5,
+            1.5
+          ],
+          "view": "from +x, y right, z up",
+          "size": [
+            1024,
+            780
+          ],
+          "background": "#F2EFE9",
+          "body_fill": null
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x4.csv",
+      "axis": "x_D",
+      "value": 4.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 17",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "8b02ade71f984c6ef8acd51065a67f512be6cc20ebb5baa6bc5c03b207f082f2",
+      "sha256": "c854f7302aff66a312ea9d7e8e94c9df5ada4d0bf9a23f714b3116c6f2f2f3de",
+      "png": {
+        "file": "planes/plane_x4.png",
+        "sha256": "523d32e841fd8115a9fc9f7c009d958327766b28081affe93bc55e406f19ee41",
+        "recipe": {
+          "file": "planes/plane_x4.png",
+          "renderer": "matplotlib tripcolor (gouraud)",
+          "field": "u_over_U",
+          "colorbar": {
+            "range": [
+              -0.8,
+              1.4
+            ],
+            "colormap": "viridis"
+          },
+          "window": [
+            -1.5,
+            1.5,
+            -1.5,
+            1.5
+          ],
+          "view": "from +x, y right, z up",
+          "size": [
+            1024,
+            780
+          ],
+          "background": "#F2EFE9",
+          "body_fill": null
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "views/view_cp_body.png",
+      "question": "Where does the flow push and where does it pull on the body surface?",
+      "field": "cp",
+      "parts": "cube_xminus, cube_xplus, cube_yminus, cube_yplus, cube_zminus, cube_zplus",
+      "colorbar": {
+        "range": [
+          -2.8,
+          1.1
+        ],
+        "colormap": "viridis"
+      },
+      "camera": {
+        "focal_point": [
+          0.07,
+          0.099,
+          -0.008
+        ],
+        "position": [
+          37.781,
+          -25.043,
+          20.107
+        ],
+        "view_up": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "parallel_scale": 0.988,
+        "projection": 1
+      },
+      "formation": "instantaneous at iteration 17",
+      "source": "read",
+      "why": null,
+      "sha256": "3c47924ef0a9787553d4ca4a7eae5e8f5595791c92ca5648cc1cd1967b3df7c1",
+      "recipe": {
+        "file": "views/view_cp_body.png",
+        "scene": "view_cp_body",
+        "field": "cp",
+        "part": "cube_xminus, cube_xplus, cube_yminus, cube_yplus, cube_zminus, cube_zplus",
+        "camera": {
+          "focal_point": [
+            0.07,
+            0.099,
+            -0.008
+          ],
+          "position": [
+            37.781,
+            -25.043,
+            20.107
+          ],
+          "view_up": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "parallel_scale": 0.988,
+          "projection": 1
+        },
+        "renderer": "matplotlib tripcolor (gouraud), parallel projection",
+        "faces_drawn": [
+          "cube_xplus",
+          "cube_yminus",
+          "cube_zplus"
+        ],
+        "colorbar": {
+          "range": [
+            -2.8,
+            1.1
+          ],
+          "colormap": "viridis"
+        },
+        "title": "cube_re0100_acu  |  cp on body  |  -2.8 to 1.1 | view from (+x, -y, +z), z up  |  steady solver, converged  |  instantaneous at iteration 17",
+        "size": [
+          1024,
+          751
+        ],
+        "background": "#F2EFE9"
+      }
+    }
+  ],
+  "checks": {
+    "colormap_lightness_monotonic": true,
+    "stations": 4,
+    "views": 1
+  },
+  "tokens": {
+    "tool": "capsule_ledger.py",
+    "eol": "LF",
+    "files": {
+      "manifest.json": 5264,
+      "planes/plane_x1.csv": 4558,
+      "planes/plane_x1.png": 1000,
+      "planes/plane_x2.csv": 4559,
+      "planes/plane_x2.png": 1000,
+      "planes/plane_x4.csv": 4461,
+      "planes/plane_x4.png": 1000,
+      "planes/plane_y0.csv": 10378,
+      "planes/plane_y0.png": 1000,
+      "setup.txt": 4126,
+      "summary.json": 2942,
+      "views/view_cp_body.png": 1000
+    },
+    "total": 41288
+  }
+}
