@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.17. Draft.**
+**Version 0.18. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -272,16 +272,29 @@ Defined so far: `diff` (4.7).
 ### 3.5 Token budget
 
 A capsule is token-budgeted: it is measured file by file, and the whole is held
-to a declared target. The series works to 60,000 tokens for a complete capsule,
-30 percent of a 200,000-token window, which leaves the rest of the window to the
-conversation that uses it. Cost alone admits nothing: each file earns its place
-by the question it answers.
+to a declared target. The series works to 95,000 tokens for a complete capsule,
+counted and not estimated: the tokens a Claude model reports for the files,
+images included. That is a little under half of a 200,000-token window, and
+the rest stays with the conversation that uses the capsule. Cost alone admits
+nothing: each file earns its place by the question it answers.
+
+Until 0.17 the target read 60,000 tokens and the weights were estimates, at
+rates of characters per token chosen beforehand. Counted on every capsule of
+this repository, the same files cost 1.58 times the estimate, and the target
+moved with them: 60,000 times 1.58, in two figures. No capsule grew; the
+count did. The factor is one number for a whole capsule and not the same for
+every file: text costs about 1.7 times what was estimated and an image less
+than was, so a capsule of many images moved less than one of long tables.
 
 The target is a design budget, not a gate. A capsule may exceed it when no layer
 can be cut without losing its question; the ledger reports the excess and the
 validator does not refuse it. Weights are measured by `tools/capsule_ledger.py`
 at the rates it declares, and recorded per file in `manifest.json` where the
-capsule carries one (4.8).
+capsule carries one (4.8). The rates are measured ones, characters per token
+for each kind of file and tokens per image, and the ledger names the
+tokenizer and the date they were measured with
+([`examples/token-ledger.md`](examples/token-ledger.md)). Another tokenizer
+is another column of the ledger, not another budget.
 
 ### 3.6 How each value was formed
 
@@ -1475,6 +1488,7 @@ case before anything is corrected.
 | 0.15 | What a reader would otherwise supply: `candidates` and the token of a station (4.2); the basis of a duration in its key, one span or `windows_note`, the circular mean of an angle (4.2.2); the gate of a single window on its two halves, other stopping rules and the meaning of `solver_regime_mismatch` (4.2.3). Two parameters and a replica in an alias (2.1); a signed field in an odd number of levels, 255 (3.3, 4.7); `spec_version` in `manifest.json` (4.8). Three new checks, counted from the version a capsule declares: see below. |
 | 0.16 | A case computed on part of a symmetric body: `symmetry` (4.2). `lines/`, the station of one dimension less, a CSV with no image (4.3.1). The extent of the domain, `domain` (4.2), and a study of it, `discretization.domain` (4.2.4). The domain as the first suffix of an alias, and a suffix that never reuses the letter of a parameter (2.1). One new check, counted from the version a capsule declares: see below. |
 | 0.17 | The number of a diff taken from the tables behind its views, with the image kept as the figure (4.7). A capsule that adds layers to a published one takes a suffix naming the layer (2.1); `modes/`, `snapshots/` and the chain that produced them are recorded in `manifest.json` (4.8, 4.9). `examples/as-published/` holds every published capsule (3.1). A `stop_reason` for a run that passes its gate and is not flat (4.2.3); the order within a pair of modes (4.9.2). One new check, counted from the version a capsule declares: see below. |
+| 0.18 | The budget in counted tokens, 95,000, and the ledger at measured rates (3.5). No new check: see below. |
 
 ### 0.3 → 0.4
 
@@ -1788,3 +1802,17 @@ case before anything is corrected.
   changes its result, with or without `--strict`. None carries `modes/`,
   `snapshots/` or a pair measured on tables, and what 0.17 adds is counted
   only where `manifest.json` declares 0.17 or later (4.8).
+
+### 0.17 → 0.18
+
+- 3.5: the target is 95,000 counted tokens, the 60,000 of before times the
+  1.58 measured between the estimate and the count on every capsule of the
+  repository. The ledger declares measured rates by kind of file and names
+  the tokenizer and the date. No published capsule changes: the weights in
+  its `manifest.json` stay as they were built.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. No check is new.
+  `check_capsule.py` 1.19 declares 0.18, and the extractor writes that
+  version into `manifest.json`, so the `spec_version` of a capsule also
+  says which rates its `tokens` were measured at: estimated up to 0.17,
+  measured from 0.18.

@@ -2,7 +2,11 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.17 (on main)
+## 0.18 (2026-12-03)
+
+### The budget in counted tokens
+
+The design budget of a capsule is 95,000 tokens, counted and not estimated. Counted with `claude-fable-5-2` on every capsule of the repository, the files cost 1.58 times what the series had estimated, and the 60,000 of before moved by that factor; no capsule grew. `tools/capsule_ledger.py` 2.0 converts at the rates measured per kind of file, 2.06 characters per token for the setup report, 2.13 for JSON, 1.48 for numeric CSV and 1,000 tokens per image, and `--rates estimated` gives back the figures published before Part 9. `examples/token-ledger.md` sets the thirteen example capsules beside their count: twelve fall within 3% of it. No new check: `check_capsule.py` 1.19 declares SPEC 0.18 and runs twenty-nine.
 
 ### Part 9a: its probe record and its frozen capsule (2026-12-02)
 

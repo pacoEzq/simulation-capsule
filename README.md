@@ -37,7 +37,7 @@ reader. [Part 7a](probes/part-7a_cube_re0600.md)
 
 **It rebuilt a history it was not given.** The cylinder capsule holds no time
 history: `signals/` folds 15,000 time steps into 32 phases and a spectrum, in
-10,532 tokens. From it, one reader rebuilt 36 of 36 recorded values at twelve
+about 18,000 tokens. From it, one reader rebuilt 36 of 36 recorded values at twelve
 random instants within 1% of each signal's swing, the other 34 of 36.
 [Part 8b](probes/part-8b_cylinder_re0100.md)
 
@@ -101,7 +101,7 @@ dimensional carries an explicit flag. A model comparing two cases should not hav
 guess whether the numbers share units.
 
 **The budget is stated, not hoped for.** Each artifact declares what it costs in
-tokens and what it bought. The series works to roughly 60,000 tokens for a complete
+tokens and what it bought. The series works to 95,000 counted tokens for a complete
 capsule, and [`examples/token-ledger.md`](examples/token-ledger.md) records what the
 published capsules actually cost.
 

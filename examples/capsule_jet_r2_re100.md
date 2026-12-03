@@ -96,9 +96,9 @@ place; the rest are recorded rather than patched.
 - **The sample cannot be redrawn from the capsule alone.** Only the 800 winners
   ship, not the per cell volumes and gradients they were drawn from, so
   `coverage_prenormalization` cannot be checked here.
-- **This capsule is over budget.** 66,000 tokens against a target of 60,000, and
-  it got there by carrying a full plane set and an 800 point volume cloud at the
-  same time. See [token-ledger.md](token-ledger.md).
+- **This capsule is over budget.** 110,000 counted tokens against a target of
+  95,000, and it got there by carrying a full plane set and an 800 point volume
+  cloud at the same time. See [token-ledger.md](token-ledger.md).
 - **Fixed since publication.** A trailing comma made `summary.json` fail strict
   JSON, and the plane images did not share a root with their tables. The
   capsule was published with both; the probe reader found the comma afterwards

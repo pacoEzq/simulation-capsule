@@ -97,14 +97,15 @@ format.
 
 ## What they cost
 
-Between 8,400 and 65,000 tokens for the capsules of Parts 2 to 6b, measured per
-artifact in [token-ledger.md](token-ledger.md), which also measures the Part 8
-cylinder at 35,000, and at 54,000 with the `modes/` and `snapshots/` of Part 9a.
-The Part 7 capsules are not in the ledger yet.
+Between 12,000 and 110,000 counted tokens for the capsules of Parts 2 to 6b,
+between 51,000 and 55,000 for the five cubes of Parts 7 and 7a, and 57,000 for the Part 8
+cylinder, 86,000 with the `modes/` and `snapshots/` of Part 9a, against a budget
+of 95,000. [token-ledger.md](token-ledger.md) gives them artifact by artifact,
+with the figures published before Part 9 at the rates then estimated.
 
 The headline is not the one most people expect. Images are cheap: they account for
-5% of the jet capsule and 7% of the delta. Numeric tables are what fills a context
-window, at 82% of the jet once the point cloud is added to the plane sections. Six
+3% of the jet capsule and 4% of the delta. Numeric tables are what fills a context
+window, at 84% of the jet once the point cloud is added to the plane sections. Six
 curated views cost less than a third of one set of plane tables.
 
 ## What is not here

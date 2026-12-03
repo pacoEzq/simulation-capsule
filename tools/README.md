@@ -49,7 +49,7 @@ These read a capsule and write nothing into it.
 | `test_check_capsule.py` | that every one of those twenty-nine checks fails on at least one fixture |
 | `check_frozen.py` | that `examples/as-published/` still matches `examples/frozen.sha256` byte for byte |
 
-`check_capsule.py` 1.18 follows SPEC 0.17 and needs only the standard library. A
+`check_capsule.py` 1.19 follows SPEC 0.18 and needs only the standard library. A
 capsule runs the checks its layers call for: fifteen without plane sections or a
 comparison, seventeen with plane sections, eighteen with the `diff` extension and
 twenty with both, one more in each case when it carries `views/` and one more
