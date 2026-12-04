@@ -4,6 +4,10 @@ What changed in the Simulation Capsule, newest first: the specification, the val
 
 ## Since 0.18 (on main)
 
+### `adapters/starccm/`: the STAR-CCM+ adapter leaves `macros/` (2026-12-04)
+
+`macros/extractor/` and `macros/TrimReportForAI.java` are frozen at `52c09db`: the published capsules name those macros by path and sha256, so they stay as they are. The adapter continues in `adapters/starccm/`, beside `adapters/acusolve/`, and `manifest_writer.java` names the chain under that path. Three changes come with the move, tested on a case nobody prepared for the chain (Sandia flame D, LES): the card can ask `station_builder` for dimensionless field functions (`derived_fields`); view cameras are given in units of the reference length, so a case whose length is not 1 m needs no rescaled mesh; and a plane station's probe has exactly the nodes of the card grid (its resolution counts intervals, `grid - 1`).
+
 ### Probe record: the second solver (2026-12-04)
 
 Two readers from two families, Claude Fable 5.2 and Grok 4.7, read the four cube capsules at Re 100 and Re 300, two from Simcenter STAR-CCM+ and two from Altair AcuSolve, with no other context. Both scored 6 of 6 and drew the line between the solvers in the same place: the integrals agree, cd to 1.3%, and the Re 300 wake does not, the recirculation length by 26%. The record is `probes/second-solver_cube_re0100_re0300.md`.
