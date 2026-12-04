@@ -72,6 +72,10 @@ became visible only after the fact.
 A probe of the format rather than of a part sits beside them:
 [setup-notation_cylinder_re0100.md](setup-notation_cylinder_re0100.md), the
 compact notation of `setup.txt` (SPEC 4.1) against the plain form, one reader.
+A second compares two solvers:
+[second-solver_cube_re0100_re0300.md](second-solver_cube_re0100_re0300.md), the
+cube at Re 100 and Re 300 from Simcenter STAR-CCM+ and from Altair AcuSolve,
+two readers.
 
 Records are named `part-<N>_<case>.md`, one file per part; a part that compares
 two cases names the pair in full, and a part that probes a sweep names its first

@@ -4,6 +4,10 @@ What changed in the Simulation Capsule, newest first: the specification, the val
 
 ## Since 0.18 (on main)
 
+### Probe record: the second solver (2026-12-04)
+
+Two readers from two families, Claude Fable 5.2 and Grok 4.7, read the four cube capsules at Re 100 and Re 300, two from Simcenter STAR-CCM+ and two from Altair AcuSolve, with no other context. Both scored 6 of 6 and drew the line between the solvers in the same place: the integrals agree, cd to 1.3%, and the Re 300 wake does not, the recirculation length by 26%. The record is `probes/second-solver_cube_re0100_re0300.md`.
+
 ### Capsules from a second solver: AcuSolve (2026-12-03)
 
 `adapters/acusolve/` turns an Altair AcuSolve case of the cube into the neutral package that `tools/extract_capsule.py` reads, so the extractor and the validator stay the ones the STAR-CCM+ capsules use; `manifest.json` names the scripts of the chain by path and sha256. Two capsules come from it, `capsule_cube_re0100_acu` and `capsule_cube_re0300_acu`, the Re 100 and Re 300 cubes of Part 7 on the adapter's own mesh, and both pass `check_capsule.py --strict`. At Re 100 the solver converges and `cd` is 1.353 against 1.342 for the STAR-CCM+ capsule; at Re 300 it reaches no steady state, as STAR-CCM+ did, and `cd` is 0.891 against 0.880.
