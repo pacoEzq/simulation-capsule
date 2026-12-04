@@ -4,6 +4,10 @@ What changed in the Simulation Capsule, newest first: the specification, the val
 
 ## Since 0.18 (on main)
 
+### `TrimReportForAI.java`: its own report, redacted, and what it left out (2026-12-04)
+
+`adapters/starccm/TrimReportForAI.java` no longer trims the newest `.html` it finds next to the `.sim`, which could be another case's report or one older than the run: it writes its own Summary Report as `<sim name>_summary.html`, refuses it if the file predates the run, and trims that one (`REPORT_PATH_OVERRIDE` still trims a given report as it is). Absolute paths are cut to their last component, and host and user names, IPv4 addresses, licence servers and e-mail addresses are replaced by `(redacted)`, in the line where they appear. A `[Trim]` block lists the sections it omitted, so a reader knows what is not there. Names that hold a `<`, such as reversible reactions (`2O+M<=>O2+M`), are no longer cut at it. Tested on a reacting LES case with 309 reactions: the trimmed text differs from the old one only in the date, the `.sim` path, the hosts and the `[Trim]` block. `macros/TrimReportForAI.java` stays frozen.
+
 ### `adapters/starccm/`: the STAR-CCM+ adapter leaves `macros/` (2026-12-04)
 
 `macros/extractor/` and `macros/TrimReportForAI.java` are frozen at `52c09db`: the published capsules name those macros by path and sha256, so they stay as they are. The adapter continues in `adapters/starccm/`, beside `adapters/acusolve/`, and `manifest_writer.java` names the chain under that path. Three changes come with the move, tested on a case nobody prepared for the chain (Sandia flame D, LES): the card can ask `station_builder` for dimensionless field functions (`derived_fields`); view cameras are given in units of the reference length, so a case whose length is not 1 m needs no rescaled mesh; and a plane station's probe has exactly the nodes of the card grid (its resolution counts intervals, `grid - 1`).

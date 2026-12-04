@@ -4,10 +4,14 @@
 //          plain-text version optimized for AI/LLM consumption.
 //
 // Usage:   1. Open your simulation in Simcenter STAR-CCM+
-//          2. Generate a Summary Report (File > Export > Summary Report)
-//          3. Run this macro - it auto-detects the most recent .html report
-//             in the simulation directory, or set REPORT_PATH_OVERRIDE below.
-//          4. The trimmed output is saved as <original_name>_AI.txt
+//          2. Run this macro. It writes its own Summary Report as
+//             <sim name>_summary.html next to the .sim, refuses it if the file
+//             predates this run, and trims that one. To trim an existing
+//             report instead, set REPORT_PATH_OVERRIDE below.
+//          3. The trimmed output is saved as <report name>_AI.txt. Absolute
+//             paths are cut to their last component; host and user names,
+//             IPv4 addresses, licence servers (port@host) and e-mail addresses
+//             are replaced by (redacted).
 //
 // What gets REMOVED (~90% token reduction):
 //   - All HTML markup, CSS, table formatting
@@ -49,9 +53,19 @@ public class TrimReportForAI extends StarMacro {
     // CONFIGURATION
     // ================================================================
     
-    // Set to a specific file path to override auto-detection.
-    // Leave empty ("") to auto-detect the most recent .html in the sim dir.
+    // Set to a specific file path to trim that report instead of writing a new one.
+    // Leave empty ("") to write <sim name>_summary.html next to the .sim and trim it.
+    // An override is trimmed as it is: its age is not checked.
     private static final String REPORT_PATH_OVERRIDE = "";
+
+    // A report written by this run may carry a modification time slightly before
+    // the run started (file system resolution). Older than this, it is stale.
+    private static final long FRESHNESS_SLACK_MS = 2000L;
+
+    // Header keys whose value names a machine or a person.
+    private static final Set<String> REDACT_KEYS = new HashSet<>(Arrays.asList(
+        "Hosts", "Host", "Hostname", "User", "User Name"
+    ));
     
     // Top-level tree sections to KEEP (all others are removed)
     private static final Set<String> KEEP_SECTIONS = new HashSet<>(Arrays.asList(
@@ -96,17 +110,20 @@ public class TrimReportForAI extends StarMacro {
     @Override
     public void execute() {
         Simulation sim = getActiveSimulation();
+        long startMillis = System.currentTimeMillis();
         
         // --- Locate report file ---
         String reportPath = REPORT_PATH_OVERRIDE;
         if (reportPath == null || reportPath.isEmpty()) {
-            reportPath = findLatestReport(sim);
+            reportPath = writeOwnReport(sim, startMillis);
+        } else if (!new File(reportPath).isFile()) {
+            sim.println("[TrimReportForAI] ERROR: REPORT_PATH_OVERRIDE is not a file: " + reportPath);
+            return;
+        } else {
+            sim.println("[TrimReportForAI] Using REPORT_PATH_OVERRIDE; its age is not checked.");
         }
         
         if (reportPath == null) {
-            sim.println("[TrimReportForAI] ERROR: No HTML report found.");
-            sim.println("  Generate one via File > Export > Summary Report,");
-            sim.println("  or set REPORT_PATH_OVERRIDE in the macro.");
             return;
         }
         
@@ -125,7 +142,12 @@ public class TrimReportForAI extends StarMacro {
         sim.println("[TrimReportForAI] Read " + htmlLines.size() + " lines (" + origSize + " bytes)");
         
         // --- Trim ---
-        String result = processReport(htmlLines);
+        int[] redactions = new int[] { 0, 0 };
+        String result = redact(processReport(htmlLines), redactions);
+        sim.println("[TrimReportForAI] Redactions: " + (redactions[0] + redactions[1])
+            + " (values " + redactions[0] + ", tokens inside a line " + redactions[1] + ")");
+        sim.println("[TrimReportForAI] Omitted sections (" + omittedSections.size() + "): "
+            + omittedSections);
         
         // --- Write ---
         String outPath = reportPath.replaceAll("(?i)\\.(html?)$", "") + "_AI.txt";
@@ -189,6 +211,12 @@ public class TrimReportForAI extends StarMacro {
         }
         
         // 4. Emit kept sections
+        omittedSections.clear();
+        for (int i = 0; i < names.size(); i++) {
+            if (!KEEP_SECTIONS.contains(names.get(i))) omittedSections.add(names.get(i));
+        }
+        sb.append(trimBlock(omittedSections));
+
         sb.append("\n============================================================\n");
         sb.append("SIMULATION PROPERTIES\n");
         sb.append("============================================================\n");
@@ -214,6 +242,24 @@ public class TrimReportForAI extends StarMacro {
     // PARSER: Simple <td>key</td><td>value</td> tables (header/solution)
     // ================================================================
     
+    // The top-level sections of the report that are not in KEEP_SECTIONS, in report order. They
+    // are named in a [Trim] block after the hardware summary, so that a reader knows what the trim
+    // left out before reading the properties: a section the list does not know (a new physics
+    // model, a renamed node) would otherwise vanish without a trace. "[]" when nothing is left out.
+    private final List<String> omittedSections = new ArrayList<>();
+
+    private String trimBlock(List<String> omitted) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n[Trim]\n");
+        sb.append("  Omitted Sections: [");
+        for (int i = 0; i < omitted.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(omitted.get(i));
+        }
+        sb.append("]\n");
+        return sb.toString();
+    }
+
     private String parseSimpleTable(List<String> lines, int start, int end) {
         StringBuilder sb = new StringBuilder();
         Pattern boldPat = Pattern.compile("<b>([^<]+)</b>");
@@ -282,7 +328,9 @@ public class TrimReportForAI extends StarMacro {
         List<Integer> cols = new ArrayList<>();
         
         Pattern ttPat = Pattern.compile("<tt>(.*?)</tt>");
-        Pattern namePat = Pattern.compile("</tt>(?:<b>)?([^<]+)(?:</b>)?</td>");
+        // Lazy up to the closing </td>, not [^<]+: reversible reactions arrive unescaped
+        // ("<b>2O+M<=>O2+M</b>") and the old class cut the name at "<".
+        Pattern namePat = Pattern.compile("</tt>(?:<b>)?(.+?)(?:</b>)?</td>");
         Pattern keyPat = Pattern.compile("(?:first-)?prop-key\">([^<]+)</td>");
         Pattern valPat = Pattern.compile("(?:first-)?prop-value\">(?:<IT>)?([^<]+)(?:</IT>)?</td>");
         
@@ -379,40 +427,137 @@ public class TrimReportForAI extends StarMacro {
         return new String(arr);
     }
     
-    /** Find the most recent .html file in the simulation directory. */
-    private String findLatestReport(Simulation sim) {
-        String sessionDir = sim.getSessionDir();
-        File dir = new File(sessionDir);
-        
+    /**
+     * Write this run's own Summary Report as <sim name>_summary.html next to the
+     * .sim and return its path, or null after printing why. The name does not
+     * depend on what else is in the folder, and a file older than this run is
+     * refused: the macro never trims a report it did not just write.
+     */
+    private String writeOwnReport(Simulation sim, long startMillis) {
+        File dir = new File(sim.getSessionDir());
         if (!dir.isDirectory()) {
-            // Fallback: try parent of the .sim file path
-            try {
-                String simName = sim.getPresentationName();
-                File simFile = new File(sim.getSessionDir(), simName + ".sim");
-                if (simFile.getParentFile() != null) {
-                    dir = simFile.getParentFile();
+            sim.println("[TrimReportForAI] ERROR: session directory not found: " + dir);
+            return null;
+        }
+        File html = new File(dir, sim.getPresentationName() + "_summary.html");
+        try {
+            new SimulationSummaryReporter().report(sim, html.getAbsolutePath());
+        } catch (Exception e) {
+            sim.println("[TrimReportForAI] ERROR writing the Summary Report: " + e.getMessage());
+            return null;
+        }
+        if (!html.isFile() || html.length() == 0L) {
+            sim.println("[TrimReportForAI] ERROR: Summary Report was not written: " + html);
+            return null;
+        }
+        if (html.lastModified() < startMillis - FRESHNESS_SLACK_MS) {
+            sim.println("[TrimReportForAI] ERROR: " + html.getName()
+                + " predates this run; refusing a stale report.");
+            return null;
+        }
+        return html.getAbsolutePath();
+    }
+
+    // ================================================================
+    // REDACTION (same rules as macros/extractor/output_exporter.java)
+    // ================================================================
+
+    // The report header carries the .sim location and host names. A value that
+    // looks like an absolute path is cut to its last component; a value under a
+    // REDACT_KEYS key is replaced. Then every line is searched for the same
+    // things inside longer values: an absolute path is cut to its last
+    // component, and an IPv4 address, a licence server written port@host and an
+    // e-mail address are replaced.
+    private static final Pattern PATH_TOKEN = Pattern.compile(
+        "(?<![\\w\\\\/.:-])(?:[A-Za-z]:[\\\\/]|\\\\\\\\)[^\\s|,;\"'<>()\\[\\]]*"
+        + "|(?<![^\\s\\[(\"'=,])/[\\w.~+-]+(?:/[\\w.~+@%-]*)+");
+    private static final Pattern IPV4_TOKEN = Pattern.compile(
+        "(?<![\\w.])(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)(?![\\w.])");
+    private static final Pattern PORT_AT_HOST = Pattern.compile(
+        "(?<![\\w.])\\d{2,5}@[A-Za-z0-9][\\w.-]*");
+    private static final Pattern EMAIL_TOKEN = Pattern.compile(
+        "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+");
+
+    /** count[0]: whole values replaced; count[1]: tokens replaced inside a line. */
+    private String redact(String text, int[] count) {
+        String[] lines = text.split("\n", -1);
+        StringBuilder sb = new StringBuilder();
+        int[] tokens = new int[] { 0 };
+        for (int i = 0; i < lines.length; i++) {
+            String ln = lines[i];
+            int colon = ln.indexOf(": ");
+            if (colon > 0) {
+                String key = ln.substring(0, colon).trim();
+                String val = ln.substring(colon + 2);
+                String newVal = val;
+                if (REDACT_KEYS.contains(key)) {
+                    newVal = "(redacted)";
+                } else if (looksAbsolute(val.trim())) {
+                    newVal = lastComponent(val.trim());
                 }
-            } catch (Exception e) {
-                return null;
+                if (!newVal.equals(val)) {
+                    ln = ln.substring(0, colon + 2) + newVal;
+                    count[0]++;
+                }
+            }
+            ln = redactTokens(ln, tokens);
+            sb.append(ln);
+            if (i < lines.length - 1) {
+                sb.append('\n');
             }
         }
-        
-        File[] htmlFiles = dir.listFiles(new FilenameFilter() {
-            @Override
-            public boolean accept(File d, String name) {
-                String lower = name.toLowerCase();
-                return (lower.endsWith(".html") || lower.endsWith(".htm"))
-                    && !lower.contains("_ai.");
+        count[1] += tokens[0];
+        return sb.toString();
+    }
+
+    private static String redactTokens(String ln, int[] count) {
+        Matcher m = PATH_TOKEN.matcher(ln);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String token = m.group();
+            String cut = token;
+            while (cut.endsWith("/") || cut.endsWith("\\")) {
+                cut = cut.substring(0, cut.length() - 1);
             }
-        });
-        
-        if (htmlFiles == null || htmlFiles.length == 0) return null;
-        
-        File latest = htmlFiles[0];
-        for (File f : htmlFiles) {
-            if (f.lastModified() > latest.lastModified()) latest = f;
+            cut = lastComponent(cut);
+            if (cut.length() == 0) {
+                cut = "(redacted)";
+            }
+            if (!cut.equals(token)) {
+                count[0]++;
+            }
+            m.appendReplacement(out, Matcher.quoteReplacement(cut));
         }
-        return latest.getAbsolutePath();
+        m.appendTail(out);
+        String s = out.toString();
+        Pattern[] replaced = new Pattern[] { IPV4_TOKEN, PORT_AT_HOST, EMAIL_TOKEN };
+        for (int k = 0; k < replaced.length; k++) {
+            Matcher r = replaced[k].matcher(s);
+            StringBuffer o = new StringBuffer();
+            while (r.find()) {
+                count[0]++;
+                r.appendReplacement(o, "(redacted)");
+            }
+            r.appendTail(o);
+            s = o.toString();
+        }
+        return s;
+    }
+
+    private static boolean looksAbsolute(String v) {
+        if (v.length() >= 3 && Character.isLetter(v.charAt(0)) && v.charAt(1) == ':'
+            && (v.charAt(2) == '\\' || v.charAt(2) == '/')) {
+            return true;
+        }
+        if (v.startsWith("\\\\")) {
+            return true;
+        }
+        return v.startsWith("/") && v.indexOf('/', 1) > 0;
+    }
+
+    private static String lastComponent(String v) {
+        int cut = Math.max(v.lastIndexOf('/'), v.lastIndexOf('\\'));
+        return cut >= 0 ? v.substring(cut + 1) : v;
     }
     
     /** Read all lines from a text file (UTF-8). */
