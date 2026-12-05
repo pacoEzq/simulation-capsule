@@ -4,7 +4,8 @@
 // output_exporter, object_audit (mode=run), manifest_writer. It writes adapter.json, and nothing else, into work/<card.body.alias>/: the solver
 // session read from setup.txt, the .sim and its sha256, the sha256 of the xtr macros that ran, the mesh
 // block (cells only, read from the report that card.references[key=cells].from names; no such
-// reference, no block) and result and summary copied from object_audit.json. render.json is read only as proof that output_exporter ran on this point. It
+// reference, no block), the colorbar and background of every PNG copied from render.json (SPEC 3.3),
+// and result and summary copied from object_audit.json. It
 // creates, renames and deletes no simulation object and does not save the simulation; every object it
 // reads is resolved by name and a missing one throws with its name.
 //
@@ -85,7 +86,7 @@ public class manifest_writer extends StarMacro {
             File simFile = simFile();
             readSummary();
             SetupFields setup = readSetup();
-            readRender();
+            Map<String, Object> render = readRender();
             Map<String, Object> audit = readAudit(simFile.getName());
 
             // ---- 3. what only the session knows
@@ -111,6 +112,7 @@ public class manifest_writer extends StarMacro {
             if (cellsReport != null) {
                 sb.append("  \"mesh\": {\"cells\": ").append(cells).append("},\n");
             }
+            appendImages(sb, render);
             sb.append("  \"audit\": {\"result\": ").append(toJson(audit.get("result")))
               .append(", \"summary\": ").append(toJson(audit.get("summary"))).append("}\n");
             sb.append("}\n");
@@ -267,9 +269,9 @@ public class manifest_writer extends StarMacro {
         }
     }
 
-    // render.json as written by output_exporter; nothing of it goes into adapter.json, it is read as
-    // proof that the exporter ran on this point. Missing means the exporter did not run.
-    private void readRender() {
+    // render.json as written by output_exporter: read as proof that the exporter ran on this point, and
+    // for the colorbar and background of each image (appendImages). Missing means the exporter did not run.
+    private Map<String, Object> readRender() {
         File f = new File(pointDir, RENDER_JSON);
         if (!f.isFile()) {
             throw new RuntimeException("manifest_writer: missing '" + RENDER_JSON + "' (output_exporter did not run).");
@@ -281,6 +283,46 @@ public class manifest_writer extends StarMacro {
                 + "', expected 'output_exporter'.");
         }
         log(RENDER_JSON + " read bytes=" + f.length());
+        return root;
+    }
+
+    // adapter.json "images": one entry per PNG of planes/ and views/, in render.json order, with its
+    // colorbar copied as written and the background its plate was composed on (SPEC 3.3). An image
+    // without "background" throws: render.json was written by an exporter older than SPEC 3.3.
+    // spec_version is not raised here.
+    @SuppressWarnings("unchecked")
+    private void appendImages(StringBuilder sb, Map<String, Object> render) {
+        List<Map<String, Object>> images = new ArrayList<Map<String, Object>>();
+        Map<String, Object> planes = asObject(member(render, RENDER_JSON, "planes"), RENDER_JSON + " planes");
+        for (Map.Entry<String, Object> e : planes.entrySet()) {
+            images.add(asObject(e.getValue(), RENDER_JSON + " planes." + e.getKey()));
+        }
+        Object views = member(render, RENDER_JSON, "views");
+        if (!(views instanceof List)) {
+            throw new RuntimeException("manifest_writer: " + RENDER_JSON + " views is not a JSON array.");
+        }
+        for (Object v : (List<Object>) views) {
+            images.add(asObject(v, RENDER_JSON + " views[]"));
+        }
+        sb.append("  \"images\": [");
+        for (int i = 0; i < images.size(); i++) {
+            Map<String, Object> im = images.get(i);
+            Object file = member(im, RENDER_JSON, "file");
+            if (!(file instanceof String)) {
+                throw new RuntimeException("manifest_writer: " + RENDER_JSON + " image file is not a string.");
+            }
+            String where = "image '" + file + "'";
+            Object colorbar = member(im, RENDER_JSON + " " + where, "colorbar");
+            Object background = member(im, RENDER_JSON + " " + where, "background");
+            if (!(background instanceof String)) {
+                throw new RuntimeException("manifest_writer: " + RENDER_JSON + " " + where + " background is not a string.");
+            }
+            sb.append(i == 0 ? "\n" : ",\n").append("    {\"file\": ").append(str((String) file))
+              .append(", \"colorbar\": ").append(toJson(colorbar))
+              .append(", \"background\": ").append(str((String) background)).append("}");
+        }
+        sb.append(images.isEmpty() ? "],\n" : "\n  ],\n");
+        log("images: " + images.size() + " entries with colorbar and background");
     }
 
     // object_audit.json of mode=run, in the same point directory; it must be the audit of this .sim.

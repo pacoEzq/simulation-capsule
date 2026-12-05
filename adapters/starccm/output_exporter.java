@@ -11,11 +11,11 @@
 // card.body.colormap when it is viridis, cividis, inferno or magma and the .sim lacks it (H12c). It
 // never saves the simulation, so nothing created outlives the session. Every other object it touches is
 // resolved by name and a missing one throws with its name; the stations (planes, tables) must exist.
-// Changing the parts of a displayer, a camera or an annotation text is not creating. The capsule itself is assembled later, outside the session,
+// Changing the parts of a displayer, a camera or a visibility is not creating. The capsule itself is assembled later, outside the session,
 // by tools/extract_capsule.py.
 // H6: the CSVs carry no comment line (the assembler writes the formation header from card.json). Each
 // station's image shows stations[].image_field, else stations[].fields[0], in scene LLM_plane_<field>
-// (displayers LLM_disp_plane_<field> and LLM_body_plane_<field>, annotation LLM_title_plane_<field>),
+// (displayers LLM_disp_plane_<field> and LLM_body_plane_<field>),
 // created in memory like a view scene when the .sim lacks it. render.json holds the field and the
 // scene inside planes[<stem>].
 // H5: the cameras, origins and spacings of the stations come from card.json too; a view part is any
@@ -27,9 +27,16 @@
 // Signatures come from run_macro.java and manifest_writer.java (same repository, compiled against
 // 2606), from TrimReportForAI.java of the public simulation-capsule repository (plain Java only), or
 // from the calls recorded in the 2606 GUI on 29.09 (displayer parts, legend lookup table) and on 30.09
-// (title font and height, legend width, position and shadow). Anything else is marked
+// (legend label format). SPEC 3.3: the scene prints the field alone and CapsulePlate adds
+// the title and colorbar bands with java.awt; the title annotations are gone. Anything else is marked
 // TODO(unverified signature) with the reason.
 
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
@@ -39,7 +46,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -54,6 +60,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 
 import star.base.neo.DoubleVector;
 import star.base.neo.NamedObject;
@@ -67,6 +74,7 @@ import star.common.StarMacro;
 import star.common.XyzInternalTable;
 import star.vis.AnnotationProp;
 import star.vis.AutoRangeMode; // TODO(unverified signature): same import as run_macro.java
+import star.vis.BackgroundColorMode;
 import star.vis.ClipMode;
 import star.vis.Legend;
 import star.vis.LookupTableManager;
@@ -76,8 +84,7 @@ import star.vis.LookupTable;
 import star.vis.ScalarDisplayer;
 import star.vis.ScalarFillMode;
 import star.vis.Scene;
-import star.vis.SimpleAnnotation;
-import star.vis.SimpleAnnotationProp;
+import star.vis.SolidBackgroundColor;
 import star.vis.UserLookupTable; // TODO(unverified signature): class from the 2606 GUI recording, which imports star.vis.* (package inferred)
 import star.vis.VisProjectionMode; // TODO(unverified signature): same import as run_macro.java
 // TODO(unverified signature): package of the next one, imported in t7/output_exporter.java; star.vis is
@@ -100,10 +107,16 @@ public class output_exporter extends StarMacro {
     // Coordinates closer than this (in D) are the same lattice value; also the slack on the body test.
     private static final double COORD_TOL = 1.0e-6;
 
-    // Views and plane images: resolution goes in the print call; the file is kept as printed, no crop.
+    // Views and plane images (SPEC 3.3): the scene prints the field band only, at the size in pixels the
+    // plate gives it, and the plate (CapsulePlate) adds the title above and the colorbar below or beside.
+    // A view keeps the aspect of the former 1024 x 739 print, so the card's camera frames it as before;
+    // a plane takes the aspect of its grid.
     private static final int VIEW_MAGNIFICATION = 1;
-    private static final int VIEW_WIDTH = 1024;
-    private static final int VIEW_HEIGHT = 739;
+    private static final double VIEW_ASPECT = 1024.0 / 739.0;
+    // Scene background behind the field: CapsulePlate.BACKGROUND, as fractions for the scene.
+    private static final double[] SCENE_BACKGROUND = { 0xf2 / 255.0, 0xf2 / 255.0, 0xf2 / 255.0 };
+    // card.body.colormap when the card does not give one (SPEC 3.3 C).
+    private static final String DEFAULT_COLORMAP = "viridis";
 
     // A summary report older than the start of this macro (minus file-time granularity) is stale.
     private static final long FRESHNESS_SLACK_MS = 2000L;
@@ -113,7 +126,6 @@ public class output_exporter extends StarMacro {
     private static final String PLANE_SCENE = "LLM_plane_";
     private static final String PLANE_DISP = "LLM_disp_plane_";
     private static final String PLANE_BODY = "LLM_body_plane_";
-    private static final String PLANE_TITLE = "LLM_title_plane_";
     // Every camera (card.stations[].camera, card.views[].camera) is in the lab frame in metres with
     // D in metres, read in requireUnitD and used to scale the cameras (card.body.length.parameter names
     // another parameter, or none: cameras in metres).
@@ -127,25 +139,8 @@ public class output_exporter extends StarMacro {
     // renamed disp_<s>, the second is hidden and keeps its name.
     private static final String NEW_SCALAR = "Scalar 1";
     private static final String NEW_OUTLINE = "Outline 1";
-    // Top band of the titles, as run_macro.java sets it on the plane title; written on a created title only.
-    private static final double[] TITLE_POSITION = { 0.023, 0.916, 0.0 };
-    // A view scene created here puts its title higher, so that one or two lines end above row 56 of
-    // 739, the band the image differencing of Part 6b crops; plane titles keep TITLE_POSITION.
-    private static final double[] VIEW_TITLE_POSITION = { 0.023, 0.930, 0.0 };
-
-    // Render layout (v12), set on the views and on the plane scene before every printAndWait and
-    // never saved. Title: font on the annotation, height on the scene's prop of it; the position and
-    // the shadow of the title stay as prepare sets them (a created view title gets them in createViewScene). Legend: width, position and no shadow, and
-    // the label format of run_macro.java; 6 labels and the ranges stay as prepare sets them.
-    private static final String TITLE_FONT = "SansSerif-Plain";
-    private static final double TITLE_HEIGHT = 0.04;
-    private static final double LEGEND_WIDTH = 0.3;
-    private static final double[] LEGEND_POSITION = { 0.6, 0.08 };
-    private static final boolean LEGEND_SHADOW = false;
+    // Tick values of the colorbar drawn by CapsulePlate, the label format of run_macro.java.
     private static final String COLOR_BAR_LABEL_FORMAT = "%.2f";
-    // 2D (H12c): the field fills the frame behind the title, so the title gets an opaque background of
-    // this colour (its text stays black); see applyTitleBackground.
-    private static final double[] TITLE_BACKGROUND_COLOR = { 1.0, 1.0, 1.0 };
 
     // card.body.colormap values imported from colormaps/<name>.colormap (next to the macro, else in the
     // session directory) when the .sim has no table of that name (H12c). Any other value must be a table
@@ -219,7 +214,6 @@ public class output_exporter extends StarMacro {
     private String colormap;
     private boolean colormapImported; // the table was imported by this run (not saved)
     private String colormapFrom; // "macro_directory" or "session_directory" when imported; null otherwise
-    private String titleBackground; // 2D: "opaque" or "shadow", as applyTitleBackground set it; null in 3D
     // 2D region (same test as station_builder): no grid_<stem> nor section_<stem>; the stations are the
     // line probes grid_<stem>_rNN and what would paint section_<stem> paints the fluid region instead.
     private boolean twoD;
@@ -257,16 +251,16 @@ public class output_exporter extends StarMacro {
         int rowsWritten;
         int missingInBody;
         boolean lines; // 2D: grid_<stem> is the grid[1] LineParts grid_<stem>_rNN
+        boolean vertexData; // LLM_table_<stem> "Data on Vertices" as read after the export (SPEC 0.19, 3.6)
         Camera camera;
     }
 
-    // One entry of card.views. Scene, displayer and title are named after the file: view_<s>.png is
-    // shown by scene view_<s>, displayer disp_<s> and annotation title_<s>.
+    // One entry of card.views. Scene and displayer are named after the file: view_<s>.png is
+    // shown by scene view_<s> and displayer disp_<s>.
     private static final class View {
         String file;
         String scene;
         String displayer;
-        String title;
         String field;
         String parts; // as render.json writes it: the card's text, or its array joined by ", "
         String[] partNames;
@@ -279,6 +273,7 @@ public class output_exporter extends StarMacro {
         String question; // views[].question; null: not written to render.json
         Integer levels; // views[].levels (2..512); null: legend levels untouched
         boolean fillNode; // views[].fill is "node"
+        String formation; // views[].formation (SPEC 3.3 v2); null: body.formation.fields in the title
         Boolean axes; // views[].axes; null: axes visibility untouched
     }
 
@@ -301,6 +296,7 @@ public class output_exporter extends StarMacro {
             log("start card=" + CARD_NAME + " alias=" + alias + " " + groupSymbol + "=" + reTarget
                 + " point=" + rel(pointDir) + " summary=" + (caseSummary != null ? "case macro" : "run mode"));
 
+            requireNoGrayscaleField();
             ensureColormap();
             checkObjects();
             readSummary();
@@ -376,8 +372,15 @@ public class output_exporter extends StarMacro {
         groupSymbol = requireString(card, CARD_NAME, "body", "group", "symbol");
         reTarget = requireLong(card, CARD_NAME, "body", "group", "value");
         fluidRegion = requireString(card, CARD_NAME, "body", "fluid_region", "name");
-        colormap = requireString(card, CARD_NAME, "body", "colormap");
         Map<String, Object> body = asObject(member(card, CARD_NAME, "body"), CARD_NAME + " body");
+        // Absent or null: viridis, imported from colormaps/ (SPEC 3.3 C); any other value is a name.
+        Object cm = body.get("colormap");
+        if (cm == null || cm == JSON_NULL) {
+            colormap = DEFAULT_COLORMAP;
+            log(CARD_NAME + " body.colormap absent: default '" + DEFAULT_COLORMAP + "'");
+        } else {
+            colormap = requireString(card, CARD_NAME, "body", "colormap");
+        }
         // half_width is a number or, like the other entries of body, an object {"value": <number>,
         // "source": ...}; null, absent or a null value means no missing node is excused.
         Object hw = body.get("half_width");
@@ -511,7 +514,6 @@ public class output_exporter extends StarMacro {
             String s = v.file.substring("view_".length(), v.file.length() - ".png".length());
             v.scene = "view_" + s;
             v.displayer = "disp_" + s;
-            v.title = "title_" + s;
             v.field = requireString(m, where, "field");
             // parts: one text of names separated by commas, or an array of names.
             Object parts = member(m, where, "parts");
@@ -548,6 +550,7 @@ public class output_exporter extends StarMacro {
             v.stem = s;
             v.orientation = optionalLine(m, where, "orientation");
             v.question = optionalLine(m, where, "question");
+            v.formation = optionalLine(m, where, "formation");
             if (m.containsKey("levels")) {
                 long n = integerOf(m.get("levels"), where + " levels");
                 if (n < 2L || n > 512L) {
@@ -901,17 +904,11 @@ public class output_exporter extends StarMacro {
             try {
                 v.create = sim.getSceneManager().hasScene(v.scene) == null;
                 if (v.create) {
-                    // Nothing of the view may exist yet: a second title annotation would take the same name.
-                    if (sim.getAnnotationManager().hasObject(v.title) != null) {
-                        throw new RuntimeException("output_exporter: scene '" + v.scene + "' is absent but annotation '"
-                            + v.title + "' exists.");
-                    }
                     log("view '" + v.file + "': scene '" + v.scene + "' absent, created before the print");
                 } else {
                     Scene sc = scene(v.scene);
                     ScalarDisplayer sd = scalarDisplayer(sc, v.scene, v.displayer);
                     requireShownField(sd, v.displayer, v.field);
-                    simpleAnnotation(v.title);
                 }
                 fieldFunction(v.field);
                 for (int k = 0; k < v.partNames.length; k++) {
@@ -931,11 +928,6 @@ public class output_exporter extends StarMacro {
                 boolean create = sim.getSceneManager().hasScene(PLANE_SCENE + f) == null;
                 planeCreate.put(f, Boolean.valueOf(create));
                 if (create) {
-                    // Nothing of the plane scene may exist yet: a second title annotation would take the same name.
-                    if (sim.getAnnotationManager().hasObject(PLANE_TITLE + f) != null) {
-                        throw new RuntimeException("output_exporter: scene '" + PLANE_SCENE + f + "' is absent but annotation '"
-                            + PLANE_TITLE + f + "' exists.");
-                    }
                     if (bodyBoundaries.isEmpty()) {
                         throw new RuntimeException("output_exporter: scene '" + PLANE_SCENE + f + "' is absent and "
                             + CARD_NAME + " body.body_boundaries.names is empty.");
@@ -951,7 +943,6 @@ public class output_exporter extends StarMacro {
                         throw new RuntimeException("output_exporter: missing displayer '" + PLANE_BODY + f + "' in scene '"
                             + PLANE_SCENE + f + "'.");
                     }
-                    planeTitle(f);
                 }
             } catch (RuntimeException e) {
                 throw named("image field", f, e);
@@ -1007,6 +998,11 @@ public class output_exporter extends StarMacro {
                 throw new RuntimeException("output_exporter: station '" + plane + "': export of '" + name + "' failed: "
                     + e.getMessage());
             }
+            // How the values were taken at the nodes (SPEC 0.19, 3.6), read back after the export:
+            // "Data on Vertices" on evaluates the table at the vertices of the grid part, the nodes.
+            // TODO(unverified behaviour): on a point set the "vertices" are taken to be the grid nodes, so
+            // that on means interpolated to the nodes and off the value of the cell holding each node.
+            st.vertexData = t.getExtractVertexData();
             st.rowsWritten = normalisePlaneCsv(out, name, st.columns);
             if (!st.lines) {
                 snapToLattice(out, st);
@@ -1340,7 +1336,7 @@ public class output_exporter extends StarMacro {
     }
 
     // ================================================================= step 2: views
-    // One image per card.views entry, views/<file>. The camera of the card is set, the title gets the
+    // One image per card.views entry, views/<file>. The camera of the card is set, the plate title gets the
     // numbers of summary.json; the displayer is set to the card's parts, range and colormap, read back
     // and the macro stops naming the view if any of them does not take.
     // Returns the "views" array of render.json.
@@ -1354,35 +1350,26 @@ public class output_exporter extends StarMacro {
             }
             Scene sc = scene(v.scene);
             ScalarDisplayer sd = scalarDisplayer(sc, v.scene, v.displayer);
-            SimpleAnnotation title = simpleAnnotation(v.title);
             showOnlyParts(sd, v);
             applyCardColorbar(sd, "view '" + v.file + "'", v.range);
             applyViewOptions(sc, sd, v);
             setCamera(sc, v.scene, v.camera);
-            String text = viewTitleText(v);
-            if (!text.equals(title.getText())) {
-                title.setText(text);
-            }
-            applyRenderLayout(sc, v.scene, sd, title, v.title);
+            prepareFieldScene(sc, v.scene, sd);
             File out = new File(viewsDir, v.file);
-            try {
-                // Scene.printAndWait(String file, int magnification, int width, int height):
-                // signature verified by javac 2606.
-                sc.printAndWait(out.getAbsolutePath(), VIEW_MAGNIFICATION, VIEW_WIDTH, VIEW_HEIGHT);
-            } catch (RuntimeException e) {
-                throw new RuntimeException("output_exporter: view '" + v.file + "': print of '" + v.scene + "' failed: "
-                    + e.getMessage());
-            }
-            if (!out.isFile() || out.length() == 0L) {
-                throw new RuntimeException("output_exporter: " + rel(out) + " was not written by '" + v.scene + "'.");
-            }
+            List<String> groups = viewTitleGroups(v);
+            CapsulePlate plate = printPlate(sc, v.scene, "view '" + v.file + "'", VIEW_ASPECT, groups, v.field,
+                v.range[0], v.range[1], out, false);
             String camera = cameraJson(sc, v.scene);
             viewsJson.append("    {\"file\": ").append(str("views/" + v.file)).append(", \"scene\": ").append(str(v.scene))
               .append(", \"displayer\": ").append(str(v.displayer)).append(", \"field\": ").append(str(v.field))
               .append(", \"part\": ").append(str(v.parts)).append(",\n");
             viewsJson.append("      \"camera\": ").append(camera).append(",\n");
-            viewsJson.append("      \"colorbar\": ").append(colorbarJson(sd, v.displayer)).append(",\n");
-            viewsJson.append("      \"title\": ").append(str(title.getText()));
+            viewsJson.append("      \"colorbar\": ").append(colorbarJson(sd, v.displayer))
+              .append(", \"background\": ").append(str(CapsulePlate.BACKGROUND_HEX)).append(",\n");
+            viewsJson.append("      \"title\": ").append(str(plate.titleText()));
+            if (v.formation != null) {
+                viewsJson.append(", \"formation\": ").append(str(v.formation));
+            }
             String substituted = substitutedJson(v.partNames);
             if (substituted.length() > 0) {
                 viewsJson.append(", ").append(substituted);
@@ -1404,9 +1391,10 @@ public class output_exporter extends StarMacro {
                 }
                 viewsJson.append("      ").append(opts).append(",\n");
             }
-            viewsJson.append("      \"export\": {\"call\": ").append(str(printCall())).append("}}")
+            viewsJson.append("      \"plate\": ").append(plateJson(plate)).append(",\n");
+            viewsJson.append("      \"export\": {\"call\": ").append(str(printCall(plate))).append("}}")
               .append(i == views.size() - 1 ? "\n" : ",\n");
-            log(rel(out) + " " + VIEW_WIDTH + "x" + VIEW_HEIGHT + " bytes=" + out.length() + " camera " + camera);
+            log(rel(out) + " " + plate.width + "x" + plate.height + " bytes=" + out.length() + " camera " + camera);
         }
         return viewsJson.toString();
     }
@@ -1429,52 +1417,61 @@ public class output_exporter extends StarMacro {
             // getFillMode() returns an int in 2606, not the enum, so the value is logged, not compared.
             log("view " + v.file + ": fill mode set to NODE_FILLED, reads back " + sd.getFillMode());
         }
-        if (v.axes != null) {
-            sc.setAxesVisible(v.axes.booleanValue());
+        if (v.axes != null && v.axes.booleanValue()) {
+            // SPEC 3.3: nothing is drawn over the field; prepareFieldScene hides the triad anyway.
+            log("view " + v.file + ": card asks axes true, not drawn (SPEC 3.3: the orientation goes in the title)");
         }
     }
 
-    // Title of a view, from the card only: <alias>, <view stem>, <field>, <lo> to <hi> clamped,
-    // <orientation>, <regime kind>, <formation fields>. An absent orientation or regime kind is left out.
-    private String viewTitleText(View v) {
-        StringBuilder t = new StringBuilder();
-        t.append(alias).append(", ").append(v.stem).append(", ").append(v.field).append(", ")
-            .append(v.rangeText).append(" clamped");
-        if (v.orientation != null) {
-            t.append(", ").append(v.orientation);
-        }
-        if (regimeKind != null) {
-            t.append(", ").append(regimeKind);
-        }
-        t.append(", ").append(formationFields);
-        return twoLines(t.toString());
+    // Title of a view (SPEC 3.3 B), one group per line: case, regime and camera with its orientation;
+    // field; range; how the values were formed. An absent orientation or regime kind is left out.
+    private List<String> viewTitleGroups(View v) {
+        List<String> g = new ArrayList<String>();
+        g.add(caseGroup() + ", view " + v.stem + (v.orientation != null ? ", " + v.orientation : ""));
+        g.add(v.field);
+        g.add("fixed range " + v.rangeText + ", clamped");
+        g.add(v.formation != null ? v.formation : formationGroup());
+        return g;
     }
 
-    // A view title longer than TITLE_ONE_LINE characters does not fit 1024 px at TITLE_HEIGHT, so it is
-    // broken in two at the ", " separator nearest its middle; the comma stays on the first line. 110 was
-    // measured with the former title font; SansSerif-Plain is wider and cut a 101-character title at
-    // about 100, so the limit leaves room below that.
-    private static final int TITLE_ONE_LINE = 90;
+    // SPEC 3.3 v2: a field image carries no grey bar. Planes and views use card.body.colormap, so a
+    // grayscale one stops the macro before anything is drawn.
+    private void requireNoGrayscaleField() {
+        if ((!stations.isEmpty() || !views.isEmpty()) && CapsulePlate.GRAYSCALE.equals(colormap)) {
+            throw new RuntimeException("output_exporter: card.body.colormap is '" + colormap + "' and the card has "
+                + stations.size() + " plane(s) and " + views.size() + " view(s): SPEC 3.3 v2 allows no grayscale bar in "
+                + "field images; choose another colormap.");
+        }
+    }
 
-    private static String twoLines(String t) {
-        if (t.length() <= TITLE_ONE_LINE) {
-            return t;
-        }
-        int mid = t.length() / 2;
-        int best = -1;
-        for (int i = t.indexOf(", "); i >= 0; i = t.indexOf(", ", i + 1)) {
-            if (best < 0 || Math.abs(i - mid) < Math.abs(best - mid)) {
-                best = i;
-            }
-        }
-        return best < 0 ? t : t.substring(0, best + 1) + "\n" + t.substring(best + 2);
+    // Title of a plane image (SPEC 3.3 B): as a view, with the plane, the side it is seen from and the
+    // orientation read off the fitted camera, and the range as the displayer reads it.
+    private List<String> planeTitleGroups(Station st, String f, String seen, double lo, double hi) {
+        List<String> g = new ArrayList<String>();
+        g.add(caseGroup() + ", plane " + st.stem + " " + seen);
+        g.add(f);
+        g.add("range " + CapsulePlate.tick(lo) + " to " + CapsulePlate.tick(hi));
+        g.add(formationGroup());
+        return g;
+    }
+
+    // capsule_<alias> first, as the folder of the capsule is named, then the regime: SPEC 3.3 B (case, regime,
+    // plane or camera and orientation). The group value is in summary.json, and in most aliases.
+    private String caseGroup() {
+        return "capsule_" + alias + (regimeKind != null ? ", " + regimeKind : "");
+    }
+
+    // With run mode's summary.json: its status and iteration. With the case macro's:
+    // card.body.formation.fields, as written.
+    private String formationGroup() {
+        return caseSummary != null ? formationFields : status + ", snapshot at iteration " + iterations;
     }
 
     // A view whose scene the .sim lacks, built as t7/output_exporter.exportBodyView does: createScalarScene
     // as a statement, the new scene found by comparing scene names before and after, renamed view_<s>;
-    // "Scalar 1" renamed disp_<s>, shown field, fill mode and clip; "Outline 1" hidden; the title
-    // annotation title_<s> created and bound to the scene. Parts, range, colormap, camera, title text and
-    // render layout are then applied by exportViews like for a scene that was there. Not saved.
+    // "Scalar 1" renamed disp_<s>, shown field, fill mode and clip; "Outline 1" hidden.
+    // Parts, range, colormap, camera and
+    // field-only scene are then applied by exportViews like for a scene that was there. Not saved.
     private void createViewScene(View v) {
         Set<String> before = sceneNames();
         sim.getSceneManager().createScalarScene("Scalar Scene", "Outline", "Scalar", null);
@@ -1511,14 +1508,6 @@ public class output_exporter extends StarMacro {
                 + "' in scene '" + v.scene + "' is not a PartDisplayer.");
         }
         ((PartDisplayer) outline).setVisibilityOverrideMode(DisplayerVisibilityOverride.HIDE_ALL_PARTS);
-
-        SimpleAnnotation title = sim.getAnnotationManager().createSimpleAnnotation();
-        title.setPresentationName(v.title);
-        title.setShadow(false);
-        AnnotationProp prop = sc.getAnnotationPropManager().createPropForAnnotation(title);
-        prop.setVisible(true);
-        ((SimpleAnnotationProp) sc.getAnnotationPropManager().getObject(v.title))
-            .setPosition(new DoubleVector(VIEW_TITLE_POSITION));
         log("view '" + v.file + "': transient scene " + v.scene + " created (not saved)");
     }
 
@@ -1532,24 +1521,15 @@ public class output_exporter extends StarMacro {
         return names;
     }
 
-    // Title of a view or a plane image. With run mode's summary.json: its status and iteration, as
-    // before. With the case macro's: card.body.formation.fields, as written.
-    private String titleText(String field, String on) {
-        String head = field + " on " + on + ", " + groupSymbol + " = " + reTarget + ", ";
-        if (caseSummary != null) {
-            return head + formationFields;
-        }
-        return head + status + ", snapshot at iteration " + iterations;
-    }
-
-    private static String printCall() {
-        return "printAndWait(file, " + VIEW_MAGNIFICATION + ", " + VIEW_WIDTH + ", " + VIEW_HEIGHT + ")";
+    private static String printCall(CapsulePlate plate) {
+        return "printAndWait(field, " + VIEW_MAGNIFICATION + ", " + plate.fieldWidth + ", " + plate.fieldHeight
+            + "), composed to " + plate.width + "x" + plate.height + " by CapsulePlate.render";
     }
 
     // Range (if the card gives one) and colormap of the card on a displayer, each written only if the
     // value read differs and then read back, with the calls of run_macro.fixDisplayRange and
     // run_macro.applyLegendDeclared: the automatic range is switched off before the range is set.
-    // Set before every print and never saved, like the render layout.
+    // Set before every print and never saved, like the field-only scene.
     // TODO(unverified signature): ScalarDisplayQuantity.getAutoRange()/setAutoRange(AutoRangeMode),
     // getRange()/setRange(DoubleVector), as marked in run_macro.java.
     private void applyCardColorbar(ScalarDisplayer sd, String where, double[] range) {
@@ -1670,8 +1650,8 @@ public class output_exporter extends StarMacro {
 
     // ================================================================= step 3: plane images
     // One image per station in card order, showing the station's image field: LLM_disp_plane_<f> of
-    // scene LLM_plane_<f> is pointed at section_<stem>, the camera is set, the title gets the numbers of
-    // summary.json, the scene is printed to planes/plane_<stem>.png. A scene the .sim lacks is created
+    // scene LLM_plane_<f> is pointed at section_<stem>, the camera is fitted to the grid (fitPlane), the
+    // plate is printed to planes/plane_<stem>.png (printPlate). A scene the .sim lacks is created
     // first (createPlaneScene). The camera is read back after each render; the cameras, the colorbar,
     // the titles, the field and the scene of each plane and the views go to render.json for session C.
     private void exportPlaneImages(String viewsJson) {
@@ -1689,47 +1669,44 @@ public class output_exporter extends StarMacro {
             }
             Scene sc = scene(sceneName);
             ScalarDisplayer sd = planeDisplayer(sc, f);
-            SimpleAnnotation title = planeTitle(f);
             if (ready.add(f)) {
                 applyCardColorbar(sd, "scene '" + sceneName + "'", null);
             }
             showOnlySection(sd, plane);
-            setCamera(sc, sceneName, st.camera);
-            String text = titleText(f, plane);
-            if (!text.equals(title.getText())) {
-                title.setText(text);
-            }
-            applyRenderLayout(sc, sceneName, sd, title, PLANE_TITLE + f);
+            PlaneFit fit = fitPlane(st);
+            setCamera(sc, sceneName, fit.camera);
+            prepareFieldScene(sc, sceneName, sd);
+            double[] range = displayedRange(sd, PLANE_DISP + f);
+            List<String> groups = planeTitleGroups(st, f, fit.seen, range[0], range[1]);
 
             File out = new File(planesDir, "plane_" + plane + ".png");
-            try {
-                // Same call as the views: Scene.printAndWait(String, int, int, int), verified by javac 2606.
-                sc.printAndWait(out.getAbsolutePath(), VIEW_MAGNIFICATION, VIEW_WIDTH, VIEW_HEIGHT);
-            } catch (RuntimeException e) {
-                throw new RuntimeException("output_exporter: station '" + plane + "': print of '" + sceneName
-                    + "' failed: " + e.getMessage());
-            }
-            if (!out.isFile() || out.length() == 0L) {
-                throw new RuntimeException("output_exporter: " + rel(out) + " was not written by '" + sceneName + "'.");
-            }
+            CapsulePlate plate = printPlate(sc, sceneName, "station '" + plane + "'", fit.aspect, groups, f,
+                range[0], range[1], out, true);
 
             String camera = cameraJson(sc, sceneName + " " + plane);
-            String titleRead = title.getText();
+            // SPEC 0.19: how the values of planes/ were taken, from "Data on Vertices" of the table as read.
+            String values = st.vertexData ? "interpolated" : "cell";
+            String valuesText = st.vertexData ? "values interpolated to the nodes" : "values of the cell holding each node";
             planesJson.append("    ").append(str(plane)).append(": {\"file\": ").append(str("planes/plane_" + plane + ".png"))
               .append(", \"part\": ").append(str("section_" + plane)).append(", \"scene\": ").append(str(sceneName))
               .append(", \"displayer\": ").append(str(PLANE_DISP + f)).append(", \"field\": ").append(str(f)).append(",\n");
+            planesJson.append("      \"values\": ").append(str(values)).append(", \"values_text\": ").append(str(valuesText)).append(",\n");
             planesJson.append("      \"camera\": ").append(camera).append(",\n");
-            planesJson.append("      \"colorbar\": ").append(colorbarJson(sd, PLANE_DISP + f)).append(",\n");
+            planesJson.append("      \"colorbar\": ").append(colorbarJson(sd, PLANE_DISP + f))
+              .append(", \"background\": ").append(str(CapsulePlate.BACKGROUND_HEX)).append(",\n");
+            planesJson.append("      \"plate\": ").append(plateJson(plate)).append(",\n");
+            planesJson.append("      \"export\": {\"call\": ").append(str(printCall(plate))).append("},\n");
             String substituted = substitutedJson(new String[] { "section_" + plane });
-            planesJson.append("      \"title\": ").append(str(titleRead))
+            planesJson.append("      \"title\": ").append(str(plate.titleText()))
               .append(substituted.length() > 0 ? ", " + substituted : "").append("}")
               .append(p == stations.size() - 1 ? "\n" : ",\n");
-            log(rel(out) + " " + VIEW_WIDTH + "x" + VIEW_HEIGHT + " bytes=" + out.length() + " camera " + camera);
+            log(rel(out) + " " + plate.width + "x" + plate.height + " bytes=" + out.length() + " values " + values
+                + " camera " + camera);
         }
 
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
-        sb.append("  \"export\": {\"call\": ").append(str(printCall())).append("},\n");
+        sb.append("  \"export\": {\"call\": \"printAndWait of the field band, then CapsulePlate.render (see each entry)\"},\n");
         sb.append("  \"layout\": ").append(layoutJson()).append(",\n");
         sb.append("  \"colormap\": ").append(colormapJson()).append(",\n");
         sb.append("  \"planes\": {\n").append(planesJson).append("  },\n");
@@ -1745,8 +1722,8 @@ public class output_exporter extends StarMacro {
     // A plane scene the .sim lacks, built like createViewScene: createScalarScene as a statement, the new
     // scene found by comparing scene names before and after, renamed LLM_plane_<f>; "Scalar 1" renamed
     // LLM_disp_plane_<f> with the field shown; "Outline 1" renamed LLM_body_plane_<f> and pointed at
-    // card.body.body_boundaries; the title annotation LLM_title_plane_<f> created and bound to the scene.
-    // Parts of the section, camera, title text, colormap and render layout are applied by exportPlaneImages.
+    // card.body.body_boundaries.
+    // Parts of the section, camera, colormap and field-only scene are applied by exportPlaneImages.
     // Not saved.
     private void createPlaneScene(String f) {
         String sceneName = PLANE_SCENE + f;
@@ -1795,14 +1772,6 @@ public class output_exporter extends StarMacro {
         // the same pair as on ScalarDisplayer.
         body.getInputParts().setQuery(null);
         body.getInputParts().setObjects(parts);
-
-        SimpleAnnotation title = sim.getAnnotationManager().createSimpleAnnotation();
-        title.setPresentationName(PLANE_TITLE + f);
-        title.setShadow(false);
-        AnnotationProp prop = sc.getAnnotationPropManager().createPropForAnnotation(title);
-        prop.setVisible(true);
-        ((SimpleAnnotationProp) sc.getAnnotationPropManager().getObject(PLANE_TITLE + f))
-            .setPosition(new DoubleVector(TITLE_POSITION));
         log("image field '" + f + "': transient scene " + sceneName + " created (not saved)");
     }
 
@@ -1837,108 +1806,535 @@ public class output_exporter extends StarMacro {
         return (ScalarDisplayer) d;
     }
 
-    private SimpleAnnotation planeTitle(String f) {
-        return simpleAnnotation(PLANE_TITLE + f);
+    // ---- SPEC 3.3: the scene prints the field alone (no title, no legend, no axis triad, background
+    // #f2f2f2); title band and colorbar band are composed around it by CapsulePlate.
+
+    // Camera of a plane image fitted to the station's grid. The card's camera gives the side the plane
+    // is seen from (sign of position - focal along the normal) and which in-plane axis is up (the one
+    // with the larger |view_up| component, with its sign); the focal point goes to the grid centre, the
+    // camera onto the normal at the card's distance, and the parallel scale to half the vertical extent,
+    // so the field band fills the grid and its pixel size follows the field.
+    // ParallelScale is half the viewport height in model units (seen on 2606, 05.12.2026: Sandia D
+    // and NACA 0012 printed with clean edges). A wrong convention leaves a background frame round the field;
+    // printPlate checks the edges and throws.
+    private static final class PlaneFit {
+        Camera camera;
+        double aspect; // horizontal extent / vertical extent
+        String seen; // "seen from +z, x right, y up"
     }
 
-    private SimpleAnnotation simpleAnnotation(String name) {
-        Object a = sim.getAnnotationManager().hasObject(name);
-        if (a == null) {
-            throw new RuntimeException("output_exporter: missing annotation '" + name + "'.");
+    private static final String[] AXIS = { "x", "y", "z" };
+
+    private PlaneFit fitPlane(Station st) {
+        Camera c = st.camera;
+        int a0 = st.axes[0];
+        int a1 = st.axes[1];
+        int n = st.axes[2];
+        double[] dir = new double[3];
+        double dist = 0.0;
+        for (int i = 0; i < 3; i++) {
+            dir[i] = c.position[i] - c.focal[i];
+            dist += dir[i] * dir[i];
         }
-        if (!(a instanceof SimpleAnnotation)) {
-            throw new RuntimeException("output_exporter: annotation '" + name + "' is not a SimpleAnnotation.");
+        dist = Math.sqrt(dist);
+        if (dist == 0.0 || dir[n] == 0.0) {
+            throw new RuntimeException("output_exporter: station '" + st.stem + "': card camera does not look at the "
+                + "plane (position - focal has no " + AXIS[n] + " component).");
         }
-        return (SimpleAnnotation) a;
+        int v = Math.abs(c.viewUp[a1]) >= Math.abs(c.viewUp[a0]) ? a1 : a0;
+        int h = v == a1 ? a0 : a1;
+        if (c.viewUp[v] == 0.0) {
+            throw new RuntimeException("output_exporter: station '" + st.stem + "': card view_up has no in-plane component.");
+        }
+        double ext0 = (st.grid[0] - 1) * st.spacing;
+        double ext1 = (st.grid[1] - 1) * st.spacing;
+        if (!(ext0 > 0.0) || !(ext1 > 0.0)) {
+            throw new RuntimeException("output_exporter: station '" + st.stem + "': grid extent " + num(ext0) + " x "
+                + num(ext1) + " cannot frame an image.");
+        }
+        double extV = v == a0 ? ext0 : ext1;
+        double extH = v == a0 ? ext1 : ext0;
+        Camera fit = new Camera();
+        fit.focal = new double[3];
+        fit.focal[a0] = st.origin[0] + ext0 / 2.0;
+        fit.focal[a1] = st.origin[1] + ext1 / 2.0;
+        fit.focal[n] = st.value;
+        double side = Math.signum(dir[n]);
+        fit.position = fit.focal.clone();
+        fit.position[n] += side * dist;
+        fit.viewUp = new double[3];
+        fit.viewUp[v] = Math.signum(c.viewUp[v]);
+        fit.scale = extV / 2.0;
+        // right = forward x up, forward = -side along n.
+        double[] fwd = new double[3];
+        fwd[n] = -side;
+        double[] right = {
+            fwd[1] * fit.viewUp[2] - fwd[2] * fit.viewUp[1],
+            fwd[2] * fit.viewUp[0] - fwd[0] * fit.viewUp[2],
+            fwd[0] * fit.viewUp[1] - fwd[1] * fit.viewUp[0] };
+        PlaneFit pf = new PlaneFit();
+        pf.camera = fit;
+        pf.aspect = extH / extV;
+        pf.seen = "seen from " + (side > 0 ? "+" : "-") + AXIS[n] + ", " + (right[h] > 0 ? "+" : "-") + AXIS[h]
+            + " right, " + (fit.viewUp[v] > 0 ? "+" : "-") + AXIS[v] + " up";
+        return pf;
     }
 
-    // Render layout (v12), written before each printAndWait with the calls recorded in the 2606 GUI on
-    // 30.09 (font, height, width, position, shadow) and the setLabelFormat of run_macro.java. Session
-    // B does not save, so the values are written, not read first: nothing here outlives the session.
-    // The prop is the one run_macro binds to the scene; any other class under its name throws.
-    private void applyRenderLayout(Scene sc, String sceneName, ScalarDisplayer sd, SimpleAnnotation title,
-            String titleName) {
-        title.setFontString(TITLE_FONT);
-        if (twoD) {
-            titleBackground = applyTitleBackground(title);
+    // Range the displayer shows, as read; anything but two doubles throws.
+    private static double[] displayedRange(ScalarDisplayer sd, String dispName) {
+        Object r = vector(sd.getScalarDisplayQuantity().getRange(), 2);
+        if (!(r instanceof double[])) {
+            throw new RuntimeException("output_exporter: displayer '" + dispName + "': range read as " + r
+                + ", not two numbers; the colorbar band cannot be labelled.");
         }
-        Object p = sc.getAnnotationPropManager().getObject(titleName);
-        if (!(p instanceof SimpleAnnotationProp)) {
-            throw new RuntimeException("output_exporter: prop of '" + titleName + "' in '" + sceneName + "' read as "
-                + (p == null ? "null" : p.getClass().getName()) + ", not a SimpleAnnotationProp.");
-        }
-        ((SimpleAnnotationProp) p).setHeight(TITLE_HEIGHT);
-        Legend legend = sd.getLegend();
-        legend.setWidth(LEGEND_WIDTH);
-        legend.setPositionCoordinate(new DoubleVector(LEGEND_POSITION));
-        legend.setShadow(LEGEND_SHADOW);
-        legend.setLabelFormat(COLOR_BAR_LABEL_FORMAT);
-        log("layout " + sceneName + ": title font '" + TITLE_FONT + "' height " + num(TITLE_HEIGHT)
-            + ", legend width " + num(LEGEND_WIDTH) + " position [" + num(LEGEND_POSITION[0]) + ", "
-            + num(LEGEND_POSITION[1]) + "] shadow " + LEGEND_SHADOW + " label format '" + COLOR_BAR_LABEL_FORMAT + "'"
-            + (twoD ? ", title background " + titleBackground : ""));
+        return (double[]) r;
     }
 
-    // 2D: the fluid region fills the frame, and black title text on the dark end of the colormap does not
-    // read. The annotation gets an opaque background of TITLE_BACKGROUND_COLOR behind its text, which
-    // covers only the text box; if its class has no such call, its shadow is switched on instead, which
-    // outlines the text and covers no field. The calls are looked up by reflection so that a missing one
-    // falls back at run time instead of failing javac; the choice goes to run_log and render.json.
-    // TODO(unverified signature): SimpleAnnotation.setBackground(boolean) and setBackgroundColor(DoubleVector
-    // or java.awt.Color), named after the GUI properties of an annotation; setShadow(boolean) is recorded.
-    private String applyTitleBackground(SimpleAnnotation title) {
-        Method on = method(title, "setBackground", boolean.class);
-        if (on == null) {
-            title.setShadow(true);
-            return "shadow";
-        }
-        invoke(title, on, Boolean.TRUE);
-        Method color = method(title, "setBackgroundColor", DoubleVector.class);
-        if (color != null) {
-            invoke(title, color, new DoubleVector(TITLE_BACKGROUND_COLOR));
-        } else {
-            color = method(title, "setBackgroundColor", java.awt.Color.class);
-            if (color != null) {
-                invoke(title, color, new java.awt.Color((float) TITLE_BACKGROUND_COLOR[0],
-                    (float) TITLE_BACKGROUND_COLOR[1], (float) TITLE_BACKGROUND_COLOR[2]));
+    // Solid #f2f2f2 background, no axis triad, no legend, every annotation of the scene hidden (title,
+    // logo, any other): the print is the field band only. Written before every print, never saved.
+    // Signatures accepted by javac 2606 (2026-12-04): Scene.setBackgroundColorMode(BackgroundColorMode),
+    // Scene.getSolidBackgroundColor().setColor(DoubleVector), Legend.setVisible(boolean),
+    // AnnotationPropManager.getObjects(). SOLID shows exactly this colour in the print
+    // (#f2f2f2 read back at the corners, 05.12.2026); printPlate's edge test reads it (tolerance 3) as background.
+    private void prepareFieldScene(Scene sc, String sceneName, ScalarDisplayer sd) {
+        sc.setBackgroundColorMode(BackgroundColorMode.SOLID);
+        SolidBackgroundColor bg = sc.getSolidBackgroundColor();
+        bg.setColor(new DoubleVector(SCENE_BACKGROUND));
+        sc.setAxesVisible(false);
+        sd.getLegend().setVisible(false); // Legend.setVisible(boolean), "Display color bar in scene" (get_doc 2606)
+        int hidden = 0;
+        for (Object o : sc.getAnnotationPropManager().getObjects()) {
+            if (o instanceof AnnotationProp) {
+                ((AnnotationProp) o).setVisible(false);
+                hidden++;
             }
         }
-        return "opaque";
+        log("scene " + sceneName + ": background " + CapsulePlate.BACKGROUND_HEX + ", axes off, legend off, "
+            + hidden + " annotation(s) hidden");
     }
 
-    private static Method method(Object o, String name, Class<?> arg) {
+    // Lays out the plate, prints the field band at its exact size to <out>.field.png, composes the three
+    // bands into <out> and deletes the field print. checkFit: a plane, whose field must reach the frame.
+    private CapsulePlate printPlate(Scene sc, String sceneName, String where, double aspect, List<String> groups,
+                                    String key, double lo, double hi, File out, boolean checkFit) {
+        CapsulePlate plate = CapsulePlate.layout(aspect, groups, key, lo, hi);
+        File field = new File(out.getParentFile(), out.getName() + ".field.png");
         try {
-            return o.getClass().getMethod(name, arg);
-        } catch (NoSuchMethodException e) {
+            // Scene.printAndWait(String, int, int, int), verified by javac 2606.
+            sc.printAndWait(field.getAbsolutePath(), VIEW_MAGNIFICATION, plate.fieldWidth, plate.fieldHeight);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("output_exporter: " + where + ": print of '" + sceneName + "' failed: " + e.getMessage());
+        }
+        if (!field.isFile() || field.length() == 0L) {
+            throw new RuntimeException("output_exporter: " + where + ": " + rel(field) + " was not written by '" + sceneName + "'.");
+        }
+        try {
+            BufferedImage img = ImageIO.read(field);
+            if (img == null) {
+                throw new RuntimeException("output_exporter: " + where + ": " + rel(field) + " is no image ImageIO reads.");
+            }
+            if (checkFit && !CapsulePlate.fillsFrame(img)) {
+                throw new RuntimeException("output_exporter: " + where + ": the field does not reach any edge of "
+                    + rel(field) + "; the parallel scale convention of fitPlane is wrong.");
+            }
+            float[][] table = CapsulePlate.readColormap(colormapFile(), colormap);
+            CapsulePlate.render(plate, img, key, lo, hi, table, out);
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("output_exporter: " + where + ": composing " + rel(out) + " failed: " + e.getMessage());
+        }
+        if (!field.delete()) {
+            throw new RuntimeException("output_exporter: " + where + ": cannot delete " + rel(field) + ".");
+        }
+        return plate;
+    }
+
+    // colormaps/<name>.colormap, looked up as ensureColormap does: next to the macro, else in the session
+    // directory. "grayscale" needs no file (null); any other table without one throws.
+    private File colormapFile() {
+        String rel = COLORMAP_DIR + "/" + colormap + ".colormap";
+        String path = resolvePath(rel);
+        if (path != null && new File(path).isFile()) {
+            return new File(path);
+        }
+        File f = new File(sessionBase, COLORMAP_DIR + File.separator + colormap + ".colormap");
+        if (f.isFile()) {
+            return f;
+        }
+        if (CapsulePlate.GRAYSCALE.equals(colormap)) {
             return null;
         }
+        throw new RuntimeException("output_exporter: colormap '" + colormap + "': '" + rel + "' is neither next to the "
+            + "macro nor in the session directory; the colorbar band is drawn from that file.");
     }
 
-    private static void invoke(SimpleAnnotation o, Method m, Object arg) {
-        try {
-            m.invoke(o, arg);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException("output_exporter: " + m.getName() + " on '" + o.getPresentationName()
-                + "' failed: " + (e.getCause() != null ? e.getCause() : e));
-        }
+    private static String plateJson(CapsulePlate p) {
+        return "{\"width\": " + p.width + ", \"height\": " + p.height + ", \"field\": [" + p.fieldWidth + ", "
+            + p.fieldHeight + "], \"field_at\": [" + p.fieldX + ", " + p.fieldY + "], \"colorbar_side\": "
+            + str(p.barRight ? "right" : "bottom") + ", \"title_lines\": " + p.titleLines.size() + "}";
     }
 
-    // The layout as applied, for render.json; manifest_writer copies it into the colorbar and
-    // title blocks of every view and plane image (session C reads the saved .sim, not these values).
+    // render.json "layout": the constants of template B, the same for every image.
     private String layoutJson() {
-        StringBuilder scenes = new StringBuilder();
-        for (int i = 0; i < views.size(); i++) {
-            scenes.append(str(views.get(i).scene)).append(", ");
+        return "{\"template\": \"B\", \"long_edge\": " + CapsulePlate.LONG_EDGE + ", \"margin\": " + CapsulePlate.MARGIN
+            + ", \"gap\": " + CapsulePlate.GAP + ", \"font\": " + str(CapsulePlate.FONT) + ", \"title_px\": "
+            + CapsulePlate.TITLE_PX + ", \"title_max_lines\": " + CapsulePlate.MAX_TITLE_LINES + ", \"label_px\": "
+            + CapsulePlate.LABEL_PX + ", \"min_text_px\": " + CapsulePlate.MIN_TEXT_PX + ", \"background\": "
+            + str(CapsulePlate.BACKGROUND_HEX) + ", \"colorbar\": {\"thickness\": " + CapsulePlate.BAR_THICKNESS
+            + ", \"ticks\": " + CapsulePlate.TICKS + ", \"label_format\": " + str(CapsulePlate.TICK_FORMAT)
+            + ", \"table\": " + str(colormap) + "}}";
+    }
+
+    // ================================================================= capsule plate (template B)
+    // SPEC 3.3 image template in plain Java (java.awt, headless; no star.* type), so that other macros
+    // (t9g, RenderXyzTable.java) can reuse it. Three bands separated by GAP px, MARGIN px at all four edges:
+    //   title    top, one line per group, TITLE_PX, broken at ", " then at spaces, never shrunk, at most
+    //            MAX_TITLE_LINES lines;
+    //   field    full width less MARGIN px on each side;
+    //   colorbar below, labelled with the CSV key of the layer, tick labels at LABEL_PX.
+    // A field taller than wide gets the colorbar on its right. The long edge is LONG_EDGE px; the slack
+    // left by rounding goes into the field band, the field centred in it. No text under MIN_TEXT_PX.
+    public static final class CapsulePlate {
+        public static final int LONG_EDGE = 1024;
+        public static final int MARGIN = 20;
+        public static final int GAP = 20;
+        public static final int TITLE_PX = 22;
+        public static final int LABEL_PX = 20;
+        public static final int MIN_TEXT_PX = 18;
+        public static final int MAX_TITLE_LINES = 4;
+        public static final int BAR_THICKNESS = 24;
+        public static final int TICK_LENGTH = 6;
+        public static final int TEXT_PAD = 4;
+        public static final int TICKS = 5;
+        public static final String FONT = "SansSerif";
+        public static final String TICK_FORMAT = "%.2f";
+        public static final String BACKGROUND_HEX = "#f2f2f2";
+        public static final Color BACKGROUND = new Color(0xf2, 0xf2, 0xf2);
+        public static final Color INK = new Color(0x1a, 0x1a, 0x1a);
+        public static final String GRAYSCALE = "grayscale";
+
+        public int width;
+        public int height;
+        public int fieldX;
+        public int fieldY;
+        public int fieldWidth;
+        public int fieldHeight;
+        public int titleHeight;
+        public boolean barRight;
+        public List<String> titleLines;
+
+        private CapsulePlate() {
         }
-        for (String f : planeCreate.keySet()) {
-            scenes.append(str(PLANE_SCENE + f)).append(", ");
+
+        public String titleText() {
+            StringBuilder b = new StringBuilder();
+            for (String l : titleLines) {
+                b.append(b.length() > 0 ? "\n" : "").append(l);
+            }
+            return b.toString();
         }
-        scenes.setLength(scenes.length() - 2);
-        return "{\"scenes\": [" + scenes + "], \"title\": {\"font_string\": " + str(TITLE_FONT)
-            + ", \"height\": " + num(TITLE_HEIGHT) + ", \"background\": "
-            + (titleBackground == null ? "null" : str(titleBackground)) + "}, \"colorbar\": {\"width\": " + num(LEGEND_WIDTH)
-            + ", \"position\": [" + num(LEGEND_POSITION[0]) + ", " + num(LEGEND_POSITION[1]) + "], \"shadow\": "
-            + LEGEND_SHADOW + ", \"label_format\": " + str(COLOR_BAR_LABEL_FORMAT) + "}}";
+
+        private static void headless() {
+            if (System.getProperty("java.awt.headless") == null) {
+                System.setProperty("java.awt.headless", "true");
+            }
+        }
+
+        private static Font font(int px) {
+            if (px < MIN_TEXT_PX) {
+                throw new IllegalStateException("CapsulePlate: text of " + px + " px is under " + MIN_TEXT_PX + " px.");
+            }
+            return new Font(FONT, Font.PLAIN, px);
+        }
+
+        private static FontMetrics metrics(int px) {
+            headless();
+            BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = scratch.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(font(px));
+            FontMetrics fm = g.getFontMetrics();
+            g.dispose();
+            return fm;
+        }
+
+        public static String tick(double v) {
+            return String.format(Locale.ROOT, TICK_FORMAT, v);
+        }
+
+        // aspect: field width / field height. groups: the title groups in order. key, lo, hi: the CSV key
+        // and range of the layer, measured for the colorbar band.
+        public static CapsulePlate layout(double aspect, List<String> groups, String key, double lo, double hi) {
+            if (!(aspect > 0.0) || Double.isInfinite(aspect)) {
+                throw new IllegalArgumentException("CapsulePlate: field aspect " + aspect + " is not a positive number.");
+            }
+            FontMetrics tm = metrics(TITLE_PX);
+            FontMetrics lm = metrics(LABEL_PX);
+            int labelH = lm.getHeight();
+            int tickW = 0;
+            for (int k = 0; k < TICKS; k++) {
+                tickW = Math.max(tickW, lm.stringWidth(tick(lo + (hi - lo) * k / (TICKS - 1))));
+            }
+            int keyW = lm.stringWidth(key);
+            boolean right = aspect < 1.0;
+            int textW = LONG_EDGE - 2 * MARGIN;
+            for (int pass = 0; pass < 8; pass++) {
+                List<String> lines = wrap(groups, tm, textW);
+                CapsulePlate p = new CapsulePlate();
+                p.barRight = right;
+                p.titleLines = lines;
+                p.titleHeight = lines.size() * tm.getHeight();
+                int fw;
+                int fh;
+                if (!right) {
+                    int band = BAR_THICKNESS + TICK_LENGTH + labelH + TEXT_PAD + labelH;
+                    int fhMax = LONG_EDGE - 2 * MARGIN - p.titleHeight - 2 * GAP - band;
+                    if (keyW > LONG_EDGE - 2 * MARGIN) {
+                        throw new IllegalArgumentException("CapsulePlate: colorbar key '" + key + "' is wider than the plate.");
+                    }
+                    fw = Math.min(LONG_EDGE - 2 * MARGIN, (int) Math.floor(aspect * fhMax));
+                    fh = Math.min(fhMax, (int) Math.round(fw / aspect));
+                    p.width = fw + 2 * MARGIN;
+                    p.height = MARGIN + p.titleHeight + GAP + fh + GAP + band + MARGIN;
+                } else {
+                    int band = Math.max(keyW, BAR_THICKNESS + TICK_LENGTH + TEXT_PAD + tickW);
+                    int fwMax = LONG_EDGE - 3 * MARGIN - band;
+                    int fhMax = LONG_EDGE - 2 * MARGIN - p.titleHeight - GAP;
+                    fh = Math.min(fhMax, (int) Math.floor(fwMax / aspect));
+                    fw = Math.min(fwMax, (int) Math.round(fh * aspect));
+                    p.width = MARGIN + fw + MARGIN + band + MARGIN;
+                    p.height = MARGIN + p.titleHeight + GAP + fh + MARGIN;
+                }
+                if (fw < 1 || fh < 1) {
+                    throw new IllegalArgumentException("CapsulePlate: no room left for the field (" + fw + " x " + fh + ").");
+                }
+                p.fieldWidth = fw;
+                p.fieldHeight = fh;
+                int slack = LONG_EDGE - Math.max(p.width, p.height);
+                int padX = 0;
+                int padY = 0;
+                if (p.width >= p.height) {
+                    padX = slack;
+                    p.width += slack;
+                } else {
+                    padY = slack;
+                    p.height += slack;
+                }
+                // A plate narrower than its title (a tall field) is widened to the title, up to LONG_EDGE,
+                // with field and colorbar centred: the title is never shrunk.
+                int need = Math.min(LONG_EDGE, widest(lines, tm) + 2 * MARGIN);
+                if (p.width < need) {
+                    padX += need - p.width;
+                    p.width = need;
+                }
+                p.fieldX = MARGIN + padX / 2;
+                p.fieldY = MARGIN + p.titleHeight + GAP + padY / 2;
+                int room = p.width - 2 * MARGIN;
+                if (widest(lines, tm) <= room) {
+                    return p;
+                }
+                textW = room;
+            }
+            throw new IllegalArgumentException("CapsulePlate: the title does not settle on a width.");
+        }
+
+        private static int widest(List<String> lines, FontMetrics fm) {
+            int w = 0;
+            for (String l : lines) {
+                w = Math.max(w, fm.stringWidth(l));
+            }
+            return w;
+        }
+
+        // One line per group at least; a group too wide is broken after ", " (the comma stays), then at
+        // spaces. A word wider than the line, or more than MAX_TITLE_LINES lines, throws: never shrunk.
+        public static List<String> wrap(List<String> groups, FontMetrics fm, int maxW) {
+            List<String> out = new ArrayList<String>();
+            for (String g : groups) {
+                String[] parts = g.split(", ", -1);
+                String line = "";
+                for (int i = 0; i < parts.length; i++) {
+                    String chunk = parts[i] + (i < parts.length - 1 ? "," : "");
+                    String cand = line.isEmpty() ? chunk : line + " " + chunk;
+                    if (fm.stringWidth(cand) <= maxW) {
+                        line = cand;
+                        continue;
+                    }
+                    if (!line.isEmpty()) {
+                        out.add(line);
+                        line = "";
+                    }
+                    for (String word : chunk.split(" ")) {
+                        if (fm.stringWidth(word) > maxW) {
+                            throw new IllegalArgumentException("CapsulePlate: title word '" + word + "' is wider than "
+                                + maxW + " px at " + TITLE_PX + " px.");
+                        }
+                        cand = line.isEmpty() ? word : line + " " + word;
+                        if (fm.stringWidth(cand) <= maxW) {
+                            line = cand;
+                        } else {
+                            out.add(line);
+                            line = word;
+                        }
+                    }
+                }
+                if (!line.isEmpty()) {
+                    out.add(line);
+                }
+            }
+            if (out.size() > MAX_TITLE_LINES) {
+                throw new IllegalArgumentException("CapsulePlate: title takes " + out.size() + " lines at " + TITLE_PX
+                    + " px, more than " + MAX_TITLE_LINES + ": " + out);
+            }
+            return out;
+        }
+
+        // ColorValues of a ParaView-style .colormap ([pos, r, g, b, ...], all 0..1) as rows {pos, r, g, b}.
+        // file null: the grayscale ramp, only for "grayscale".
+        public static float[][] readColormap(java.io.File file, String name) throws java.io.IOException {
+            if (file == null) {
+                if (!GRAYSCALE.equals(name)) {
+                    throw new IllegalArgumentException("CapsulePlate: colormap '" + name + "' has no file.");
+                }
+                return new float[][] { { 0f, 0f, 0f, 0f }, { 1f, 1f, 1f, 1f } };
+            }
+            String text = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            int k = text.indexOf("'ColorValues'");
+            int a = k < 0 ? -1 : text.indexOf('[', k);
+            int b = a < 0 ? -1 : text.indexOf(']', a);
+            if (b < 0) {
+                throw new IllegalArgumentException("CapsulePlate: " + file.getName() + " has no ColorValues list.");
+            }
+            String[] nums = text.substring(a + 1, b).split(",");
+            if (nums.length < 8 || nums.length % 4 != 0) {
+                throw new IllegalArgumentException("CapsulePlate: " + file.getName() + " ColorValues holds " + nums.length
+                    + " numbers, not groups of 4 (at least 2).");
+            }
+            float[][] t = new float[nums.length / 4][4];
+            for (int i = 0; i < nums.length; i++) {
+                float v = Float.parseFloat(nums[i].trim());
+                if (v < 0f || v > 1f) {
+                    throw new IllegalArgumentException("CapsulePlate: " + file.getName() + " ColorValues has " + v
+                        + " outside 0..1.");
+                }
+                t[i / 4][i % 4] = v;
+            }
+            return t;
+        }
+
+        // Linear in RGB between the two rows around t (0..1, clamped).
+        public static Color colorAt(float[][] t, double x) {
+            double s = Math.max(0.0, Math.min(1.0, x));
+            int i = 0;
+            while (i < t.length - 2 && s > t[i + 1][0]) {
+                i++;
+            }
+            double span = t[i + 1][0] - t[i][0];
+            double w = span > 0.0 ? Math.max(0.0, Math.min(1.0, (s - t[i][0]) / span)) : 0.0;
+            float[] c = new float[3];
+            for (int j = 0; j < 3; j++) {
+                c[j] = (float) (t[i][j + 1] + w * (t[i + 1][j + 1] - t[i][j + 1]));
+            }
+            return new Color(c[0], c[1], c[2]);
+        }
+
+        // True when the field covers more than half of at least one edge of its print: a field framed by
+        // background on all four sides was not fitted.
+        public static boolean fillsFrame(BufferedImage f) {
+            int w = f.getWidth();
+            int h = f.getHeight();
+            int[] counts = new int[4];
+            for (int x = 0; x < w; x++) {
+                counts[0] += isBackground(f.getRGB(x, 0)) ? 0 : 1;
+                counts[1] += isBackground(f.getRGB(x, h - 1)) ? 0 : 1;
+            }
+            for (int y = 0; y < h; y++) {
+                counts[2] += isBackground(f.getRGB(0, y)) ? 0 : 1;
+                counts[3] += isBackground(f.getRGB(w - 1, y)) ? 0 : 1;
+            }
+            return 2 * counts[0] > w || 2 * counts[1] > w || 2 * counts[2] > h || 2 * counts[3] > h;
+        }
+
+        private static boolean isBackground(int rgb) {
+            int r = (rgb >> 16) & 0xff;
+            int g = (rgb >> 8) & 0xff;
+            int b = rgb & 0xff;
+            return Math.abs(r - 0xf2) <= 3 && Math.abs(g - 0xf2) <= 3 && Math.abs(b - 0xf2) <= 3;
+        }
+
+        // Composes title, field and colorbar into out (PNG). The field must be fieldWidth x fieldHeight.
+        public static void render(CapsulePlate p, BufferedImage field, String key, double lo, double hi,
+                                  float[][] table, java.io.File out) throws java.io.IOException {
+            if (field.getWidth() != p.fieldWidth || field.getHeight() != p.fieldHeight) {
+                throw new IllegalArgumentException("CapsulePlate: field is " + field.getWidth() + "x" + field.getHeight()
+                    + ", the plate expects " + p.fieldWidth + "x" + p.fieldHeight + ".");
+            }
+            headless();
+            BufferedImage img = new BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setColor(BACKGROUND);
+            g.fillRect(0, 0, p.width, p.height);
+
+            g.setColor(INK);
+            g.setFont(font(TITLE_PX));
+            FontMetrics tm = g.getFontMetrics();
+            for (int i = 0; i < p.titleLines.size(); i++) {
+                g.drawString(p.titleLines.get(i), MARGIN, MARGIN + i * tm.getHeight() + tm.getAscent());
+            }
+
+            g.drawImage(field, p.fieldX, p.fieldY, null);
+
+            g.setFont(font(LABEL_PX));
+            FontMetrics lm = g.getFontMetrics();
+            if (!p.barRight) {
+                int x0 = p.fieldX;
+                int len = p.fieldWidth;
+                int y0 = p.height - MARGIN - (BAR_THICKNESS + TICK_LENGTH + lm.getHeight() + TEXT_PAD + lm.getHeight());
+                for (int i = 0; i < len; i++) {
+                    g.setColor(colorAt(table, len == 1 ? 0.0 : (double) i / (len - 1)));
+                    g.drawLine(x0 + i, y0, x0 + i, y0 + BAR_THICKNESS - 1);
+                }
+                g.setColor(INK);
+                g.drawRect(x0, y0, len - 1, BAR_THICKNESS - 1);
+                int ty = y0 + BAR_THICKNESS;
+                for (int k = 0; k < TICKS; k++) {
+                    int x = x0 + (int) Math.round((len - 1) * (double) k / (TICKS - 1));
+                    g.drawLine(x, ty, x, ty + TICK_LENGTH - 1);
+                    String s = tick(lo + (hi - lo) * k / (TICKS - 1));
+                    int sw = lm.stringWidth(s);
+                    int sx = Math.max(MARGIN, Math.min(p.width - MARGIN - sw, x - sw / 2));
+                    g.drawString(s, sx, ty + TICK_LENGTH + lm.getAscent());
+                }
+                int kw = lm.stringWidth(key);
+                g.drawString(key, x0 + (len - kw) / 2, ty + TICK_LENGTH + lm.getHeight() + TEXT_PAD + lm.getAscent());
+            } else {
+                int x0 = p.fieldX + p.fieldWidth + MARGIN;
+                g.setColor(INK);
+                g.drawString(key, x0, p.fieldY + lm.getAscent());
+                int y0 = p.fieldY + lm.getHeight() + TEXT_PAD + lm.getHeight() / 2;
+                int len = p.fieldY + p.fieldHeight - lm.getHeight() / 2 - y0;
+                if (len < 2) {
+                    throw new IllegalArgumentException("CapsulePlate: no room for a vertical colorbar.");
+                }
+                for (int i = 0; i < len; i++) {
+                    g.setColor(colorAt(table, 1.0 - (double) i / (len - 1)));
+                    g.drawLine(x0, y0 + i, x0 + BAR_THICKNESS - 1, y0 + i);
+                }
+                g.setColor(INK);
+                g.drawRect(x0, y0, BAR_THICKNESS - 1, len - 1);
+                int tx = x0 + BAR_THICKNESS;
+                for (int k = 0; k < TICKS; k++) {
+                    int y = y0 + (int) Math.round((len - 1) * (1.0 - (double) k / (TICKS - 1)));
+                    g.drawLine(tx, y, tx + TICK_LENGTH - 1, y);
+                    String s = tick(lo + (hi - lo) * k / (TICKS - 1));
+                    g.drawString(s, tx + TICK_LENGTH + TEXT_PAD, y + (lm.getAscent() - lm.getDescent()) / 2);
+                }
+            }
+            g.dispose();
+            if (!ImageIO.write(img, "png", out)) {
+                throw new java.io.IOException("no PNG writer for " + out.getName());
+            }
+        }
     }
 
     // The cameras (card.stations and card.views) are declared in metres for D = 1 m.
@@ -2283,6 +2679,15 @@ public class output_exporter extends StarMacro {
                 : ((solutionLine > 0) ? solutionLine : lines.size());
         }
 
+        List<String> omitted = new ArrayList<String>();
+        for (int i = 0; i < names.size(); i++) {
+            if (!KEEP_SECTIONS.contains(names.get(i))) {
+                omitted.add(names.get(i));
+            }
+        }
+        sb.append(trimBlock(omitted));
+        log("setup.txt omitted sections=" + omitted.size() + " " + omitted);
+
         sb.append("\n============================================================\n");
         sb.append("SIMULATION PROPERTIES\n");
         sb.append("============================================================\n");
@@ -2300,6 +2705,25 @@ public class output_exporter extends StarMacro {
             sb.append("============================================================\n");
             sb.append(parseSimpleTable(lines, solutionLine, lines.size()));
         }
+        return sb.toString();
+    }
+
+    // Not in TrimReportForAI as published. The top-level sections of the report that are not in
+    // KEEP_SECTIONS, in report order, named in a [Trim] block after the hardware summary, so that a
+    // reader knows what the trim left out before reading the properties: a section the list does not
+    // know (a new physics model, a renamed node) would otherwise vanish without a trace. "[]" when
+    // nothing is left out.
+    private String trimBlock(List<String> omitted) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n[Trim]\n");
+        sb.append("  Omitted Sections: [");
+        for (int i = 0; i < omitted.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(omitted.get(i));
+        }
+        sb.append("]\n");
         return sb.toString();
     }
 
@@ -2366,7 +2790,9 @@ public class output_exporter extends StarMacro {
     private String parseTreeTable(List<String> lines, int start, int end) {
         StringBuilder sb = new StringBuilder();
         Pattern ttPat = Pattern.compile("<tt>(.*?)</tt>");
-        Pattern namePat = Pattern.compile("</tt>(?:<b>)?([^<]+)(?:</b>)?</td>");
+        // Lazy up to the closing </td>, not [^<]+: reversible reactions arrive unescaped
+        // ("<b>2O+M<=>O2+M</b>") and the old class cut the name at "<".
+        Pattern namePat = Pattern.compile("</tt>(?:<b>)?(.+?)(?:</b>)?</td>");
         Pattern keyPat = Pattern.compile("(?:first-)?prop-key\">([^<]+)</td>");
         Pattern valPat = Pattern.compile("(?:first-)?prop-value\">(?:<IT>)?([^<]+)(?:</IT>)?</td>");
 
@@ -2447,10 +2873,24 @@ public class output_exporter extends StarMacro {
     // Not in TrimReportForAI. The report header carries the .sim location ("Simulation: <path>") and
     // host names. A value that looks like an absolute path is cut to its last component; a value under
     // a REDACT_KEYS key is replaced. Applies to every line, not only the header.
+    // After that, every line is searched for the same things where they are not the whole value of a
+    // key: an absolute path inside a longer value is cut to its last component, and an IPv4 address,
+    // a licence server written port@host and an e-mail address are replaced.
+    private static final Pattern PATH_TOKEN = Pattern.compile(
+        "(?<![\\w\\\\/.:-])(?:[A-Za-z]:[\\\\/]|\\\\\\\\)[^\\s|,;\"'<>()\\[\\]]*"
+        + "|(?<![^\\s\\[(\"'=,])/[\\w.~+-]+(?:/[\\w.~+@%-]*)+");
+    private static final Pattern IPV4_TOKEN = Pattern.compile(
+        "(?<![\\w.])(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)(?![\\w.])");
+    private static final Pattern PORT_AT_HOST = Pattern.compile(
+        "(?<![\\w.])\\d{2,5}@[A-Za-z0-9][\\w.-]*");
+    private static final Pattern EMAIL_TOKEN = Pattern.compile(
+        "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+");
+
     private String redact(String text) {
         String[] lines = text.split("\n", -1);
         StringBuilder sb = new StringBuilder();
         int redactions = 0;
+        int[] tokens = new int[] { 0 };
         for (int i = 0; i < lines.length; i++) {
             String ln = lines[i];
             int colon = ln.indexOf(": ");
@@ -2468,13 +2908,51 @@ public class output_exporter extends StarMacro {
                     redactions++;
                 }
             }
+            ln = redactTokens(ln, tokens);
             sb.append(ln);
             if (i < lines.length - 1) {
                 sb.append('\n');
             }
         }
-        log("setup.txt redactions=" + redactions);
+        log("setup.txt redactions=" + (redactions + tokens[0]) + " (values " + redactions
+            + ", tokens inside a line " + tokens[0] + ")");
         return sb.toString();
+    }
+
+    // One line, with every path, address and licence server inside it replaced. count[0] is raised
+    // by the number of replacements.
+    private static String redactTokens(String ln, int[] count) {
+        Matcher m = PATH_TOKEN.matcher(ln);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String token = m.group();
+            String cut = token;
+            while (cut.endsWith("/") || cut.endsWith("\\")) {
+                cut = cut.substring(0, cut.length() - 1);
+            }
+            cut = lastComponent(cut);
+            if (cut.length() == 0) {
+                cut = "(redacted)";
+            }
+            if (!cut.equals(token)) {
+                count[0]++;
+            }
+            m.appendReplacement(out, Matcher.quoteReplacement(cut));
+        }
+        m.appendTail(out);
+        String s = out.toString();
+        Pattern[] replaced = new Pattern[] { IPV4_TOKEN, PORT_AT_HOST, EMAIL_TOKEN };
+        for (int k = 0; k < replaced.length; k++) {
+            Matcher r = replaced[k].matcher(s);
+            StringBuffer o = new StringBuffer();
+            while (r.find()) {
+                count[0]++;
+                r.appendReplacement(o, "(redacted)");
+            }
+            r.appendTail(o);
+            s = o.toString();
+        }
+        return s;
     }
 
     private static boolean looksAbsolute(String v) {

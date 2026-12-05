@@ -2,7 +2,7 @@
 """extract_capsule.py: build a Simulation Capsule from a neutral package.
 
     python tools/extract_capsule.py pkg_<alias>/ --out capsules/ [--strict] [--repo-commit SHA]
-    python tools/extract_capsule.py --propose-card setup.txt [summary.json]
+    python tools/extract_capsule.py --propose-card setup.txt [summary.json] [--probe probe.txt]
 
 The neutral package is what a solver adapter leaves behind (the STAR-CCM+ adapter is the Part 7
 macro chain): card.json, adapter.json, setup.txt, summary.json, planes/*_raw.csv, planes/*.png,
@@ -30,6 +30,7 @@ COORD_TOL = 1e-6
 SPACING_REL_TOL = 1e-4
 LEDGER_ROUNDS = 5
 COLORMAPS = ("viridis", "grayscale", "cividis", "inferno", "magma")  # lightness-monotonic
+DEFAULT_COLORMAP = "viridis"  # SPEC 3.3: a card that names no colormap gets viridis
 HERE = Path(__file__).resolve().parent
 
 
@@ -97,8 +98,8 @@ def validate_card(card):
     for key in ("scalars", "fields"):
         if not isinstance(formation.get(key), str) or not formation[key]:
             raise ExtractError("card.json: body.formation.%s is empty" % key)
-    if not isinstance(body.get("colormap"), str):
-        raise ExtractError("card.json: body.colormap is missing")
+    if not isinstance(body.get("colormap", DEFAULT_COLORMAP), str):
+        raise ExtractError("card.json: body.colormap is not a name")
     for i, st in enumerate(card.get("stations", [])):
         sourced(st, "stations[%d]" % i)
         for key in ("stem", "axis", "value", "grid", "spacing", "fields"):
@@ -113,6 +114,11 @@ def validate_card(card):
             raise ExtractError("card.json: views[%d].range must be two numbers" % i)
         if not vw["question"].strip():
             raise ExtractError("card.json: views[%d] has an empty question" % i)
+        f = vw.get("formation")
+        if f is not None and (not isinstance(f, str) or not f.strip() or "\n" in f):
+            raise ExtractError("card.json: views[%d].formation must be one line (SPEC 3.3 v2, form of 4.2.2)" % i)
+    if body.get("colormap") == "grayscale":
+        raise ExtractError("card.json: body.colormap grayscale: no grey bar in field images (SPEC 3.3 v2)")
     return alias
 
 
@@ -149,8 +155,12 @@ def uniform_spacing(axis_values, name, stem):
     return h
 
 
-def reformat_plane(pkg, capsule, station, formation):
-    """planes/plane_<stem>.csv from the raw CSV, per SPEC 4.3. Returns the manifest entry."""
+def reformat_plane(pkg, capsule, station, formation, values=None, values_text=None):
+    """planes/plane_<stem>.csv from the raw CSV, per SPEC 4.3. Returns the manifest entry.
+
+    values, values_text: how the adapter took the values at the nodes (SPEC 0.19, 3.6), as render.json
+    records them: "cell" or "interpolated", and the phrase the header carries. Left out of the header and
+    of the entry when the adapter does not record them."""
     stem = station["stem"]
     raw = pkg / "planes" / ("plane_%s_raw.csv" % stem)
     if not raw.is_file():
@@ -199,8 +209,9 @@ def reformat_plane(pkg, capsule, station, formation):
         else "%s x %s" % (fmt_number(h1), fmt_number(h2))
     requested = n1 * n2
     in_body = requested - len(data)
-    comment = "# plane %s = %s | grid %d x %d, spacing %s D | %d of %d nodes, %d in the body | %s | fields %%.3f | nondimensional" % (
-        const, fmt_number(data[0][const]), n1, n2, spacing, len(data), requested, in_body, formation)
+    taken = (" | %s" % values_text) if values_text else ""
+    comment = "# plane %s = %s | grid %d x %d, spacing %s D | %d of %d nodes, %d in the body%s | %s | fields %%.3f | nondimensional" % (
+        const, fmt_number(data[0][const]), n1, n2, spacing, len(data), requested, in_body, taken, formation)
     data.sort(key=lambda d: (d[axes[1]], d[axes[0]]))
     out = capsule / "planes" / ("plane_%s.csv" % stem)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -212,6 +223,7 @@ def reformat_plane(pkg, capsule, station, formation):
     return {"file": "planes/plane_%s.csv" % stem, "axis": const, "value": float(station["value"]),
             "grid": [n1, n2], "spacing": spacing, "rows_expected": requested, "rows_written": len(data),
             "missing_in_body": in_body, "columns": columns, "formation": formation,
+            **({"values": values} if values else {}),
             "source": station["source"], "why": station.get("why"),
             "sha256_raw": sha256(raw), "sha256": sha256(out)}
 
@@ -286,8 +298,8 @@ def spec_version(tools):
 
 
 def write_manifest(capsule, manifest):
-    (capsule / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-                                           encoding="utf-8", newline="\n")
+    with open(capsule / "manifest.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
 
 def settle_tokens(tools, capsule, manifest):
@@ -372,16 +384,18 @@ def build(pkg, out, tools, strict, commit):
 
     body = card["body"]
     warnings = []
-    colormap = body["colormap"]
+    colormap = body.get("colormap", DEFAULT_COLORMAP)
     if colormap not in COLORMAPS:
         warnings.append("colormap %r is not lightness-monotonic (SPEC 4.6); allowed: %s" % (colormap, ", ".join(COLORMAPS)))
 
     planes = []
     for st in card.get("stations", []):
-        entry = reformat_plane(pkg, capsule, st, body["formation"]["fields"])
+        rec = render_entry(render, "plane", st["stem"])
+        entry = reformat_plane(pkg, capsule, st, body["formation"]["fields"], rec.get("values"), rec.get("values_text"))
         png_rel = "planes/plane_%s.png" % st["stem"]
-        entry["png"] = {"file": png_rel, "sha256": copy_png(pkg, capsule, png_rel),
-                        "recipe": render_entry(render, "plane", st["stem"])}
+        entry["png"] = {"file": png_rel, "sha256": copy_png(pkg, capsule, png_rel), "recipe": rec}
+        if rec.get("background"):
+            entry["png"]["background"] = rec["background"]  # SPEC 3.3
         planes.append(entry)
 
     views = []
@@ -389,7 +403,10 @@ def build(pkg, out, tools, strict, commit):
         rel = "views/%s" % vw["file"]
         rec = render_entry(render, "view", vw["file"])
         views.append({"file": rel, "question": vw["question"], "field": vw["field"], "parts": vw.get("parts"),
-                      "colorbar": {"range": vw["range"], "colormap": colormap}, "camera": vw.get("camera"),
+                      "colorbar": {"range": vw["range"], "colormap": colormap},
+                      **({"background": rec["background"]} if rec.get("background") else {}),
+                      **({"formation": vw["formation"]} if vw.get("formation") else {}),
+                      "camera": vw.get("camera"),
                       "formation": body["formation"]["fields"], "source": vw["source"], "why": vw.get("why"),
                       "sha256": copy_png(pkg, capsule, rel), "recipe": rec})
 
@@ -400,7 +417,8 @@ def build(pkg, out, tools, strict, commit):
         "written_by": "extract_capsule.py",
         "card_source": card["card_source"],
         "card": {"file": "card.json", "sha256": sha256(pkg / "card.json"), "version": card.get("card_version")},
-        "body": {k: body[k] for k in ("alias", "length", "velocity", "group", "regime", "formation", "colormap")},
+        "body": dict({k: body[k] for k in ("alias", "length", "velocity", "group", "regime", "formation")},
+                     colormap=colormap),
         "adapter": adapter,
         "repo": {"url": "https://github.com/pacoEzq/simulation-capsule", "commit": commit},
         "planes": planes,
@@ -420,10 +438,12 @@ def build(pkg, out, tools, strict, commit):
     return capsule, green, warnings, report, zipped, manifest["tokens"]["total"]
 
 
-def propose_card(setup, summary):
+def propose_card(setup, summary, probe=None):
     text = (HERE / "propose_card.md").read_text(encoding="utf-8")
     sys.stdout.write(text.rstrip() + "\n\n----- setup.txt -----\n")
     sys.stdout.write(Path(setup).read_text(encoding="utf-8").rstrip() + "\n")
+    if probe:
+        sys.stdout.write("\n----- probe.txt -----\n" + Path(probe).read_text(encoding="utf-8").rstrip() + "\n")
     if summary:
         sys.stdout.write("\n----- summary.json -----\n" + Path(summary).read_text(encoding="utf-8").rstrip() + "\n")
 
@@ -437,9 +457,11 @@ def main(argv=None):
     ap.add_argument("--repo-commit", default=None, help="commit recorded in manifest.repo.commit")
     ap.add_argument("--propose-card", nargs="+", metavar="FILE",
                     help="print the card-proposal instructions followed by setup.txt [summary.json]")
+    ap.add_argument("--probe", default=None, metavar="FILE",
+                    help="with --propose-card: probe.txt of the batch probe, printed after setup.txt")
     args = ap.parse_args(argv)
     if args.propose_card:
-        propose_card(args.propose_card[0], args.propose_card[1] if len(args.propose_card) > 1 else None)
+        propose_card(args.propose_card[0], args.propose_card[1] if len(args.propose_card) > 1 else None, args.probe)
         return 0
     if not args.package:
         ap.print_usage(sys.stderr)
