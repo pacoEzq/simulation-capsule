@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.18. Draft.**
+**Version 0.19. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -206,12 +206,66 @@ no place in a machine-read artifact.
 PNG, 1024 px on the long edge. PNG files carry no text chunks: software, author and
 path metadata leak provenance and cost nothing to strip.
 
+**Layout.** An image is three bands: the title on top, the field in the
+middle, the colorbar below. Nothing is drawn over the field: no title, no
+colorbar, no axis triad, no logo. Whatever covers the field hides values a
+reader may need, and a reader cannot tell a label from data. The
+orientation is written in the title (`seen from +z, x right, y up`), not
+drawn.
+
+The image keeps a margin of 20 px on its four edges. The field fills the
+width less the two side margins, and the height of the image is the sum of
+the three bands, 20 px between consecutive bands and the top and bottom
+margins, and nothing else. The shape of the image follows the field, so
+a wide wake is a wide image, and a reader is not handed empty bands to read.
+A field taller than it is wide makes the height the long edge and puts the
+colorbar on the right.
+
+**Lettering.** One sans-serif family for the whole series, upright, dark
+on the background. At 1024 px on the long edge, the title is set at 22 px,
+the colorbar label and its tick values at 20 px, and no text at less than
+18 px. A title that does not fit is broken into lines, at most four; it is
+never set smaller to fit. The colorbar is labelled with the key of the field
+as the CSV of the same layer names it, never with a name internal to the
+chain.
+
+**Background.** The background is a neutral grey that no colour of the
+colorbar can be taken for: its CIEDE2000 distance to every colour of the bar
+is at least 20. The body, and any region without data, take the background.
+For `viridis` and `cividis` the series uses `#f2f2f2`, at least 25.8 from
+either bar. It sets the image apart from a white page, and it does not
+compete with the ends of the bar. A field view is not drawn with a bar in
+shades of grey: no grey background can be told from it. Where another kind
+of image still uses such a bar, its background is `#aff6e7`, 20.0 from every
+grey of the 8-bit sRGB ramp.
+`manifest.json` declares the background, as `"background": "#f2f2f2"` next
+to the colorbar.
+
 Every image carries a burned-in title declaring the case, the plane or camera, the
 field, the range, the orientation, the regime and the span. Regime is steady or
 unsteady. Span is the iteration range a steady render represents, or the
 nondimensional time window of an unsteady one. The title is part of the artifact:
 a view whose scale is only in the surrounding prose stops being self-contained the
 moment someone forwards the file.
+
+The case is named as the folder of the capsule is, `capsule_<alias>`, in
+every layer, so that a title found alone leads back to its capsule and two
+capsules of the same flow are told apart. The title keeps one order, a line
+for each group:
+
+```
+capsule_cylinder_re0100_modes, unsteady, plane z0 seen from +z, x right, y up
+v_over_U, mode 1 (pair 1), signed, zero at mid-scale
+fixed range -3.25 to +3.25, same for both drawn modes
+pod over tU/D 105.5229 to 299.8992, 1943 snapshots
+```
+
+Case, regime, plane or camera and orientation; field; range; how the values
+were formed (3.6). A layer that needs a word more adds it to its own line.
+The fourth line states how the values of that image were formed, taken from
+the image's own layer and never from a default of the capsule: an
+instantaneous view says it is instantaneous, and when, even where the other
+layers of the same capsule are time means.
 
 Regime belongs in the title for the same reason. A filename travels without
 `setup.txt`, and a name that mentions a limit cycle can be read as a transient run
@@ -227,6 +281,13 @@ the adapter builds, and `manifest.json` names it as that software names it.
 A name from another library proves nothing about the image: `viridis` in a
 manifest means the solver shipped a map by that name or the chain built one
 with those control points, not that the author meant something like it.
+A map shipped by the solver under a name that promises uniform perception
+can still break the rule: Simcenter STAR-CCM+'s `blue-red uniform
+perception` rises from L* 37 to 83 and falls back to 56 along the bar. The
+rule is checked on the bar, not on the name.
+
+**Recipe (Simcenter STAR-CCM+).** Import `viridis` as a colormap file and
+select it on the scalar bar; leave `blue-red uniform perception`.
 
 A signed field, one whose values are as meaningful below zero as above (a
 fluctuation, a mode, a vorticity), keeps a lightness-monotonic map. Its range
@@ -310,6 +371,24 @@ Written out, a span reads `over iterations <a>-<b>` for a steady run and
 as the case names it (`tU/D`, `tU/c`). A field held at one phase reads
 `phase_mean at phase 0.25 of cl, 32 cycles over tU/D <a> to <b>`, and the
 render of one instant `instantaneous at tU/D <t>, phase <p> of <reference>`.
+
+**In space.** A value read at a point of the field says how it was taken
+there: `cell`, the value of the cell that holds the point, or
+`interpolated`, a value formed at the point from the cells around it. The
+two differ wherever the field changes across a cell, and most where the
+point lies on a face, an edge or a corner of the mesh. There no single cell
+holds it, the solver picks one, and the value it returns belongs to the
+centre of that cell, half a cell away. A sampling grid laid over a regular
+mesh puts its nodes there whenever the spacings divide, as it put both
+probes of the cylinder. A `cell` value read at such a point names the
+centre of the cell it came from, where the chain can know it.
+
+Written out, it reads `values of the cell holding each node` or `values
+interpolated to the nodes`; in JSON, `sampling` takes `"cell"` or
+`"interpolated"` (4.2). Two layers that match row by row, a mode and its
+plane, or a probe and the node of a plane at the same place, take their
+values the same way; where they cannot, both say how, and a reader who sets
+one against the other knows they need not agree.
 
 Two artifacts of one capsule may be formed differently, and often are: the
 scalars of a run judged by window statistics are window means, while its planes
@@ -472,6 +551,21 @@ object such as `probes.<name>` the key is `sampling`; next to a scalar in a
 flat block it is `<name>_sampling`. A derived quantity read off a grid cannot
 show an order of convergence finer than that grid, and the reader needs to
 know which it is before trusting a `p` in 4.2.4.
+For a value read at one point, a probe, `sampling` is `"cell"` or
+`"interpolated"` (3.6); a `"cell"` probe at a point on a face, an edge or a
+corner of the mesh adds `cell_centre_D`, the centre of the cell read, where
+the chain can read it. A value read off a grid, a line or a set of wall
+points adds `values`, with the same two words, to the object that names the
+grid.
+
+**Definition.** A quantity this specification defines is formed as it is
+defined here. One formed otherwise, or one this specification does not
+define, carries its definition beside it in one line, in terms of the keys
+of the capsule or of the solver's field functions: `definition` in an
+object such as `probes.<name>`, `<name>_definition` next to a scalar in a
+flat block. A value that does not follow from the values beside it, and
+does not say how it was formed, reads as an inconsistency even when it is
+right.
 
 A single scalar that aggregates a worst case is an antipattern. Where a distribution
 matters, expose the distribution: a minimum cell quality alone says nothing useful
@@ -562,6 +656,11 @@ statistic without its window is a number nobody can check. Wherever
 | `<name>_window_iterations` | iterations the statistic spans, all pooled windows together |
 | `<name>_n_windows` | number of windows pooled |
 | `<name>_statistic` | how the value was formed |
+| `<name>_sampling_interval` | optional: iterations or time steps between two samples, where they are not the `sampling_interval` of `convergence` |
+
+A statistic is formed over the samples `convergence` takes, one every
+`sampling_interval`. A chain that forms it over others, every iteration
+where the windows take one in ten, says so in `<name>_sampling_interval`.
 
 `_statistic` takes one of eight values. Five describe a steady run judged over
 iterations, three describe an unsteady run judged over physical time:
@@ -641,8 +740,12 @@ carries `statistic: "instantaneous"` and no window.
 
 **Mass.** `mass` holds `mdot_in_over_rhoUD2` and `mdot_out_over_rhoUD2`, the mass
 flow through inlet and outlet over $\rho U D^2$, signed with the outward normal so
-that inflow is negative, and `mass_imbalance`, the net over the inflow. No
-dimensional mass flow key appears anywhere in `mass`.
+that inflow is negative, and `mass_imbalance`, the net over the inflow,
+`(mdot_in_over_rhoUD2 + mdot_out_over_rhoUD2) / |mdot_in_over_rhoUD2|`,
+formed from the two values beside it so that a reader can rebuild it. A
+chain that forms it otherwise, as the mean over the samples of the ratio,
+says so in `mass_imbalance_definition`. No dimensional mass flow key appears
+anywhere in `mass`.
 
 **Mesh.** `mesh.cells` is an integer. `mesh.designed_for_Re_range` is the pair of
 integers `[low, high]` the mesh was sized for, and replaces `designed_for_Re`.
@@ -683,6 +786,7 @@ without `status` is read as predating this section.
 | `max_iterations` | iteration cap |
 | `k_gate` | gate on `drift_over_se` |
 | `k_sd` | factor of the tolerance on `sd_log_ratio_over_tol` |
+| `period_drift_tolerance` | a periodic run only: gate on `drift_over_mean` of the period |
 | `min_cycles` | fewest signal cycles a window must hold |
 | `uncertainty` | optional, `{ cd_relative, basis, source, note }`, below |
 | `quantities` | one entry per gated quantity, keys below |
@@ -696,6 +800,7 @@ Each entry of `quantities`, named after the scalar it gates (`cd`, `cp_base`):
 | `period_iterations_last` | `window_iterations` over `n_cycles_last` |
 | `drift_last` | last window mean minus the one before it |
 | `drift_over_se` | `drift_last` over the standard error of that difference |
+| `drift_over_mean` | the entry of the period only: `drift_last` over the mean period of the window |
 | `sd_log_ratio_over_tol` | absolute log ratio of the last two window standard deviations, over its tolerance |
 | `pass` | boolean, the entry met every gate |
 | `n_e` | optional: iterations per e-fold of the slowest decaying mode of the quantity |
@@ -736,16 +841,21 @@ Window statistics of <q1>, <q2>, ... stationary between iterations <a>-<b> and <
 `Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000
 and 3000-5000 (max drift/SE = 0.8749704041357005).`
 
+The entry of the period is named with the others, `period_tU_over_L`; the
+largest `drift_over_se` is taken over the entries that carry one.
+
 `stop_reason` for `no_steady_state`, with the quantity that failed the gate in the
-last two windows and the one clause, of the three in brackets, that failed:
+last two windows and the one clause, of the four in brackets, that failed:
 
 ```
-Reached <max_iterations> iterations; <q> failed the stationarity gate in windows <a>-<b> and <c>-<d> (n = <n> cycles < <min_cycles> | drift/SE = <x> > <k_gate> | sd log ratio = <x> over tolerance).
+Reached <max_iterations> iterations; <q> failed the stationarity gate in windows <a>-<b> and <c>-<d> (n = <n> cycles < <min_cycles> | drift/SE = <x> > <k_gate> | sd log ratio = <x> over tolerance | drift/mean = <x> > <period_drift_tolerance>).
 ```
 
 `n` is the smaller cycle count of the two windows. In the sd clause `x` is the raw
 absolute log ratio of the two standard deviations and `over tolerance` means above
 `k_sd` divided by the square root of `n`; it is not `sd_log_ratio_over_tol`.
+In the drift/mean clause `x` is the absolute value of `drift_over_mean`;
+only the entry of the period fails on it.
 
 A run can reach `max_iterations` with every gated quantity passing the gate
 and a signal that is still not flat. Its `stop_reason` names the quantity
@@ -772,6 +882,28 @@ capsule: `n_cycles_last` is the same number in every entry of `quantities`.
 A quantity that oscillates at another frequency, `cd` at twice that of `cl`
 behind a body shedding vortices, does not cut a window of its own. Its
 statistics are formed over the same window and inherit that count.
+
+The period is gated with them. A periodic run has settled when its means,
+its amplitudes and its period have. The halves hold the same number of
+periods, not the same time, and no key above notices when they differ in
+length: the mean and the standard deviation of a signal over whole periods
+stay where they were while the cycle only shortens. So `quantities` carries
+one entry more, `period_tU_over_L`, named as `signals.json` names it
+(4.9.1). Its `window_means` are the mean period of each half, the length of
+the half over `n_periods // 2`; its `window_sds` the sample standard
+deviation over the cycles of each half; `drift_last` is the second mean
+minus the first, and `drift_over_mean` that difference over the mean period
+of the window, the `mean` of 4.9.1. The entry passes when the absolute
+value of `drift_over_mean` is below `period_drift_tolerance`, a fraction
+the capsule declares next to `k_gate`.
+
+The entry carries no `drift_over_se` and no `sd_log_ratio_over_tol`, absent,
+never null. The spread of the period from one cycle to the next is not a
+swing: in a clean limit cycle it is what the drift itself leaves, and a
+period drifting steadily gives the same `drift_over_se` whether it changes
+by one part in a thousand or in a hundred thousand, while noise from cycle
+to cycle hides either. That ratio says whether a drift can be seen, not how
+large it is, so the period is gated on its size.
 
 **Other stopping rules.** `window_stationarity` is the criterion this
 section defines key by key. A run that reaches a fixed point is often
@@ -909,16 +1041,19 @@ is the artifact.
 Wide CSVs are reformatted rather than shipped raw: column order and precision are
 chosen for reading, not for whatever the solver emitted. The header comment
 declares the plane, the grid and its spacing, the nodes returned of the nodes
-requested, how the values were formed (3.6) and the field precision, so the
-table can be read without the image beside it:
+requested, how the values were taken at the nodes (3.6), how they were
+formed in time (3.6) and the field precision, so the table can be read
+without the image beside it:
 
 ```
-# plane y_D = 0 | grid 33 x 13, spacing 0.25 D | 404 of 429 nodes, 25 in the body | instantaneous at iteration 15000 | fields %.3f | nondimensional
+# plane y_D = 0 | grid 33 x 13, spacing 0.25 D | 404 of 429 nodes, 25 in the body | values interpolated to the nodes | instantaneous at iteration 15000 | fields %.3f | nondimensional
 ```
 
 How the values were formed is written `instantaneous at iteration <n>` or
 `iteration_mean over iterations <a>-<b>`, or, for an unsteady run,
 `instantaneous at tU/D <t>` or `time_mean over tU/D <a> to <b>`.
+How they were taken is written `values of the cell holding each node` or
+`values interpolated to the nodes`.
 
 **Nodes in the body.** A grid node inside the solid, or on its surface within
 1e-6 of the reference length, is absent: its row is omitted, not filled, and the
@@ -1275,10 +1410,18 @@ in time between the samples around `t = c_k + (j / P)(c_k+1 - c_k)`, with `c_k`
 and `c_k+1` the crossings that bound the cycle. For each signal, `<name>_mean`
 is the mean over the cycles of those values, and `<name>_sd` the sample
 standard deviation over the cycles: the spread from one cycle to the next, not
-the swing within one. A signal that is not periodic shows it here, as an `_sd`
+the swing within one. Each cycle is anchored again at its own crossing, so
+a drift of the period does not enter that spread: `signals.json` states it,
+under `period_tU_over_L`. A signal that is not periodic shows it here, as an `_sd`
 of the order of the swing of its `_mean`. A signal is named by its key in
 `summary.json` (`cd`, `cl`) or by the probe it comes from (`p1_v`, the v
 component at probe `p1`).
+The line of a probe's column says where the probe is and how its value was
+taken there (3.6):
+
+```
+# column p1_u_mean: mean over the 32 cycles of p1_u at that phase; p1 at x_D 2, y_D 0, value of the cell centred at x_D 1.975, y_D 0.025
+```
 
 **`spectrum.csv`.** One row per frequency bin, `St = f L / U = k / T` for
 `k = 0, 1, ...` while `St` is at most `st_max`, with `T` the length of the
@@ -1299,15 +1442,16 @@ nondimensional, then one line per column says how that column was formed.
 # signals over tU/D 100 to 300 | 32 periods, St 0.16 | 32 phases | nondimensional
 # column phase: j / 32, j = 0 to 31; phase 0 at each upward crossing of cl
 # column cl_mean: mean over the 32 cycles of cl at that phase, interpolated linearly in time within each cycle
-# column cl_sd: sample standard deviation over the 32 cycles of cl at that phase
+# column cl_sd: sample standard deviation over the 32 cycles of cl at that phase; a drift of the period does not enter, see period_tU_over_L in signals.json
 phase,cl_mean,cl_sd
 ```
 
 **`signals.json`.** The same facts for a program to read:
 
 ```
-signals.json { reference, search_tU_over_L, window_tU_over_L, n_periods, st, phases, st_max, period_tU_over_L, signals, files }
-period_tU_over_L { mean, sd, first, last }
+signals.json { reference, search_tU_over_L, window_tU_over_L, n_periods, st, phases, st_max, period_tU_over_L, probes, signals, files }
+period_tU_over_L { mean, sd, first, last, slope_per_period, rel_change }
+probes { <name>: { x_D, y_D, sampling, cell_centre_D } }
 files.<name> { rows, columns }
 ```
 
@@ -1319,11 +1463,34 @@ that file says.
 
 `period_tU_over_L` gives the length of the cycles between consecutive upward
 crossings: `mean` is `T / n_periods`, `sd` the sample standard deviation over
-the cycles, `first` and `last` the first and the last cycle. A window still
-leaving a transient shows it as `first` and `last` apart by more than `sd`;
-`phase_average.csv` cannot show it, because it stretches every cycle to the
-same phases. It is new in 0.14, and a `signals.json` written before carries
-none.
+the cycles, `first` and `last` the first and the last cycle.
+`slope_per_period` is the least-squares slope of that length against the
+index of the cycle, in units of `L / U` per cycle, and `rel_change` that
+slope carried from the first cycle to the last over the mean,
+`slope_per_period (n_periods - 1) / mean`: the fraction by which the period
+changed along the window, negative when the cycle shortens. `first` and
+`last` are two cycles and carry the error of placing their crossings; the
+slope reads them all.
+
+This block is where a capsule states a drift of the period, and the only
+place. `phase_average.csv` cannot show one, because it stretches every cycle
+to the same phases, and the scalars of `summary.json` formed over whole
+periods hardly move while the cycle only changes length. Whether the drift
+is small enough is not said here: `convergence` gates it (4.2.3), on the
+difference between the two halves. For a period drifting steadily
+`rel_change` is close to twice that difference over the mean, because it
+runs from the first cycle to the last and not from the middle of one half
+to the middle of the other.
+
+The block is new in 0.14 and the two keys of the drift in 0.19; a
+`signals.json` written before carries what its version asked for.
+
+`probes` names each probe a signal comes from, with its position (`x_D`,
+`y_D`, and `z_D` in three dimensions, in the reference length of the case)
+and `sampling` (3.6). A `"cell"` probe at a point on a face, an edge or a
+corner of the mesh adds `cell_centre_D`, the centre of the cell read, as a
+list of coordinates. Without the block a reader finds a probe's place only
+in `setup.txt`, in the solver's words.
 
 #### 4.9.2 `modes/`
 
@@ -1399,6 +1566,10 @@ the pair's amplitude exceeds half its maximum.
 nodes, between `sqrt(Σ energy_k m_k²)` over the tabulated modes and the rms
 of `planes/`; `closure.probe_reconstruction` gives, per probe, the share of
 the variance of its phase-averaged signal that the identity above rebuilds.
+The identity is applied about a mean the reader has: the probe's own mean,
+its `_mean` columns in `phase_average.csv` averaged over the phases. A
+reconstruction about a mean that only the chain saw, the mean of its
+snapshots, cannot be checked from the capsule.
 Lengths follow the reference length of the case: `x_D`, `y_D` and
 `wavelength_D` for a body measured by `D`.
 
@@ -1408,8 +1579,10 @@ forms a signal. Header as 4.9.1, plus a line naming the decomposition.
 
 **`modes_<station>.csv`.** The patterns at the nodes of the station of
 `planes/` that shares its name, with the same rows left out, so that a row of
-a mode matches a row of the plane. Not interpolated: the sample grid contains
-the station's nodes. Columns `x_L, y_L, m<kk>_u, m<kk>_v`.
+a mode matches a row of the plane: at the same node,
+and with its values taken the same way (3.6). Where the chain cannot take
+them the same way, the headers of both say how each was, and
+`closure.rms_max_abs_diff` carries that difference with it. Columns `x_L, y_L, m<kk>_u, m<kk>_v`.
 
 **`mode_<kk>_<component>.png`.** One per pair, of its first member; signed
 field under 3.3, one range for all the modes drawn.
@@ -1454,7 +1627,10 @@ pairing, image geometry, whether a view shows a field (4.6), whether a compact
 a table says how its values were formed (3.6), whether a line is named by
 the coordinates it holds (4.3.1), whether the statistics share a span or
 say why not (4.2.2), whether the manifest records the layers a capsule
-carries (4.8) and the rules of section 3. It does not read
+carries (4.8), whether the drift of a period is gated on its size
+(4.2.3), whether a value read at a point says how it was taken (3.6), whether
+an image declares its background (3.3) and the rules of section 3. It does
+not read
 archives, so run it on the expanded directory.
 
 It checks form, not plausibility. `pressure.cp_stagnation` in
@@ -1489,6 +1665,7 @@ case before anything is corrected.
 | 0.16 | A case computed on part of a symmetric body: `symmetry` (4.2). `lines/`, the station of one dimension less, a CSV with no image (4.3.1). The extent of the domain, `domain` (4.2), and a study of it, `discretization.domain` (4.2.4). The domain as the first suffix of an alias, and a suffix that never reuses the letter of a parameter (2.1). One new check, counted from the version a capsule declares: see below. |
 | 0.17 | The number of a diff taken from the tables behind its views, with the image kept as the figure (4.7). A capsule that adds layers to a published one takes a suffix naming the layer (2.1); `modes/`, `snapshots/` and the chain that produced them are recorded in `manifest.json` (4.8, 4.9). `examples/as-published/` holds every published capsule (3.1). A `stop_reason` for a run that passes its gate and is not flat (4.2.3); the order within a pair of modes (4.9.2). One new check, counted from the version a capsule declares: see below. |
 | 0.18 | The budget in counted tokens, 95,000, and the ledger at measured rates (3.5). No new check: see below. |
+| 0.19 | The drift of the period: stated in `signals.json` (4.9.1) and gated between the two halves of a periodic run (4.2.3). How each value was taken in space, and the definition and sampling of derived quantities (3.6, 4.2). The layout of an image, its lettering and its background (3.3). Three new checks: see below. |
 
 ### 0.3 → 0.4
 
@@ -1816,3 +1993,42 @@ case before anything is corrected.
   version into `manifest.json`, so the `spec_version` of a capsule also
   says which rates its `tokens` were measured at: estimated up to 0.17,
   measured from 0.18.
+
+### 0.18 → 0.19
+
+- 3.3: an image is three bands, title, field and colorbar, with nothing
+  drawn over the field and a margin of 20 px on its four edges; its height
+  follows the field; the lettering has fixed sizes and a minimum; the
+  background is a neutral grey at least 20 CIEDE2000 from every colour of
+  the bar, declared in `manifest.json`; field views take no bar in shades of
+  grey; the title names the case as `capsule_<alias>`, in one order, and
+  states how the values of that image were formed. New check
+  `image_layout`: every image of the manifest declares its background and
+  its four corner pixels are of that colour.
+- 3.6: a value read at a point says whether it is the value of the cell
+  that holds the point or a value interpolated to it; two layers that match
+  row by row take their values the same way, or both say how.
+- 4.2: `sampling` of a probe takes `"cell"` or `"interpolated"`, a grid
+  adds `values`. A quantity formed otherwise than defined here, or not
+  defined here, carries its definition. `mass_imbalance` is defined from
+  the two flows beside it. A statistic sampled otherwise than
+  `convergence` declares `<name>_sampling_interval`.
+- 4.2.3: the gate of a periodic run reads the period too. `quantities`
+  gains the entry `period_tU_over_L`, with `drift_over_mean` in place of
+  `drift_over_se` and `sd_log_ratio_over_tol`, against
+  `period_drift_tolerance`. A fourth clause in the `stop_reason` of a gate
+  that failed. New check `period_drift`: the trend of the period adds up,
+  and the entry of the period is formed and judged as stated.
+- 4.3, 4.9.1, 4.9.2: the header of `planes/` and `modes/` and the columns
+  of a probe say how the values were taken; `signals.json` gains `probes`,
+  and `period_tU_over_L` gains `slope_per_period` and `rel_change`, the
+  trend of the period along the window; `phase_average.csv` says that its
+  `_sd` columns do not see it; `closure` reconstructs about a mean the
+  capsule holds. New check `point_values`: the headers say how the values
+  were taken, a probe has its place and its sampling, and `mass_imbalance`
+  follows from the flows beside it or carries its definition.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None declares 0.19, and
+  what 0.19 adds is counted only where `manifest.json` declares 0.19 or
+  later (4.8); below it the three new checks report as information.
+  `check_capsule.py` 1.20 declares 0.19.

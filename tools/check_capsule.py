@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.18"
-TOOL_VERSION = "1.19"
+SPEC_VERSION = "0.19"
+TOOL_VERSION = "1.20"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -189,6 +189,18 @@ SIGNED_TOLERANCE = 1e-6
 SINCE_0_15 = (0, 15)
 SINCE_0_16 = (0, 16)
 SINCE_0_17 = (0, 17)
+SINCE_0_19 = (0, 19)
+# SPEC 3.6 since 0.19: how a table of a field took its values at the nodes.
+POINT_SAMPLING = ("values of the cell holding each node",
+                  "values interpolated to the nodes")
+# SPEC 3.6 and 4.2 since 0.19: how a value was taken at one point.
+SAMPLINGS = ("cell", "interpolated")
+# SPEC 4.2 since 0.19: mass_imbalance rebuilt from the two flows beside it
+# holds to this much over the inflow, plus this fraction of its own size.
+MASS_FLOOR = 1e-6
+MASS_FRACTION = 0.01
+# SPEC 3.3 since 0.19: a background is written as #rrggbb.
+HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
 SPEC_VERSION_FORM = re.compile(r"^(\d+)\.(\d+)$")
 # SPEC 4.2 since 0.15: a candidate was dropped or it sustained a scalar.
 CANDIDATE_STATUSES = ("discarded", "kept")
@@ -2577,6 +2589,206 @@ def check_encoding(root, entries):
     return check
 
 
+def agrees(value, target):
+    """A rounded value against what it should equal, near zero too."""
+    return abs(value - target) <= 1e-12 + TRANSIENT_TOLERANCE * abs(target)
+
+
+def check_period_drift(root, entries):
+    check = Check("period_drift", "The drift of a period adds up and is "
+                  "gated on its size", "SPEC 4.2.3, 4.9.1")
+    signals = load_json(root, "signals/signals.json")
+    if not isinstance(signals, dict):
+        check.skip("no signals/signals.json")
+        return check
+    flag = since(check, root, SINCE_0_19)
+    rel = "signals/signals.json"
+    period = signals.get("period_tU_over_L")
+    mean = None
+    if isinstance(period, dict):
+        mean = period.get("mean") if is_number(period.get("mean")) else None
+        slope, change = period.get("slope_per_period"), \
+            period.get("rel_change")
+        n = signals.get("n_periods")
+        if not (is_number(slope) and is_number(change)):
+            flag("period_tU_over_L without slope_per_period and "
+                 "rel_change, the trend of the period along the window",
+                 rel)
+        elif is_integer(n) and n > 1 and mean:
+            if not agrees(change, slope * (n - 1) / mean):
+                flag("period_tU_over_L/rel_change is %.6g; "
+                     "slope_per_period (n_periods - 1) / mean gives %.6g"
+                     % (change, slope * (n - 1) / mean), rel)
+    summary = load_json(root, "summary.json")
+    gate = summary.get("convergence") if isinstance(summary, dict) else None
+    quantities = gate.get("quantities") if isinstance(gate, dict) else None
+    if not isinstance(quantities, dict) or not quantities:
+        return check
+    where = "summary.json"
+    entry = quantities.get("period_tU_over_L")
+    if not isinstance(entry, dict):
+        flag("a periodic run gated on its two halves without the entry "
+             "period_tU_over_L in convergence.quantities: the period is "
+             "gated with the means", where)
+        return check
+    for key in ("drift_over_se", "sd_log_ratio_over_tol"):
+        if key in entry:
+            flag("convergence.quantities.period_tU_over_L carries %s; the "
+                 "period is gated on drift_over_mean, and the key is "
+                 "absent, never null" % key, where)
+    tolerance = gate.get("period_drift_tolerance")
+    if not (is_number(tolerance) and tolerance > 0):
+        flag("convergence without period_drift_tolerance, the fraction "
+             "the period is gated on", where)
+        tolerance = None
+    means = entry.get("window_means")
+    drift = entry.get("drift_last")
+    ratio = entry.get("drift_over_mean")
+    if not (isinstance(means, list) and len(means) == 2
+            and all(is_number(v) for v in means)):
+        flag("period_tU_over_L/window_means is not the mean period of "
+             "each half", where)
+    elif not is_number(drift) or not agrees(drift, means[1] - means[0]):
+        flag("period_tU_over_L/drift_last is %r; the second half minus "
+             "the first gives %.6g" % (drift, means[1] - means[0]), where)
+    if not is_number(ratio):
+        flag("period_tU_over_L without drift_over_mean", where)
+        return check
+    if is_number(drift) and mean and not agrees(ratio, drift / mean):
+        flag("period_tU_over_L/drift_over_mean is %.6g; drift_last over "
+             "the mean period of signals.json gives %.6g"
+             % (ratio, drift / mean), where)
+    if tolerance is not None and isinstance(entry.get("pass"), bool) \
+            and entry["pass"] != (abs(ratio) < tolerance):
+        flag("period_tU_over_L/pass is %s, but |drift_over_mean| %.6g is "
+             "%s period_drift_tolerance %.6g"
+             % (entry["pass"], abs(ratio),
+                "below" if abs(ratio) < tolerance else "not below",
+                tolerance), where)
+    return check
+
+
+def check_point_values(root, entries):
+    check = Check("point_values", "A value read at a point says how it "
+                  "was taken, and a derived one how it was formed",
+                  "SPEC 3.6, 4.2, 4.3, 4.9")
+    names = [e.replace("\\", "/") for e in entries]
+    tables = [n for n in names if n.startswith(("planes/", "modes/"))
+              and n.lower().endswith(".csv")]
+    signals = load_json(root, "signals/signals.json")
+    summary = load_json(root, "summary.json")
+    mass = summary.get("mass") if isinstance(summary, dict) else None
+    if not tables and not isinstance(signals, dict) \
+            and not isinstance(mass, dict):
+        check.skip("no plane, no mode table, no signals and no mass")
+        return check
+    flag = since(check, root, SINCE_0_19)
+    for rel in tables:
+        try:
+            text, _ = read_text(os.path.join(root, *rel.split("/")))
+        except (ValueError, OSError):
+            continue  # the encoding check reports it
+        header = " ".join(header_lines(text)).lower()
+        if not any(words in header for words in POINT_SAMPLING):
+            flag("the header does not say how the values were taken at "
+                 "the nodes: 'values of the cell holding each node' or "
+                 "'values interpolated to the nodes'", rel)
+    if isinstance(signals, dict):
+        rel = "signals/signals.json"
+        listed = signals.get("signals")
+        probed = sorted(set(
+            name.rsplit("_", 1)[0] for name in
+            (listed if isinstance(listed, list) else [])
+            if isinstance(name, str) and "_" in name
+            and not carries_key(summary, name)))
+        probes = signals.get("probes")
+        if probed and not isinstance(probes, dict):
+            flag("signals from %s without a probes block that places each "
+                 "probe and says how it was read" % ", ".join(probed), rel)
+        for name, probe in sorted((probes if isinstance(probes, dict)
+                                   else {}).items()):
+            if not isinstance(probe, dict):
+                flag("probes/%s is not an object" % name, rel)
+                continue
+            if probe.get("sampling") not in SAMPLINGS:
+                flag("probes/%s/sampling is %r, not 'cell' or "
+                     "'interpolated'" % (name, probe.get("sampling")), rel)
+            if not any(k.startswith("x_") and is_number(v)
+                       for k, v in probe.items()):
+                flag("probes/%s without its position" % name, rel)
+            centre = probe.get("cell_centre_D")
+            if centre is not None and not (
+                    isinstance(centre, list) and centre
+                    and all(is_number(v) for v in centre)):
+                flag("probes/%s/cell_centre_D is not a list of "
+                     "coordinates" % name, rel)
+        for name in probed:
+            if isinstance(probes, dict) and name not in probes:
+                flag("no probes/%s for the signals it gives" % name, rel)
+    if isinstance(mass, dict) and "mass_imbalance" in mass \
+            and "mass_imbalance_definition" not in mass:
+        inflow = mass.get("mdot_in_over_rhoUD2")
+        outflow = mass.get("mdot_out_over_rhoUD2")
+        value = mass.get("mass_imbalance")
+        if all(is_number(v) for v in (inflow, outflow, value)) and inflow:
+            formed = (inflow + outflow) / abs(inflow)
+            if abs(value - formed) > MASS_FLOOR + MASS_FRACTION * abs(formed):
+                flag("mass/mass_imbalance is %.6g; the two flows beside it "
+                     "give %.6g. Form it from them, or say how it was "
+                     "formed in mass_imbalance_definition"
+                     % (value, formed), "summary.json")
+    return check
+
+
+def images_declared(node):
+    """Every image entry of the manifest: a file ending .png next to a
+    colorbar."""
+    if isinstance(node, dict):
+        if isinstance(node.get("colorbar"), dict) \
+                and isinstance(node.get("file"), str) \
+                and node["file"].lower().endswith(".png"):
+            yield node
+        for value in node.values():
+            for found in images_declared(value):
+                yield found
+    elif isinstance(node, list):
+        for value in node:
+            for found in images_declared(value):
+                yield found
+
+
+def check_image_layout(root, entries):
+    check = Check("image_layout", "Every image declares its background and "
+                  "keeps it at its corners", "SPEC 3.3")
+    images = list(images_declared(load_json(root, "manifest.json")))
+    if not images:
+        check.skip("no image with a colorbar in manifest.json")
+        return check
+    flag = since(check, root, SINCE_0_19)
+    present = set(e.replace("\\", "/") for e in entries)
+    for image in images:
+        rel = image["file"].replace("\\", "/")
+        colour = image.get("background")
+        if not (isinstance(colour, str) and HEX_COLOUR.match(colour)):
+            flag("%s: no background as #rrggbb next to its colorbar"
+                 % rel, "manifest.json")
+            continue
+        if rel not in present:
+            continue  # declared_files reports it
+        try:
+            width, height, rows = decode_png_rows(
+                os.path.join(root, *rel.split("/")))
+        except (ValueError, OSError):
+            continue  # png_geometry reports it
+        want = tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+        corners = [rows[0][0], rows[0][-1], rows[-1][0], rows[-1][-1]]
+        if any(tuple(c[:3]) != want for c in corners):
+            flag("the corners are %s, not the declared background %s"
+                 % (", ".join("#%02x%02x%02x" % tuple(c[:3])
+                              for c in corners), colour), rel)
+    return check
+
+
 CHECKS = [
     check_root,
     check_required_files,
@@ -2593,9 +2805,12 @@ CHECKS = [
     check_png_metadata,
     check_view_field,
     check_signed_range,
+    check_image_layout,
     check_plane_formation,
     check_line_tables,
+    check_point_values,
     check_window_consistency,
+    check_period_drift,
     check_candidates,
     check_transient_layers,
     check_layers_recorded,

@@ -913,6 +913,87 @@ def pair_findings(root):
             if f["message"].startswith("pairs/")]
 
 
+def v019_files(bad=False, declared="0.19"):
+    """A capsule with what SPEC 0.19 adds: the drift of the period, how a
+    value was taken at a point, and the background of an image."""
+    manifest = {"planes": [{"png": {
+        "file": "planes/plane_y0.png", "background": "#f2f2f2",
+        "colorbar": {"range": [0.0, 1.5], "colormap": "viridis"}}}],
+        "views": [{"file": "views/view_u_y0.png",
+                   "colorbar": {"range": [0.0, 1.5], "colormap": "viridis"}}]}
+    if not bad:
+        manifest["views"][0]["background"] = "#f2f2f2"
+    if declared:
+        manifest["spec_version"] = declared
+    slope = -2e-5
+    period = {"mean": 6.25, "sd": 0.0004, "first": 6.2503, "last": 6.2497,
+              "slope_per_period": slope,
+              "rel_change": slope * 31 / 6.25 * (3 if bad else 1)}
+    signals = {"reference": "cl", "search_tU_over_L": [50, 300],
+               "window_tU_over_L": [100, 300], "n_periods": 32,
+               "st": 0.16, "phases": 32, "st_max": 1.0,
+               "period_tU_over_L": period, "signals": ["cd", "cl", "p1_v"],
+               "probes": {"p1": {"x_D": 2, "y_D": 0,
+                                 "sampling": "nearest" if bad else "cell",
+                                 "cell_centre_D": [1.975, 0.025]}},
+               "files": {}}
+    entry = {"window_means": [6.2501, 6.2499], "window_sds": [3e-4, 3e-4],
+             "n_cycles_last": 16, "drift_last": -0.0002,
+             "drift_over_mean": -0.0002 / 6.25 * (10 if bad else 1),
+             "pass": not bad}
+    if bad:
+        entry["drift_over_se"] = -9.5
+    summary = {"forces": {"cd": 1.34, "cl": 0.0},
+               "mass": {"mdot_in_over_rhoUD2": -1.0,
+                        "mdot_out_over_rhoUD2": 0.99999,
+                        "mass_imbalance": 0.5 if bad else -1e-5},
+               "convergence": {"status": "converged", "k_gate": 2.0,
+                               "period_drift_tolerance": 0.001,
+                               "quantities": {"cd": {"pass": True},
+                                              "period_tU_over_L": entry}}}
+    taken = "| fields %.3f" if bad else \
+        "| values interpolated to the nodes | fields %.3f"
+    return {
+        "manifest.json": json.dumps(manifest, indent=1) + "\n",
+        "summary.json": json.dumps(summary, indent=1) + "\n",
+        "signals/signals.json": json.dumps(signals, indent=1) + "\n",
+        "planes/plane_y0.csv": ("# plane y_D = 0 | grid 3 x 1, spacing 0.25 "
+                                "D | 3 of 3 nodes %s | nondimensional\n"
+                                "x_D,z_D,u_U\n0.000,0.000,0.500\n" % taken),
+        "modes/modes_y0.csv": ("# modes at plane y_D = 0 | 3 nodes | values "
+                               "of the cell holding each node | fields %.4f"
+                               " | nondimensional\n"
+                               "x_D,z_D,m01_u\n0.000,0.000,0.1000\n"),
+    }
+
+
+def build_v019(root, bad=False, declared="0.19", crlf=False):
+    for rel, content in v019_files(bad, declared).items():
+        if crlf:
+            content = content.replace("\n", "\r\n")
+        target = os.path.join(root, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(content.encode("utf-8"))
+    grey, white = (242, 242, 242), (255, 255, 255)
+    for rel in ("planes/plane_y0.png", "views/view_u_y0.png"):
+        edge = white if bad and rel.startswith("planes/") else grey
+        write_rgb_png(os.path.join(root, *rel.split("/")), 48, 32,
+                      lambda x, y, edge=edge: edge
+                      if x < 4 or y < 4 or x > 43 or y > 27
+                      else (40, 120, 200))
+
+
+V019_CHECKS = ("period_drift", "point_values", "image_layout")
+
+
+def v019_results(root):
+    entries = check_capsule.walk_capsule(root)
+    return {c.id: c for c in (check_capsule.check_period_drift(root, entries),
+                              check_capsule.check_point_values(root, entries),
+                              check_capsule.check_image_layout(root, entries))}
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -1014,6 +1095,16 @@ def main():
                                        "capsule_transient_modes")
             build_v017(v017[label], **options)
         v017_bad = v017["bad"]
+        v019 = {}
+        for label, options in (
+                ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"bad": True}),
+                ("bad_crlf", {"bad": True, "crlf": True}),
+                ("before", {"bad": True, "declared": "0.18"}),
+                ("silent", {"bad": True, "declared": None})):
+            v019[label] = os.path.join(workspace, "v019_" + label,
+                                       "capsule_cylinder_re0100")
+            build_v019(v019[label], **options)
+        v019_bad = v019["bad"]
         broken_table = {"sha256": {"base_table": sha256_hex(b"only one")},
                         "area_source": "guessed", "window": {"x": [1.5, -0.5]},
                         "area_evaluated": 0, "area_unmatched": None,
@@ -1240,7 +1331,7 @@ def main():
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
-                     v016_bad, v017_bad):
+                     v016_bad, v017_bad, v019_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2022,6 +2113,62 @@ def main():
             print("PASS  a source outside table and image, a table block "
                   "under source image and source table without its block "
                   "warn, fail strict")
+
+        # 15. What 0.19 adds.
+        for label in ("ok", "crlf"):
+            got = v019_results(v019[label])
+            wrong = {k: (c.status(True), c.findings) for k, c in got.items()
+                     if c.status(True) != "PASS" or c.findings}
+            if wrong:
+                failures.append("a 0.19 capsule in order (%s) should pass "
+                                "the three new checks: %s" % (label, wrong))
+            else:
+                print("PASS  a 0.19 capsule in order passes period_drift, "
+                      "point_values and image_layout strict (%s)" % label)
+        wanted = {"period_drift": ["rel_change is", "carries drift_over_se",
+                                   "drift_over_mean is", "pass is False"],
+                  "point_values": ["how the values were taken",
+                                   "sampling is 'nearest'",
+                                   "mass_imbalance is 0.5"],
+                  "image_layout": ["the corners are #ffffff",
+                                   "no background as #rrggbb"]}
+        said = {}
+        for label in ("bad", "bad_crlf"):
+            got = v019_results(v019[label])
+            said[label] = {k: sorted("%s %s" % (f["path"], f["message"])
+                                     for f in c.findings)
+                           for k, c in got.items()}
+            missed = {k: [w for w in words
+                          if not any(w in m for m in said[label][k])]
+                      for k, words in wanted.items()}
+            missed = {k: v for k, v in missed.items() if v}
+            states = {k: (c.status(), c.status(True)) for k, c in got.items()}
+            if missed:
+                failures.append("0.19 fixture (%s) missed %s in %s"
+                                % (label, missed, said[label]))
+            elif any(s != ("WARN", "FAIL") for s in states.values()):
+                failures.append("0.19 findings (%s) should warn and fail "
+                                "strict: %s" % (label, states))
+        if said.get("bad") and said.get("bad") == said.get("bad_crlf") \
+                and not any("0.19 fixture" in f or "0.19 findings" in f
+                            for f in failures):
+            print("PASS  a drift, a point value and a background out of "
+                  "form warn, fail strict, the same with CRLF line ends")
+        elif said.get("bad") != said.get("bad_crlf"):
+            failures.append("CRLF changes the 0.19 findings")
+        for label, words in (("before", "declares 0.18"),
+                             ("silent", "declares no version")):
+            got = v019_results(v019[label])
+            told = [f for c in got.values() for f in c.findings]
+            if any(c.status(True) == "FAIL" for c in got.values()) \
+                    or len(told) < 9 \
+                    or any(f["severity"] != check_capsule.INFO for f in told):
+                failures.append("a capsule that %s should be told what "
+                                "0.19 asks, as information: %s"
+                                % (words, told))
+            else:
+                print("PASS  a capsule that %s is told what 0.19 asks and "
+                      "fails nothing" % words)
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
 

@@ -2,7 +2,11 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.18 (on main)
+## 0.19 (2026-12-06)
+
+### The drift of the period, how a value was taken in space, and how an image is laid out
+
+Three additions to the SPEC, each with its check. The period of a periodic run is gated with its means: `signals.json` states its trend along the window (`slope_per_period`, `rel_change`), and `convergence.quantities` gains the entry `period_tU_over_L`, judged on `drift_over_mean` against a tolerance the capsule declares, because the drift over its standard error comes out near 9.5 whatever the size of the drift (4.2.3, 4.9.1). A value read at a point says whether it is the value of the cell that holds the point or one interpolated to it, a probe has its place and its sampling in `signals.json`, a quantity formed otherwise than the SPEC defines it carries its definition, and `mass_imbalance` follows from the two flows beside it (3.6, 4.2): the probes of the cylinder sit on the corner of four cells, and the probe read one of them where the plane gave the mean of the four. An image is three bands with nothing drawn over the field, fixed lettering and a background at least 20 CIEDE2000 from every colour of its bar, declared in `manifest.json`, and its title names the case as its folder (3.3). New checks `period_drift`, `point_values` and `image_layout`: `check_capsule.py` 1.20 declares SPEC 0.19 and runs thirty-two. No capsule in the repository declares 0.19, so none changes its result.
 
 ### `TrimReportForAI.java`: its own report, redacted, and what it left out (2026-12-04)
 
