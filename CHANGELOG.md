@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## 0.20 (2026-12-08)
+
+### The package an adapter leaves, the time step, and two definitions
+
+The SPEC describes the one interface between a solver and the extractor, the package an adapter leaves, `pkg_<alias>` (4.11): what it holds, from `adapter.json` and `card.json` to the raw tables of the planes and `staleness.json`, that what is normative is the package and not the steps that made it, that the extractor draws every plane with one template, and that an input table travels as its structure, origin and sha256. The manifest repeats who wrote the card, and a card a model proposed carries its model, its inputs and corrections signed by a person (4.8). A transient run declares its time step in reference times and its Courant number with the definition the solver uses (4.2). `recirculation_length_D` is defined from the rear face of the body along the wake centreline of the mean field, and a value read at the solver's own nodes is written as such, `"node"` (3.6, 4.2). New checks `card_source`, `published_card` and `time_step`: `check_capsule.py` 1.21 declares SPEC 0.20 and runs thirty-five. No capsule in the repository declares 0.20, so none changes its result.
+
 ## 0.19 (2026-12-06)
 
 ### The drift of the period, how a value was taken in space, and how an image is laid out

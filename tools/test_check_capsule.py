@@ -994,6 +994,57 @@ def v019_results(root):
                               check_capsule.check_image_layout(root, entries))}
 
 
+def build_v020(root, bad=False, declared="0.20", crlf=False):
+    """A capsule with what SPEC 0.20 adds: who wrote the card, its
+    signature, and the time step of a transient run."""
+    build_v019(root, declared=declared, crlf=crlf)
+    end = "\r\n" if crlf else "\n"
+
+    def rewrite(rel, change):
+        target = os.path.join(root, *rel.split("/"))
+        with open(target, "rb") as handle:
+            doc = json.loads(handle.read().decode("utf-8"))
+        change(doc)
+        with open(target, "wb") as handle:
+            handle.write((json.dumps(doc, indent=1) + "\n")
+                         .replace("\n", end).encode("utf-8"))
+
+    def card(doc):
+        doc["card_source"] = "llm_proposed"
+        doc["card"] = {"file": "card.json", "sha256": "0" * 64, "version": 0,
+                       "proposed_by": "" if bad else "claude-fable-5-2",
+                       "inputs": [{"file": "setup.txt",
+                                   "sha256": "not-a-hash" if bad
+                                   else "1" * 64}],
+                       "corrections": "none" if bad else []}
+        if not bad:
+            doc["card"].update({"reviewed_by": "pacoEzq",
+                                "reviewed": "2026-12-06"})
+
+    def step(doc):
+        doc["time_step"] = {"tU_over_L": -1 if bad else 0.01,
+                            "steps_per_period": 625,
+                            "courant_max": 0.2 if bad else 0.9,
+                            "courant_mean": 0.3 if bad else 0.2,
+                            "courant_statistic": "max and mean over the "
+                                                 "last step"}
+        if not bad:
+            doc["time_step"]["courant_definition"] = (
+                "convective Courant number of the solver, |u| dt / dx per "
+                "cell")
+
+    rewrite("manifest.json", card)
+    rewrite("summary.json", step)
+
+
+def v020_results(root):
+    entries = check_capsule.walk_capsule(root)
+    return {c.id: c for c in (check_capsule.check_card_source(root, entries),
+                              check_capsule.check_published_card(root,
+                                                                 entries),
+                              check_capsule.check_time_step(root, entries))}
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -1105,6 +1156,15 @@ def main():
                                        "capsule_cylinder_re0100")
             build_v019(v019[label], **options)
         v019_bad = v019["bad"]
+        v020 = {}
+        for label, options in (
+                ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"bad": True}),
+                ("bad_crlf", {"bad": True, "crlf": True}),
+                ("before", {"bad": True, "declared": "0.19"})):
+            v020[label] = os.path.join(workspace, "v020_" + label,
+                                       "capsule_cylinder_re0100")
+            build_v020(v020[label], **options)
+        v020_bad = v020["bad"]
         broken_table = {"sha256": {"base_table": sha256_hex(b"only one")},
                         "area_source": "guessed", "window": {"x": [1.5, -0.5]},
                         "area_evaluated": 0, "area_unmatched": None,
@@ -1331,7 +1391,7 @@ def main():
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
-                     v016_bad, v017_bad, v019_bad):
+                     v016_bad, v017_bad, v019_bad, v020_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2169,6 +2229,57 @@ def main():
             else:
                 print("PASS  a capsule that %s is told what 0.19 asks and "
                       "fails nothing" % words)
+
+        # 16. What 0.20 adds.
+        for label in ("ok", "crlf"):
+            got = v020_results(v020[label])
+            wrong = {k: (c.status(True), c.findings) for k, c in got.items()
+                     if c.status(True) != "PASS" or c.findings}
+            if wrong:
+                failures.append("a 0.20 capsule in order (%s) should pass "
+                                "the three new checks: %s" % (label, wrong))
+            else:
+                print("PASS  a 0.20 capsule in order passes card_source, "
+                      "published_card and time_step strict (%s)" % label)
+        wanted = {"card_source": ["without card.proposed_by",
+                                  "without card.inputs"],
+                  "published_card": ["card.corrections is not a list",
+                                     "are not signed"],
+                  "time_step": ["tU_over_L is -1",
+                                "without courant_definition",
+                                "is above courant_max"]}
+        said020 = {}
+        for label in ("bad", "bad_crlf"):
+            got = v020_results(v020[label])
+            said020[label] = {k: sorted(f["message"] for f in c.findings)
+                              for k, c in got.items()}
+            missed = {k: [w for w in words
+                          if not any(w in m for m in said020[label][k])]
+                      for k, words in wanted.items()}
+            missed = {k: v for k, v in missed.items() if v}
+            states = {k: (c.status(), c.status(True)) for k, c in got.items()}
+            if missed:
+                failures.append("0.20 fixture (%s) missed %s in %s"
+                                % (label, missed, said020[label]))
+            elif any(s != ("WARN", "FAIL") for s in states.values()):
+                failures.append("0.20 findings (%s) should warn and fail "
+                                "strict: %s" % (label, states))
+        if said020.get("bad") != said020.get("bad_crlf"):
+            failures.append("CRLF changes the 0.20 findings")
+        elif not any("0.20 fixture" in f or "0.20 findings" in f
+                     for f in failures):
+            print("PASS  an unsigned proposed card and a time step out of "
+                  "form warn, fail strict, the same with CRLF line ends")
+        got = v020_results(v020["before"])
+        told = [f for c in got.values() for f in c.findings]
+        if any(c.status(True) == "FAIL" for c in got.values()) \
+                or len(told) < 7 \
+                or any(f["severity"] != check_capsule.INFO for f in told):
+            failures.append("a capsule that declares 0.19 should be told "
+                            "what 0.20 asks, as information: %s" % told)
+        else:
+            print("PASS  a capsule that declares 0.19 is told what 0.20 "
+                  "asks and fails nothing")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
 

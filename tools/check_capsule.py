@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.19"
-TOOL_VERSION = "1.20"
+SPEC_VERSION = "0.20"
+TOOL_VERSION = "1.21"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -190,11 +190,13 @@ SINCE_0_15 = (0, 15)
 SINCE_0_16 = (0, 16)
 SINCE_0_17 = (0, 17)
 SINCE_0_19 = (0, 19)
+SINCE_0_20 = (0, 20)
 # SPEC 3.6 since 0.19: how a table of a field took its values at the nodes.
 POINT_SAMPLING = ("values of the cell holding each node",
-                  "values interpolated to the nodes")
+                  "values interpolated to the nodes",
+                  "values at the solver's nodes")
 # SPEC 3.6 and 4.2 since 0.19: how a value was taken at one point.
-SAMPLINGS = ("cell", "interpolated")
+SAMPLINGS = ("cell", "interpolated", "node")
 # SPEC 4.2 since 0.19: mass_imbalance rebuilt from the two flows beside it
 # holds to this much over the inflow, plus this fraction of its own size.
 MASS_FLOOR = 1e-6
@@ -2691,8 +2693,9 @@ def check_point_values(root, entries):
         header = " ".join(header_lines(text)).lower()
         if not any(words in header for words in POINT_SAMPLING):
             flag("the header does not say how the values were taken at "
-                 "the nodes: 'values of the cell holding each node' or "
-                 "'values interpolated to the nodes'", rel)
+                 "the nodes: 'values of the cell holding each node', "
+                 "'values interpolated to the nodes' or 'values at the "
+                 "solver's nodes'", rel)
     if isinstance(signals, dict):
         rel = "signals/signals.json"
         listed = signals.get("signals")
@@ -2711,8 +2714,8 @@ def check_point_values(root, entries):
                 flag("probes/%s is not an object" % name, rel)
                 continue
             if probe.get("sampling") not in SAMPLINGS:
-                flag("probes/%s/sampling is %r, not 'cell' or "
-                     "'interpolated'" % (name, probe.get("sampling")), rel)
+                flag("probes/%s/sampling is %r, not 'cell', "
+                     "'interpolated' or 'node'" % (name, probe.get("sampling")), rel)
             if not any(k.startswith("x_") and is_number(v)
                        for k, v in probe.items()):
                 flag("probes/%s without its position" % name, rel)
@@ -2789,6 +2792,92 @@ def check_image_layout(root, entries):
     return check
 
 
+CARD_SOURCES = ("user", "llm_proposed")
+
+
+def check_card_source(root, entries):
+    check = Check("card_source", "The manifest says who wrote the card",
+                  "SPEC 4.8, 4.11")
+    manifest = load_json(root, "manifest.json")
+    if not isinstance(manifest, dict):
+        check.skip("no manifest.json")
+        return check
+    flag = since(check, root, SINCE_0_20)
+    source = manifest.get("card_source")
+    if source not in CARD_SOURCES:
+        flag("card_source is %r, not 'user' or 'llm_proposed'" % (source,),
+             "manifest.json")
+        return check
+    if source != "llm_proposed":
+        return check
+    card = manifest.get("card")
+    card = card if isinstance(card, dict) else {}
+    model = card.get("proposed_by")
+    if not (isinstance(model, str) and model.strip()):
+        flag("a card a model proposed without card.proposed_by, the model "
+             "and its id", "manifest.json")
+    inputs = card.get("inputs")
+    if not (isinstance(inputs, list) and inputs and all(
+            isinstance(i, dict) and isinstance(i.get("file"), str)
+            and isinstance(i.get("sha256"), str)
+            and re.match(r"^[0-9a-f]{64}$", i["sha256"]) for i in inputs)):
+        flag("a card a model proposed without card.inputs, each file with "
+             "its sha256", "manifest.json")
+    return check
+
+
+def check_published_card(root, entries):
+    check = Check("published_card", "A card a model proposed is signed by "
+                  "a person", "SPEC 4.8, 4.11")
+    manifest = load_json(root, "manifest.json")
+    if not isinstance(manifest, dict) \
+            or manifest.get("card_source") != "llm_proposed":
+        check.skip("the card is not one a model proposed")
+        return check
+    flag = since(check, root, SINCE_0_20)
+    card = manifest.get("card")
+    card = card if isinstance(card, dict) else {}
+    if not isinstance(card.get("corrections"), list):
+        flag("card.corrections is not a list, empty if nothing changed",
+             "manifest.json")
+    who, when = card.get("reviewed_by"), card.get("reviewed")
+    if not (isinstance(who, str) and who.strip()
+            and isinstance(when, str) and when.strip()):
+        flag("the corrections of a card a model proposed are not signed: "
+             "card.reviewed_by and card.reviewed", "manifest.json")
+    return check
+
+
+def check_time_step(root, entries):
+    check = Check("time_step", "A transient run declares its time step "
+                  "and how its Courant number is formed", "SPEC 4.2")
+    summary = load_json(root, "summary.json")
+    step = summary.get("time_step") if isinstance(summary, dict) else None
+    signals = load_json(root, "signals/signals.json")
+    if step is None and not isinstance(signals, dict):
+        check.skip("no signals/ and no time_step")
+        return check
+    flag = since(check, root, SINCE_0_20)
+    where = "summary.json"
+    if not isinstance(step, dict):
+        flag("a run with signals/ without time_step: the step in "
+             "reference times and the Courant number", where)
+        return check
+    value = step.get("tU_over_L")
+    if not (is_number(value) and value > 0):
+        flag("time_step/tU_over_L is %r, not a positive step in reference "
+             "times" % (value,), where)
+    definition = step.get("courant_definition")
+    if not (isinstance(definition, str) and definition.strip()):
+        flag("time_step without courant_definition, the field of the "
+             "solver and its formula", where)
+    high, mean = step.get("courant_max"), step.get("courant_mean")
+    if is_number(high) and is_number(mean) and mean > high:
+        flag("time_step/courant_mean %.6g is above courant_max %.6g"
+             % (mean, high), where)
+    return check
+
+
 CHECKS = [
     check_root,
     check_required_files,
@@ -2806,11 +2895,14 @@ CHECKS = [
     check_view_field,
     check_signed_range,
     check_image_layout,
+    check_card_source,
+    check_published_card,
     check_plane_formation,
     check_line_tables,
     check_point_values,
     check_window_consistency,
     check_period_drift,
+    check_time_step,
     check_candidates,
     check_transient_layers,
     check_layers_recorded,

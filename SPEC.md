@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.19. Draft.**
+**Version 0.20. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -383,9 +383,11 @@ mesh puts its nodes there whenever the spacings divide, as it put both
 probes of the cylinder. A `cell` value read at such a point names the
 centre of the cell it came from, where the chain can know it.
 
-Written out, it reads `values of the cell holding each node` or `values
-interpolated to the nodes`; in JSON, `sampling` takes `"cell"` or
-`"interpolated"` (4.2). Two layers that match row by row, a mode and its
+Values are taken in one of three ways, and the layer says which:
+`values of the cell holding each node`, `values interpolated to the nodes`,
+or `values at the solver's nodes`, for a solver that stores its solution at
+the nodes of its own mesh and is read there without interpolation. In JSON,
+`sampling` takes `"cell"`, `"interpolated"` or `"node"` (4.2). Two layers that match row by row, a mode and its
 plane, or a probe and the node of a plane at the same place, take their
 values the same way; where they cannot, both say how, and a reader who sets
 one against the other knows they need not agree.
@@ -543,6 +545,26 @@ each axis, in reference lengths, as pairs: `x_L: [-20, 80]`,
 `y_L: [-40, 40]`. A study of the domain (4.2.4) names this one by the value
 it carries in `sizes`.
 
+**Time step.** A transient run carries `time_step`:
+
+```
+time_step { tU_over_L, steps_per_period, courant_max, courant_mean,
+            courant_statistic, courant_definition }
+```
+
+`tU_over_L` is the time step of the solver in reference times, taken from the
+setting of the solver and the reference of the card, never from the interval
+between samples of a signal: a monitor that does not write at every step
+does not show the step. `steps_per_period`, in a periodic run only, is the
+mean period over the step. `courant_max` and `courant_mean` are the
+convective Courant number of the fluid, the largest over the cells or nodes
+and the volume mean, the two together because the largest is set by one
+cell, most often the smallest at a wall, and the mean says how the rest
+stands. `courant_statistic` says over which step or window they were taken
+(4.2.2). `courant_definition` names the field of the solver and its formula,
+always, because solvers form the number in different ways. A steady run
+carries no `time_step`.
+
 **Sampling.** A derived quantity read off something coarser than the solver's
 own cells declares it: `"cell"` for a cell or face value, or
 `{"grid_spacing_D": 0.25}`, `{"line_points": 400}`, `{"wall_points": 180}`
@@ -551,11 +573,11 @@ object such as `probes.<name>` the key is `sampling`; next to a scalar in a
 flat block it is `<name>_sampling`. A derived quantity read off a grid cannot
 show an order of convergence finer than that grid, and the reader needs to
 know which it is before trusting a `p` in 4.2.4.
-For a value read at one point, a probe, `sampling` is `"cell"` or
-`"interpolated"` (3.6); a `"cell"` probe at a point on a face, an edge or a
+For a value read at one point, a probe, `sampling` is `"cell"`,
+`"interpolated"` or `"node"` (3.6); a `"cell"` probe at a point on a face, an edge or a
 corner of the mesh adds `cell_centre_D`, the centre of the cell read, where
 the chain can read it. A value read off a grid, a line or a set of wall
-points adds `values`, with the same two words, to the object that names the
+points adds `values`, with the same words, to the object that names the
 grid.
 
 **Definition.** A quantity this specification defines is formed as it is
@@ -566,6 +588,14 @@ object such as `probes.<name>`, `<name>_definition` next to a scalar in a
 flat block. A value that does not follow from the values beside it, and
 does not say how it was formed, reads as an inconsistency even when it is
 right.
+
+`recirculation_length_D` is the distance, in reference lengths, from the
+rear face of the body to the point of the wake centreline where the
+streamwise velocity of the mean field turns from negative to positive for the
+last time. The wake centreline is the line through the centroid of the body
+along the free stream. A chain that forms it otherwise, as the largest
+streamwise extent of the surface `u = 0` or the mean of the lengths of
+instantaneous fields, says so in `recirculation_length_D_definition`.
 
 A single scalar that aggregates a worst case is an antipattern. Where a distribution
 matters, expose the distribution: a minimum cell quality alone says nothing useful
@@ -1052,8 +1082,8 @@ without the image beside it:
 How the values were formed is written `instantaneous at iteration <n>` or
 `iteration_mean over iterations <a>-<b>`, or, for an unsteady run,
 `instantaneous at tU/D <t>` or `time_mean over tU/D <a> to <b>`.
-How they were taken is written `values of the cell holding each node` or
-`values interpolated to the nodes`.
+How they were taken is written `values of the cell holding each node`,
+`values interpolated to the nodes` or `values at the solver's nodes`.
 
 **Nodes in the body.** A grid node inside the solid, or on its surface within
 1e-6 of the reference length, is absent: its row is omitted, not filled, and the
@@ -1343,6 +1373,14 @@ two chains apart.
 
 Specified in Part 7.
 
+The manifest repeats `card_source` from `card.json`, so that a reader sees
+who wrote the card without opening it, and records the sha256 of
+`adapter.json` and of every input the package declares (4.11). A card a
+model proposed, `llm_proposed`, is repeated under `card` with what makes it
+checkable: `proposed_by`, the model and its id; `inputs`, each file with its
+sha256; and `corrections`, what a person changed, with `reviewed_by` and
+`reviewed`, who signed the list and when, even when it is empty.
+
 ### 4.9 `signals/`, `modes/`, `snapshots/` (provisional)
 
 Transient layers. `signals/` holds time series and their spectra; `modes/` holds a
@@ -1605,6 +1643,71 @@ leave the building.
 
 Specified in Part 10.
 
+### 4.11 The package (provisional)
+
+An adapter turns a run of one solver into a package, a folder named
+`pkg_<alias>`. From the package on, every step is common to all solvers:
+the extractor reads the package and nothing else. What is normative is the
+package. An adapter may take any steps to make it; a new solver complies by
+leaving the same package, not by repeating the steps of another.
+
+The package holds:
+
+- `adapter.json`: the solver and its version, the command that started the
+  adapter, the inputs it read, each by path and sha256, the files it left,
+  and the sha of the adapter code that ran. A list of steps, each with its
+  order, input, output and command, is recommended, not required.
+- `card.json`: the case card, with `card_source` (below).
+- `probe.txt`: the output of the batch probe, when the card was proposed
+  from it. It is an input, like `setup.txt`, and does not enter the capsule.
+- `setup.txt`: as 4.1 asks for it. An input table the solver reads (a
+  flamelet or FGM table, a property table, a long inlet profile) is not
+  carried whole: `setup.txt` keeps its structure (independent variables
+  with range and resolution, tabulated variables), its origin (mechanism,
+  generator, version) and the sha256 of the whole table, and declares the
+  omission as any trimmed section does. A cut of the table goes in only
+  where a question needs it, declared as a cut, and counts in the budget
+  (3.5).
+- `summary.json`: the values the solver computed, as 4.2 asks for them.
+- `staleness.json`: for each value that ties the parts of the package to one
+  run (the iteration, the time), whether `setup.txt`, `summary.json` and
+  the solver's report agree on it, as `<key>_equal`, and which of those the
+  extractor enforces, under `enforced`. The extractor refuses a package
+  whose enforced values disagree: its parts come from different runs.
+- `planes/<stem>_raw.csv`: one table per plane, with the header 4.3 asks
+  for. The header says how the values were taken (3.6).
+- The views only the solver can draw (a surface render, a scene with
+  geometry), and `render.json`, which gives for each image the adapter
+  left its `file`, its `colorbar` and its `background` (3.3).
+- `modes/`, `snapshots/` and `postprocess.json`, where the case has them
+  (4.9).
+- The time history the extractor needs to form the window statistics (4.2.2)
+  and, in a periodic case, the period and its drift (4.9.1): the monitor and
+  report values at every iteration or time step that was sampled.
+- `run_log.txt`, recommended: what each step of the adapter did, in order.
+  The extractor does not read it.
+
+**One drawer for planes.** The adapter leaves no picture of a plane. The
+extractor draws every image of `planes/` from its `_raw.csv` with one
+template (3.3), the same for every solver, so a plane of one solver and the
+same plane of another differ only in their values. A body that a plane does
+not cut is not drawn on it; where its position matters, the title says it.
+Until the extractor draws them, a package may still carry `planes/*.png`
+drawn with the template of 3.3; they are read as they are.
+
+**Who wrote the card.** `card_source` is `user` or `llm_proposed`. A card a
+model proposed also carries `proposed_by` (the model and its id), `inputs`
+(`setup.txt` and `probe.txt`, each with its sha256), `read` or `inferred`
+for every field, and `corrections`: what a person changed, who and when,
+empty if nothing changed. A value that was inferred does not become read
+when a person confirms it; it goes to `corrections` with its origin. A
+capsule may be built from a proposed card that nobody has reviewed, to
+measure or to test. A capsule that is published carries `corrections`
+signed by a person, even when the list is empty (4.8).
+
+The package is an input: it stays outside the capsule, and the manifest
+(4.8) records what the capsule needs to know of it.
+
 ---
 
 ## 5. Validation
@@ -1628,8 +1731,9 @@ a table says how its values were formed (3.6), whether a line is named by
 the coordinates it holds (4.3.1), whether the statistics share a span or
 say why not (4.2.2), whether the manifest records the layers a capsule
 carries (4.8), whether the drift of a period is gated on its size
-(4.2.3), whether a value read at a point says how it was taken (3.6), whether
-an image declares its background (3.3) and the rules of section 3. It does
+(4.2.3), whether a value read at a point says how it was taken (3.6), whether an image declares its background (3.3), whether a card a model
+proposed says so and is signed (4.8), whether a transient run declares its
+time step (4.2) and the rules of section 3. It does
 not read
 archives, so run it on the expanded directory.
 
@@ -1666,6 +1770,7 @@ case before anything is corrected.
 | 0.17 | The number of a diff taken from the tables behind its views, with the image kept as the figure (4.7). A capsule that adds layers to a published one takes a suffix naming the layer (2.1); `modes/`, `snapshots/` and the chain that produced them are recorded in `manifest.json` (4.8, 4.9). `examples/as-published/` holds every published capsule (3.1). A `stop_reason` for a run that passes its gate and is not flat (4.2.3); the order within a pair of modes (4.9.2). One new check, counted from the version a capsule declares: see below. |
 | 0.18 | The budget in counted tokens, 95,000, and the ledger at measured rates (3.5). No new check: see below. |
 | 0.19 | The drift of the period: stated in `signals.json` (4.9.1) and gated between the two halves of a periodic run (4.2.3). How each value was taken in space, and the definition and sampling of derived quantities (3.6, 4.2). The layout of an image, its lettering and its background (3.3). Three new checks: see below. |
+| 0.20 | The package an adapter leaves, `pkg_<alias>`, is the one interface between a solver and the extractor (4.11). The time step and the Courant number of a transient run (4.2). `recirculation_length_D` defined, and a third way of taking a value, at the solver's nodes (3.6, 4.2). Three new checks: see below. |
 
 ### 0.3 → 0.4
 
@@ -2032,3 +2137,29 @@ case before anything is corrected.
   what 0.19 adds is counted only where `manifest.json` declares 0.19 or
   later (4.8); below it the three new checks report as information.
   `check_capsule.py` 1.20 declares 0.19.
+
+### 0.19 → 0.20
+
+- 4.11: what the package holds, `adapter.json`, `card.json`, `probe.txt`,
+  `setup.txt`, `summary.json`, `staleness.json`, the raw tables of the
+  planes, the views the solver alone can draw with `render.json`, the time
+  history and, recommended, `run_log.txt`; one drawer for planes; who wrote
+  the card; input tables as structure, origin and sha256.
+- 4.8: the manifest repeats `card_source`, hashes `adapter.json` and the
+  inputs, and repeats with a card a model proposed its model, its inputs
+  and its signed corrections. New checks `card_source`: the manifest says
+  who wrote the card, and a proposed one names its model and its inputs;
+  and `published_card`: a proposed card carries corrections signed by a
+  person, which `--strict` requires.
+- 4.2: `time_step` for transient runs, with the Courant number and its
+  definition. New check `time_step`: a run with `signals/` carries it, with
+  the step in reference times and the definition of the Courant number.
+  `recirculation_length_D` is defined; a chain that forms it otherwise
+  declares its definition.
+- 3.6, 4.2, 4.3: `sampling` takes `"node"`, written `values at the solver's
+  nodes`, for values read at the solver's own nodes.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None declares 0.20, and
+  what 0.20 adds is counted only where `manifest.json` declares 0.20 or
+  later (4.8); below it the three new checks report as information.
+  `check_capsule.py` 1.21 declares 0.20.
