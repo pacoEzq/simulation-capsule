@@ -1,0 +1,339 @@
+{
+  "capsule": "capsule_naca0012_aoa5_xtr",
+  "spec_version": "0.20",
+  "produced": "20261210T181721Z",
+  "written_by": "extract_capsule.py",
+  "card_source": "user",
+  "card": {
+    "file": "card.json",
+    "sha256": "2eea846943e5718e9672c495c500e106eb5c57c24bc97f53e9718302c6f6a6fd",
+    "version": 0
+  },
+  "body": {
+    "alias": "naca0012_aoa5_xtr",
+    "length": {
+      "symbol": "c",
+      "meaning": "chord, 1 m",
+      "parameter": null,
+      "source": "read"
+    },
+    "velocity": {
+      "symbol": "U",
+      "meaning": "freestream speed, 15 m/s",
+      "source": "read"
+    },
+    "group": {
+      "symbol": "AoA",
+      "value": 5,
+      "definition": "angle of attack in degrees, set by rotating the inlet velocity vector",
+      "source": "read"
+    },
+    "regime": {
+      "kind": "steady",
+      "value": "steady RANS, SST k-omega, 2D, Re_c 1e6, converged (monitors flat at iteration 2285)",
+      "source": "read"
+    },
+    "formation": {
+      "scalars": "converged steady state at iteration 2285",
+      "fields": "instantaneous at iteration 2285",
+      "source": "read"
+    },
+    "colormap": "viridis"
+  },
+  "adapter": {
+    "adapter": "starccm",
+    "solver": "Simcenter STAR-CCM+",
+    "version": "2606",
+    "build": "21.04.007",
+    "platform": "linux-x86_64-2.28",
+    "precision": "double",
+    "sim": {
+      "file": "naca0012_aoa5_xtr.sim",
+      "sha256": "2c75165539693488719597307f048509c2d119fc1eb0d4249401f43b535ec617"
+    },
+    "chain": [
+      {
+        "file": "station_builder",
+        "path": "adapters/starccm/station_builder.java",
+        "sha256": "7812f9b3adc12ab6f2030477b46cb4bbf25c7b2d68fac91e25254f7e141cecb8"
+      },
+      {
+        "file": "output_exporter",
+        "path": "adapters/starccm/output_exporter.java",
+        "sha256": "c6c9a9ab2cc029a1ca07d73436044e29a7c83dec99c844580b6b4ed7b53f07f1"
+      },
+      {
+        "file": "object_audit",
+        "path": "adapters/starccm/object_audit.java",
+        "sha256": "9551b819546baa36af6a17b14db574f8241d37fbbe84037afd47d4e16e625edb"
+      },
+      {
+        "file": "manifest_writer",
+        "path": "adapters/starccm/manifest_writer.java",
+        "sha256": "f95ec98aaec6b66caadf7923bbad3845b15f48cf5e4877ef1b53ad5a9f2c66e0"
+      }
+    ],
+    "images": [
+      {
+        "file": "views/view_cp_nearfield.png",
+        "colorbar": {
+          "range": [
+            -3.0,
+            1.0
+          ],
+          "levels": 256,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      },
+      {
+        "file": "views/view_u_over_u_wake.png",
+        "colorbar": {
+          "range": [
+            -0.3,
+            1.7
+          ],
+          "levels": 256,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      }
+    ],
+    "audit": {
+      "result": "PASS",
+      "summary": {
+        "owned": 2,
+        "other": 157,
+        "missing_owned": []
+      }
+    }
+  },
+  "repo": {
+    "url": "https://github.com/pacoEzq/simulation-capsule",
+    "commit": "654899c"
+  },
+  "planes": [],
+  "views": [
+    {
+      "file": "views/view_cp_nearfield.png",
+      "question": "Where does the flow push and where does it pull on and around the airfoil?",
+      "field": "Pressure Coefficient",
+      "parts": "frame_z0",
+      "colorbar": {
+        "range": [
+          -3.0,
+          1.0
+        ],
+        "colormap": "viridis"
+      },
+      "background": "#f2f2f2",
+      "camera": {
+        "focal_point": [
+          1.0,
+          0.1111111,
+          0.0
+        ],
+        "position": [
+          1.0,
+          0.1111111,
+          1.0
+        ],
+        "view_up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "parallel_scale": 1.1111111,
+        "projection": 1
+      },
+      "formation": "instantaneous at iteration 2285",
+      "source": "read",
+      "why": null,
+      "sha256": "4c1e09a6a7bff55b188a6122d7a63da17c5327df62471698f8e82a4525e12424",
+      "recipe": {
+        "file": "views/view_cp_nearfield.png",
+        "scene": "view_cp_nearfield",
+        "displayer": "disp_cp_nearfield",
+        "field": "Pressure Coefficient",
+        "part": "frame_z0",
+        "camera": {
+          "focal_point": [
+            1.0,
+            0.1111111,
+            0.0
+          ],
+          "position": [
+            1.0,
+            0.1111111,
+            5.26682892961844
+          ],
+          "view_up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "parallel_scale": 1.1111111,
+          "projection": 1
+        },
+        "colorbar": {
+          "range": [
+            -3.0,
+            1.0
+          ],
+          "levels": 256,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2",
+        "title": "capsule_naca0012_aoa5_xtr, steady, view cp_nearfield, flow left to right\nPressure Coefficient\nfixed range -3.0 to 1.0, clamped\ninstantaneous at iteration 2285",
+        "question": "Where does the flow push and where does it pull on and around the airfoil?",
+        "levels": 256,
+        "fill": "node",
+        "axes": false,
+        "plate": {
+          "width": 1024,
+          "height": 980,
+          "field": [
+            984,
+            710
+          ],
+          "field_at": [
+            20,
+            148
+          ],
+          "colorbar_side": "bottom",
+          "title_lines": 4
+        },
+        "export": {
+          "call": "printAndWait(field, 1, 984, 710), composed to 1024x980 by CapsulePlate.render"
+        }
+      }
+    },
+    {
+      "file": "views/view_u_over_u_wake.png",
+      "question": "Where is the flow slowed, and how far downstream does the wake persist?",
+      "field": "u_over_u",
+      "parts": "frame_z0",
+      "colorbar": {
+        "range": [
+          -0.3,
+          1.7
+        ],
+        "colormap": "viridis"
+      },
+      "background": "#f2f2f2",
+      "camera": {
+        "focal_point": [
+          1.0,
+          0.1111111,
+          0.0
+        ],
+        "position": [
+          1.0,
+          0.1111111,
+          1.0
+        ],
+        "view_up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "parallel_scale": 1.1111111,
+        "projection": 1
+      },
+      "formation": "instantaneous at iteration 2285",
+      "source": "read",
+      "why": null,
+      "sha256": "0c4449fec1eb8492a9fd3bdb2882ecde352436405a256ba288ba12865d034b9e",
+      "recipe": {
+        "file": "views/view_u_over_u_wake.png",
+        "scene": "view_u_over_u_wake",
+        "displayer": "disp_u_over_u_wake",
+        "field": "u_over_u",
+        "part": "frame_z0",
+        "camera": {
+          "focal_point": [
+            1.0,
+            0.1111111,
+            0.0
+          ],
+          "position": [
+            1.0,
+            0.1111111,
+            5.26682892961844
+          ],
+          "view_up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "parallel_scale": 1.1111111,
+          "projection": 1
+        },
+        "colorbar": {
+          "range": [
+            -0.3,
+            1.7
+          ],
+          "levels": 256,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2",
+        "title": "capsule_naca0012_aoa5_xtr, steady, view u_over_u_wake, flow left to right\nu_over_u\nfixed range -0.3 to 1.7, clamped\ninstantaneous at iteration 2285",
+        "question": "Where is the flow slowed, and how far downstream does the wake persist?",
+        "levels": 256,
+        "fill": "node",
+        "axes": false,
+        "plate": {
+          "width": 1024,
+          "height": 980,
+          "field": [
+            984,
+            710
+          ],
+          "field_at": [
+            20,
+            148
+          ],
+          "colorbar_side": "bottom",
+          "title_lines": 4
+        },
+        "export": {
+          "call": "printAndWait(field, 1, 984, 710), composed to 1024x980 by CapsulePlate.render"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "colormap_lightness_monotonic": true,
+    "stations": 0,
+    "views": 2
+  },
+  "tokens": {
+    "tool": "capsule_ledger.py",
+    "eol": "LF",
+    "files": {
+      "manifest.json": 4104,
+      "setup.txt": 10767,
+      "summary.json": 594,
+      "views/view_cp_nearfield.png": 1000,
+      "views/view_u_over_u_wake.png": 1000
+    },
+    "total": 17465
+  }
+}

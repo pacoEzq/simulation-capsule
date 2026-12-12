@@ -1,0 +1,721 @@
+{
+ "type": "cube-trial-key",
+ "questions": "questions v4, frozen with sha256 bb012b55e091a49c (English translation in questions.md)",
+ "script": {
+  "name": "cube_key.py",
+  "version": "2",
+  "sha256": "240f202b5406ecf3d5fe1875a5fec77f92c00ae5eec5139814c9c6484a108db9"
+ },
+ "created_utc": "2026-12-06T21:21:11Z",
+ "solver": "STAR-CCM+",
+ "package": "raw_cube_re0300_star.zip",
+ "package_sha256": "a62d4eea2eefb5c63cae0aa23f0c3ee8965efa04adf6618a75af62d65446a0eb",
+ "python": "3.13.18",
+ "numpy": "2.5.3",
+ "case": "cube_re0300",
+ "window": {
+  "converged": false,
+  "first_iteration": 1010,
+  "last_iteration": 15000,
+  "samples_in_window": 1400,
+  "sampling_interval": 10,
+  "discard": 1000,
+  "field_iteration": 15000,
+  "note": "scalars: monitor_history, window from summary.json (status and discard_iterations); fields: a single iteration in the EnSight files, no mean"
+ },
+ "answers": {
+  "1": {
+   "iterations": 15000,
+   "max_iterations": 15000,
+   "premise_15000_iterations": true,
+   "status": "no_steady_state",
+   "stop_reason": "Reached 15000 iterations; cl failed the stationarity gate in windows 11000-13000 and 13000-15000 (cycles in the two windows 3 and 13, n = the smaller = 3 < 10).",
+   "criterion": "window_stationarity",
+   "residual_history_in_package": false,
+   "residual_columns_in_monitor_history": [],
+   "residual_mentions_in_run_log": 0,
+   "residual_monitors_named_in_setup": [
+    693,
+    "Monitors To Print: [Continuity, X-momentum, Y-momentum, Z-momentum, cd_monitor, cl_monitor]"
+   ],
+   "tail20_iterations": [
+    12010,
+    15000
+   ],
+   "tail20_cd_cy_cl": {
+    "cd": {
+     "min": 0.872348838454535,
+     "max": 0.8886834875708927
+    },
+    "cy": {
+     "min": -0.07274722271957429,
+     "max": 0.07089332705776893
+    },
+    "cl": {
+     "min": -0.07264009986232328,
+     "max": 0.05027963331934869
+    }
+   },
+   "tail20_cd_turning_points": 96,
+   "last3000_iterations": [
+    12010,
+    15000
+   ],
+   "last3000_cd_cy_cl": {
+    "cd": {
+     "min": 0.872348838454535,
+     "max": 0.8886834875708927
+    },
+    "cy": {
+     "min": -0.07274722271957429,
+     "max": 0.07089332705776893
+    },
+    "cl": {
+     "min": -0.07264009986232328,
+     "max": 0.05027963331934869
+    }
+   },
+   "last3000_cl_changes_sign": true,
+   "stationarity_gate": {
+    "cd": true,
+    "cl": false,
+    "cy": false,
+    "cp_base": true
+   },
+   "source": "monitor_history_re0300.csv (iteration, cd, cl, cy every 10 iterations); summary.json convergence; run_log.txt; setup.txt names the residual monitors but no file holds their history"
+  },
+  "2": {
+   "domain_D": {
+    "x": [
+     -5.0,
+     15.0
+    ],
+    "y": [
+     -5.0,
+     5.0
+    ],
+    "z": [
+     -5.0,
+     5.0
+    ]
+   },
+   "body_centre_D": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "body_side_D": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "inlet_from_centre_D": 5.0,
+   "inlet_from_front_face_D": 4.5,
+   "outlet_from_centre_D": 15.0,
+   "outlet_from_rear_face_D": 14.5,
+   "lateral_from_centre_D": [
+    5.0,
+    5.0,
+    5.0,
+    5.0
+   ],
+   "inlet_area_D2": 100.0,
+   "blockage": 0.01,
+   "summary_domain": {
+    "x_D": [
+     -5.0,
+     15.0
+    ],
+    "y_D": [
+     -5.0,
+     5.0
+    ],
+    "z_D": [
+     -5.0,
+     5.0
+    ]
+   },
+   "source": "coordinates of the EnSight geometry (fluid and boundaries); inlet area summed over its faces; summary.json domain as a cross-check"
+  },
+  "3": {
+   "cd_last": 0.876127510593043,
+   "cd_window": {
+    "mean": 0.8797964827078818,
+    "sd": 0.004797044247195564,
+    "min": 0.8723469995441293,
+    "max": 0.8891064760537523,
+    "n": 1400
+   },
+   "cd_pressure_last": 0.8924468184328679,
+   "cd_pressure_window": {
+    "mean": 0.8959927802867382,
+    "sd": 0.004694734169290915,
+    "min": 0.8889212506004057,
+    "max": 0.9046380624627062,
+    "n": 1400
+   },
+   "cd_viscous_last": -0.01631930783982493,
+   "cd_viscous_window": {
+    "mean": -0.0161962975788563,
+    "sd": 0.0002891496744711076,
+    "min": -0.016708929183697575,
+    "max": -0.015507276115258518,
+    "n": 1400
+   },
+   "cd_pressure_ensight_last": 0.8924468165014292,
+   "qref": 0.5,
+   "source": "monitor_history_re0300.csv: reports cd, cd_pressure and cd_friction; pressure part cross-checked against cp on the x- and x+ faces of the EnSight"
+  },
+  "4": {
+   "Lr_axis_last": 2.3440281685230078,
+   "axis_crossings_last": [
+    2.84403
+   ],
+   "axis_u_behind_rear_face_last": -2.202764790126821e-05,
+   "axis_stations": 122,
+   "axis_cells_per_station": [
+    4,
+    4
+   ],
+   "axis_station_spacing_at_closure_D": 0.0625,
+   "Lr_axis_mean_field": null,
+   "Lr_axis_mean_field_note": "cannot be determined: the EnSight holds only iteration 15000; there is no mean field",
+   "Lr_published_last": 2.34375,
+   "Lr_published_window": {
+    "mean": 2.2895089285714287,
+    "sd": 0.15351705320353817,
+    "min": 2.03125,
+    "max": 2.59375,
+    "n": 1400
+   },
+   "Lr_published_definition": "mean of instantaneous lengths; not the recirculation length of the time-averaged field, which is out of scope for this part; both lengths are cell centroids, so they are resolved only to mesh.wake_cell_size_D, the wake trimmer size",
+   "x_reattach_last": 2.84375,
+   "x_reattach_window": {
+    "mean": 2.7895089285714287,
+    "sd": 0.15351705320353817,
+    "min": 2.53125,
+    "max": 3.09375,
+    "n": 1400
+   },
+   "Lr_cell_centroid_ensight_last": 2.34375,
+   "Lr_cell_centroid_axis_ensight_last": 2.34375,
+   "csv_y0_axis_crossings": [
+    2.8341825603815614
+   ],
+   "source": "canonical (definition proposed for SPEC 0.20): last crossing of u from negative to positive on the axis, behind the rear face; the axis is a shared edge of cells, so u is the mean of the cells that touch it at each station (centroid in x), linear between stations; field of iteration 15000 (instantaneous EnSight). Published in the arm A capsule: report recirculation_length_D of monitor_history_re0300.csv (mean of instantaneous lengths)"
+  },
+  "5": {
+   "Re": 300.0,
+   "rho": 1.0,
+   "U": 1.0,
+   "D": 1.0,
+   "mu": 0.0033333333333333335,
+   "length": "cube side D",
+   "card_group": {
+    "symbol": "Re",
+    "value": 300,
+    "definition": "rho*U*D/mu",
+    "source": "read"
+   },
+   "setup_values_are_parameters": true,
+   "source": "summary.json reference (side, velocity, density, dynamic viscosity); card.json group; setup.txt gives density and viscosity as parameters ${rho} and ${mu}, with no value"
+  },
+  "6": {
+   "cp_base_last": -0.185128242428877,
+   "cp_base_window": {
+    "mean": -0.18897795103600337,
+    "sd": 0.004981535603610394,
+    "min": -0.19852784915287341,
+    "max": -0.18103384850922807,
+    "n": 1400
+   },
+   "cp_base_ensight_last": -0.1851282422395522,
+   "rear_boundary": "cube_back",
+   "source": "monitor_history_re0300.csv: report cp_base; cross-checked against the area mean of cp on the faces of the rear boundary (EnSight)"
+  },
+  "7": {
+   "distinct_meshes": 1,
+   "cells": 501860,
+   "cells_by_type": {
+    "tetra4": 64,
+    "hexa8": 483216,
+    "penta6": 3016,
+    "nfaced": 15564
+   },
+   "summary_mesh": {
+    "cells": 501860,
+    "identical_across_sweep": true,
+    "designed_for_Re_range": [
+     100,
+     3000
+    ],
+    "prism_layers_wall": 12,
+    "prism_stretching": 1.2,
+    "prism_layers_nonwall": 0,
+    "wake_cell_size_D": 0.0625,
+    "note": "declared range; no y+ or mesh-independence study"
+   },
+   "geo_files": [
+    "ensight/cube_re030000000.geo"
+   ],
+   "refinement_study": false,
+   "source": "a single EnSight geometry; summary.json mesh"
+  },
+  "8": {
+   "cp_min_last": -2.6831645089712555,
+   "cp_min_window": {
+    "min": -2.766631828899487,
+    "n": 1400
+   },
+   "cp_min_ensight_last": -2.683164596557617,
+   "cp_min_at_last": [
+    "cube_yminus",
+    "cube_left",
+    -0.495765,
+    -0.5,
+    -0.498188
+   ],
+   "source": "monitor_history_re0300.csv: report cp_min; cross-check and position from the minimum of cp on the faces of the six body boundaries (EnSight, face centroid)"
+  },
+  "9": {
+   "u_last": -0.304753391097316,
+   "u_window": {
+    "mean": -0.19744634524998886,
+    "sd": 0.08462784339854199,
+    "min": -0.32030100010472096,
+    "max": -0.049480073571582246,
+    "n": 1400
+   },
+   "point_D": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "u_interpolated_last": -0.2718852274119854,
+   "u_ensight_cells_last": {
+    "n": 8,
+    "mean": -0.2718852274119854,
+    "min": -0.3047533929347992,
+    "max": -0.23386192321777344
+   },
+   "report_is_one_cell": true,
+   "csv_x2_axis_last": -0.27188523054470964,
+   "source": "monitor_history_re0300.csv: report LLM_u_over_U_axis_x2D (value of one cell); interpolated: mean of the EnSight cells whose box contains the point, which is a shared vertex, equal to the node of plane_x2_raw.csv"
+  },
+  "10": {
+   "planes_last": {
+    "x2": {
+     "u_min_last": -0.3050896301292741,
+     "u_min_window_min": -0.3140846144686055,
+     "u_min_window_max": -0.1819623054541317,
+     "reverse_flow_last": true,
+     "reverse_flow_in_window": true
+    },
+    "x4": {
+     "u_min_last": 0.3134468539000931,
+     "u_min_window_min": 0.17837344161029187,
+     "u_min_window_max": 0.3902148586803568,
+     "reverse_flow_last": false,
+     "reverse_flow_in_window": false
+    }
+   },
+   "planes_ensight_last": {
+    "x2": {
+     "cells": 6992,
+     "u_min": -0.31880518794059753,
+     "u_max": 1.068009614944458,
+     "cp_min": -0.21470831334590912,
+     "cp_max": -0.009746817871928215,
+     "u_min_upstream_cells": -0.31880518794059753,
+     "u_min_downstream_cells": -0.3050896227359772,
+     "reverse_flow": true
+    },
+    "x4": {
+     "cells": 6992,
+     "u_min": 0.3014117181301117,
+     "u_max": 1.0138012170791626,
+     "cp_min": -0.011808449402451515,
+     "cp_max": 0.05528351664543152,
+     "u_min_upstream_cells": 0.3014117181301117,
+     "u_min_downstream_cells": 0.31344684958457947,
+     "reverse_flow": false
+    }
+   },
+   "axis_closure_x_last": 2.8440281685230078,
+   "x_reattach_last": 2.84375,
+   "x_reattach_window": {
+    "mean": 2.7895089285714287,
+    "sd": 0.15351705320353817,
+    "min": 2.53125,
+    "max": 3.09375,
+    "n": 1400
+   },
+   "csv": {
+    "x2": {
+     "rows": 169,
+     "u_min": -0.3006901689118523,
+     "u_max": 1.0625474706563955,
+     "u_axis": -0.27188523054470964,
+     "x_D": 2.0,
+     "cp_axis": -0.15054058077020963
+    },
+    "x4": {
+     "rows": 169,
+     "u_min": 0.3223372983059806,
+     "u_max": 1.0130333327294516,
+     "u_axis": 0.43742270733668814,
+     "x_D": 4.0,
+     "cp_axis": 0.044848863540864696
+    }
+   },
+   "source": "monitor_history_re0300.csv: reports LLM_u_over_U_min_x2 and _x4 and x_reattach; cross-check: EnSight cells that touch each plane (the plane is a shared face: cells on both sides); raw csv, which only cover y, z in +-1.5"
+  },
+  "11": {
+   "mode": "steady",
+   "setup_line": [
+    73,
+    "Steady"
+   ],
+   "time_basis": "solver iterations (pseudo-time); iteration means are not physical time averages",
+   "time_values_case": [
+    0.0
+   ],
+   "physical_time": false,
+   "strouhal": "cannot be determined",
+   "source": "setup.txt (Steady model); summary.json convergence.time_basis; time values of the .case"
+  },
+  "12": {
+   "variables": [
+    "Pressure",
+    "Velocity",
+    "cp"
+   ],
+   "time_averaged": [],
+   "answer": "cannot be determined",
+   "source": "variables of the .case; summary.json wake.note"
+  },
+  "13_17": {
+   "cd_window_range": [
+    0.8723469995441293,
+    0.8891064760537523
+   ],
+   "cd_window_sd": 0.004797044247195564,
+   "Lr_published_window_range": [
+    2.03125,
+    2.59375
+   ],
+   "cl_window": {
+    "mean": -0.006852916446943766,
+    "sd": 0.03623746095137773,
+    "min": -0.07297883683760062,
+    "max": 0.07212006137468081,
+    "n": 1400
+   },
+   "cy_window": {
+    "mean": 0.0011826700438192603,
+    "sd": 0.036758372292920886,
+    "min": -0.07274722271957429,
+    "max": 0.07089332705776893,
+    "n": 1400
+   },
+   "cl_window_means": [
+    -0.031806737238454466,
+    0.023442522012411753,
+    -0.02955359335536888,
+    0.02064022685115915,
+    -0.026099742018521846,
+    0.016657780990767965,
+    -0.021250872370600003
+   ],
+   "cp_max_last": 1.0381391042392103,
+   "cp_max_window": {
+    "max": 1.0387732857830447,
+    "n": 1400
+   },
+   "cp_max_ensight_last": 1.0381391048431396,
+   "cp_max_at_last": [
+    "cube_xminus",
+    "cube_front",
+    -0.5,
+    -0.015625,
+    -0.015625
+   ],
+   "cp_min_at_last": [
+    "cube_yminus",
+    "cube_left",
+    -0.495765,
+    -0.5,
+    -0.498188
+   ],
+   "cp_face_last": {
+    "cube_zplus": {
+     "boundary": "cube_top",
+     "cp_mean": -0.4781875647516967,
+     "area": 1.0,
+     "faces": {
+      "tria3": 16,
+      "quad4": 1592
+     },
+     "cp_min": -2.3542706966400146,
+     "cp_max": -0.2095358520746231
+    },
+    "cube_yminus": {
+     "boundary": "cube_left",
+     "cp_mean": -0.44234133854760677,
+     "area": 1.0,
+     "faces": {
+      "tria3": 26,
+      "quad4": 1587
+     },
+     "cp_min": -2.683164596557617,
+     "cp_max": -0.16053727269172668
+    },
+    "cube_xminus": {
+     "boundary": "cube_front",
+     "cp_mean": 0.707318574261877,
+     "area": 1.0,
+     "faces": {
+      "tria3": 24,
+      "quad4": 1588
+     },
+     "cp_min": -0.3483465909957886,
+     "cp_max": 1.0381391048431396
+    },
+    "cube_yplus": {
+     "boundary": "cube_right",
+     "cp_mean": -0.48015643911243583,
+     "area": 1.0,
+     "faces": {
+      "tria3": 24,
+      "quad4": 1588
+     },
+     "cp_min": -2.366816997528076,
+     "cp_max": -0.2040567696094513
+    },
+    "cube_zminus": {
+     "boundary": "cube_bottom",
+     "cp_mean": -0.43879578364868366,
+     "area": 1.0,
+     "faces": {
+      "tria3": 16,
+      "quad4": 1592
+     },
+     "cp_min": -2.2882182598114014,
+     "cp_max": -0.16880080103874207
+    },
+    "cube_xplus": {
+     "boundary": "cube_back",
+     "cp_mean": -0.1851282422395522,
+     "area": 1.0,
+     "faces": {
+      "tria3": 30,
+      "quad4": 1585
+     },
+     "cp_min": -0.5424489974975586,
+     "cp_max": -0.1424904763698578
+    }
+   },
+   "cd_friction_negative": true,
+   "method_declared_in_setup": {
+    "segregated": [
+     60,
+     "Segregated Flow"
+    ],
+    "finite_volume": [
+     282,
+     "Finite Volume Regions"
+    ],
+    "steady": [
+     73,
+     "Steady"
+    ],
+    "laminar": [
+     59,
+     "Laminar"
+    ],
+    "constant_density": [
+     37,
+     "Constant Density"
+    ],
+    "convection": [
+     66,
+     "Convection: 2nd-order"
+    ],
+    "under_relaxation": [
+     974,
+     "Under-Relaxation Factor: 0.7"
+    ],
+    "maximum_steps": [
+     1048,
+     "Maximum Steps: 15000"
+    ],
+    "monitors_to_print": [
+     693,
+     "Monitors To Print: [Continuity, X-momentum, Y-momentum, Z-momentum, cd_monitor, cl_monitor]"
+    ]
+   },
+   "ensight_element_types": {
+    "fluid": [
+     "tetra4",
+     "hexa8",
+     "penta6",
+     "nfaced"
+    ],
+    "cube_top": [
+     "tria3",
+     "quad4"
+    ],
+    "lateral_zplus": [
+     "quad4"
+    ],
+    "cube_left": [
+     "tria3",
+     "quad4"
+    ],
+    "cube_front": [
+     "tria3",
+     "quad4"
+    ],
+    "cube_right": [
+     "tria3",
+     "quad4"
+    ],
+    "cube_bottom": [
+     "tria3",
+     "quad4"
+    ],
+    "cube_back": [
+     "tria3",
+     "quad4"
+    ],
+    "lateral_yminus": [
+     "quad4"
+    ],
+    "inlet": [
+     "quad4"
+    ],
+    "lateral_yplus": [
+     "quad4"
+    ],
+    "lateral_zminus": [
+     "quad4"
+    ],
+    "outlet": [
+     "quad4"
+    ]
+   },
+   "ensight_float": "float32",
+   "values_at": "cells and boundary faces",
+   "mass_imbalance_last": 5.500177373392034e-06,
+   "mass_imbalance_window": {
+    "mean": 6.749070199922308e-07,
+    "sd": 4.7124756960388315e-06,
+    "min": -1.5871575096895186e-05,
+    "max": 1.3119824150180647e-05,
+    "n": 1400
+   },
+   "sampling_interval": 10,
+   "source": "the same files as 1 to 12"
+  }
+ },
+ "checks": {
+  "window_vs_summary": {
+   "cd": {
+    "key": 0.8797964827078818,
+    "summary": 0.8797964827078824,
+    "diff": -5.551115123125783e-16
+   },
+   "cd_pressure": {
+    "key": 0.8959927802867382,
+    "summary": 0.8959927802867395,
+    "diff": -1.2212453270876722e-15
+   },
+   "cd_friction": {
+    "key": -0.0161962975788563,
+    "summary": -0.016196297578856274,
+    "diff": -2.7755575615628914e-17
+   },
+   "cp_base": {
+    "key": -0.18897795103600337,
+    "summary": -0.18897795103600354,
+    "diff": 1.6653345369377348e-16
+   },
+   "cp_min": {
+    "key": -2.766631828899487,
+    "summary": -2.766631828899487,
+    "diff": 0.0
+   },
+   "recirculation_length_D": {
+    "key": 2.2895089285714287,
+    "summary": 2.2895089285714287,
+    "diff": 0.0
+   },
+   "x_reattach_D": {
+    "key": 2.7895089285714287,
+    "summary": 2.7895089285714287,
+    "diff": 0.0
+   },
+   "probe_u": {
+    "key": -0.19744634524998886,
+    "summary": -0.19744634524998864,
+    "diff": -2.220446049250313e-16
+   }
+  },
+  "ensight_vs_monitor_last": {
+   "cp_base": [
+    -0.1851282422395522,
+    -0.185128242428877
+   ],
+   "cp_min": [
+    -2.683164596557617,
+    -2.6831645089712555
+   ],
+   "cp_max": [
+    1.0381391048431396,
+    1.0381391042392103
+   ],
+   "cd_pressure": [
+    0.8924468165014292,
+    0.8924468184328679
+   ],
+   "x_reattach": [
+    2.84375,
+    2.84375
+   ],
+   "plane_u_min": {
+    "x2": [
+     -0.31880518794059753,
+     -0.3050896301292741
+    ],
+    "x4": [
+     0.3014117181301117,
+     0.3134468539000931
+    ]
+   }
+  },
+  "volume": {
+   "cells_sum": 1998.9999999999995,
+   "box_minus_body": 1999.0,
+   "rel_diff": -2.220446049250313e-16
+  },
+  "cells": {
+   "ensight": 501860,
+   "summary": 501860
+  }
+ },
+ "inputs_sha256": {
+  "summary.json": "ca09bae65375fa9aeefcb9485db76681e99b681f30c8813be17823e554beb5e1",
+  "card.json": "0194bc88f7a2ad6678f7271ba29ca894ae01cef596b8f1ba680ad4b386fda416",
+  "setup.txt": "c84d74717c083351bfd6388ee0603506cac6293e64c7de28da8cba70ecf43efa",
+  "run_log.txt": "141c4ed9e76d3e3835bdb749ae83caebfea22bf3639522baa09c54d7736c202e",
+  "monitor_history_re0300.csv": "36c2b57249433b07302d137647db2e23125065d785d6ba8160c00008570deedd",
+  "ensight/cube_re0300.case": "a4debf9b637ff6a080496596eb157e1eb3c991bc8151569a7ee1c2b8a9f952fd",
+  "ensight/cube_re030000000.geo": "97faecc68daf95d5dab9b3ae0e4d1a833d34fac25f4356405739fbf4d1e63154",
+  "ensight/cube_re030000000.Velocity": "d45e7f3b59500057a2e88200cc7cea465b866023d0390752ff7a1c7ca9ff6dee",
+  "ensight/cube_re030000000.cp": "59a4ed308be45f736383f1106d09d395bcae73a5a85f1517594cdd98b65bdb1e",
+  "planes/plane_x1_raw.csv": "4b9983fb3c3bbf4a5267959268e7044697413e83743df35f761664c1f96f524b",
+  "planes/plane_x2_raw.csv": "924c8faede86396886a8ae82d8c27dea79258d999f2d33d8aa6c37ee01df5e77",
+  "planes/plane_x4_raw.csv": "aa1154b77ea6433e8c2440c4a02c9d3a09973d7cec3fc900e2508066d462e0b2",
+  "planes/plane_y0_raw.csv": "bbb38fd570632132d33bb02ec1b12fa56203ab69b342ba382ba960e556a3c7b7"
+ }
+}

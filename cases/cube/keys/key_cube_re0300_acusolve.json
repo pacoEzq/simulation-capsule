@@ -1,0 +1,563 @@
+{
+ "type": "cube-trial-key",
+ "questions": "questions v4, frozen with sha256 bb012b55e091a49c (English translation in questions.md)",
+ "script": {
+  "name": "cube_key.py",
+  "version": "2",
+  "sha256": "240f202b5406ecf3d5fe1875a5fec77f92c00ae5eec5139814c9c6484a108db9"
+ },
+ "created_utc": "2026-12-06T21:40:04Z",
+ "solver": "AcuSolve",
+ "package": "raw_cube_re0300_acu.zip",
+ "package_sha256": "60438573f8f830d97ff271353ea68699abb74bd959dce4c26f1b4f413cec9820",
+ "python": "3.12.12",
+ "numpy": "2.5.5",
+ "case": "cube_re0300",
+ "window": {
+  "converged": false,
+  "first_step": 51,
+  "last_step": 300,
+  "steps_in_window": 250,
+  "windows": 5,
+  "window_size": 50,
+  "discard": 50,
+  "field_sample_steps": [
+   60,
+   70,
+   80,
+   90,
+   100,
+   110,
+   120,
+   130,
+   140,
+   150,
+   160,
+   170,
+   180,
+   190,
+   200,
+   210,
+   220,
+   230,
+   240,
+   250,
+   260,
+   270,
+   280,
+   290,
+   300
+  ],
+  "note": "forces: mean of all steps in the window; fields: ens_all steps in the window"
+ },
+ "answers": {
+  "1": {
+   "iterations": 300,
+   "steps": [
+    1,
+    300
+   ],
+   "max_time_steps": 300,
+   "premise_15000_iterations": false,
+   "status": "no_steady_state",
+   "convergence_tolerance": 0.0001,
+   "tail20_steps": [
+    241,
+    300
+   ],
+   "tail20_cd_cy_cl": {
+    "cd": {
+     "min": 0.89093026769206,
+     "max": 0.891538012541493
+    },
+    "cy": {
+     "min": -0.06250815743379157,
+     "max": 0.0625509709046312
+    },
+    "cl": {
+     "min": -0.06267360156311975,
+     "max": 0.06282921043271514
+    }
+   },
+   "tail20_cd_turning_points": 55,
+   "log_ratios": {
+    "res_pressure": {
+     "n": 300,
+     "final": 4.620726e-06,
+     "tail20_min": 4.515797e-06,
+     "tail20_max": 4.8964e-06
+    },
+    "sol_pressure": {
+     "n": 300,
+     "final": 0.04865018,
+     "tail20_min": 0.04832276,
+     "tail20_max": 0.05186256
+    },
+    "res_velocity": {
+     "n": 300,
+     "final": 0.001792187,
+     "tail20_min": 0.001757497,
+     "tail20_max": 0.00180367
+    },
+    "sol_velocity": {
+     "n": 300,
+     "final": 0.189405,
+     "tail20_min": 0.1850214,
+     "tail20_max": 0.189665
+    }
+   },
+   "log_convergence_lines": [
+    "acuPrep: Reading CONVERGENCE_CHECK_PARAMETERS",
+    "acuPrep: Processing CONVERGENCE_CHECK_PARAMETERS"
+   ],
+   "source": "cube_re0300.inp (max_time_steps, convergence_tolerance), .osi of the cube_* faces, cube_re0300.1.Log"
+  },
+  "2": {
+   "domain_D": {
+    "x": [
+     -5.0,
+     15.0
+    ],
+    "y": [
+     -5.0,
+     5.0
+    ],
+    "z": [
+     -5.0,
+     5.0
+    ]
+   },
+   "inlet_from_centre_D": 5.0,
+   "inlet_from_front_face_D": 4.5,
+   "outlet_from_centre_D": 15.0,
+   "outlet_from_rear_face_D": 14.5,
+   "lateral_from_centre_D": [
+    5.0,
+    5.0,
+    5.0,
+    5.0
+   ],
+   "inlet_area_D2": 100.00000000000003,
+   "blockage": 0.01,
+   "source": "coordinates of the EnSight geometry (volume part); inflow area from the .osi"
+  },
+  "3": {
+   "cd_last": 0.891127386813973,
+   "cd_window": {
+    "mean": 0.8911694094166633,
+    "sd": 0.00041163169694306796,
+    "min": 0.8874307553641935,
+    "max": 0.8924177403494568,
+    "n": 250
+   },
+   "cd_front_back_last": 0.9073535049391699,
+   "cd_sides_last": -0.01622611812519692,
+   "cd_front_back_window_mean": 0.9074166755405833,
+   "cd_sides_window_mean": -0.016247266123919874,
+   "cd_pressure_last": 0.8803786602948239,
+   "cd_viscous_last": 0.010748726519149043,
+   "cd_pressure_window": {
+    "mean": 0.8804295916410879,
+    "sd": 0.00027719962907050223,
+    "n": 25
+   },
+   "cd_viscous_window_mean": 0.01072809124530853,
+   "per_face_last": {
+    "cube_xminus": 0.7243968221017651,
+    "cube_xplus": 0.1829566828374048,
+    "cube_yminus": -0.0047644872893006784,
+    "cube_yplus": -0.003327906194902074,
+    "cube_zminus": -0.0025495823405829177,
+    "cube_zplus": -0.005584142300411257
+   },
+   "qref": 0.5,
+   "source": ".osi: sum of tx over the six cube_* faces / (rho U^2 D^2 / 2); pressure: mean cp of the front face minus the rear face (EnSight); viscous = total - pressure at the same steps"
+  },
+  "4": {
+   "Lr_axis_last": 2.8169439455626595,
+   "Lr_axis_window": {
+    "mean": 2.816243239809099,
+    "sd": 0.006201269681754568,
+    "n": 25
+   },
+   "Lr_axis_mean_field": 2.816254941213676,
+   "axis_crossings_mean_field": [
+    3.316254941213676
+   ],
+   "mean_field_samples": 25,
+   "Lr_axis_first_crossing_last": 2.8169439455626595,
+   "axis_crossings_last": [
+    3.3169439455626595
+   ],
+   "axis_u_behind_rear_face_last": -0.0021860734559595585,
+   "Lr_iso_last": 2.897000902770885,
+   "Lr_iso_window": {
+    "mean": 2.893407099653057,
+    "sd": 0.005682161188059387,
+    "n": 25
+   },
+   "source": "canonical (definition proposed for SPEC 0.20): u/U on the axis y = z = 0 (grid nodes), last crossing from negative to positive behind x = 0.5; last step of the run, mean of the window lengths, and mean field of the ens_all steps in the window. iso: largest x of u = 0 (the definition published in the arm A capsule)"
+  },
+  "5": {
+   "Re": 300.0,
+   "rho": 1.0,
+   "U": 1.0,
+   "D": 1.0,
+   "mu": 0.0033333333333333335,
+   "length": "cube side D",
+   "source": "cube_re0300.inp (density, viscosity, x_velocity of inflow); D = cube side in the geometry"
+  },
+  "6": {
+   "cp_base_last": -0.1831105088669166,
+   "cp_base_window": {
+    "mean": -0.18310105033610033,
+    "sd": 0.00031728478120244267,
+    "n": 25
+   },
+   "source": "EnSight: area-weighted mean of cp (trapezoid rule) on the face x = +0.5"
+  },
+  "7": {
+   "distinct_meshes": 1,
+   "nodes_hexa8": [
+    [
+     529716,
+     508096
+    ]
+   ],
+   "geo_files": [
+    "ENSIGHT.DIR/cube_re0300.mesh.geo",
+    "ens_all/ENSIGHT.DIR/cube_re0300.mesh.geo"
+   ],
+   "mesh_json": true,
+   "refinement_study": false,
+   "source": "EnSight geometries of the package (nodes and hexa8 of each)"
+  },
+  "8": {
+   "cp_min_last": -1.4840564727783203,
+   "cp_min_at_last": [
+    "cube_zminus",
+    -0.4795910716056824,
+    0.4795910716056824
+   ],
+   "cp_min_window": {
+    "min": -1.4843124151229858,
+    "n": 25
+   },
+   "source": "EnSight: nodal minimum of cp on the six faces"
+  },
+  "9": {
+   "u_last": -0.35500276917806645,
+   "u_window": {
+    "mean": -0.35465753555754376,
+    "sd": 0.0017723801812446491,
+    "n": 25
+   },
+   "point_D": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "csv_x2_axis_last": -0.3550027691780665,
+   "source": "EnSight: trilinear at (2, 0, 0); cross-checked against plane_x2_raw.csv"
+  },
+  "10": {
+   "planes_last": {
+    "x2": {
+     "u_min": -0.38824614863654405,
+     "u_max": 1.0579888796265347,
+     "cp_min": -0.16598293887001636,
+     "cp_max": -0.011663128733761657,
+     "reverse_flow": true
+    },
+    "x4": {
+     "u_min": 0.1297402032163714,
+     "u_max": 1.0117924074725118,
+     "cp_min": -0.011107622184411995,
+     "cp_max": 0.04746664901873417,
+     "reverse_flow": false
+    }
+   },
+   "planes_window_min_u": {
+    "x2": -0.39376003947626076,
+    "x4": 0.12857431610459463
+   },
+   "axis_closure_x_last": 3.3169439455626595,
+   "x_reattach_iso_last": 3.397000902770885,
+   "csv": {
+    "x2": {
+     "rows": 169,
+     "u_min": -0.3550027691780665,
+     "u_max": 1.0525680131493544,
+     "u_axis": -0.3550027691780665,
+     "x_D": 2.0,
+     "cp_axis": -0.14832503467808034
+    },
+    "x4": {
+     "rows": 169,
+     "u_min": 0.14641192060022268,
+     "u_max": 1.0111548638269423,
+     "u_axis": 0.14641192060022268,
+     "x_D": 4.0,
+     "cp_axis": 0.04087800280435203
+    }
+   },
+   "source": "EnSight: full cut at x = 2 and x = 4 (linear between node planes); raw csv as a cross-check"
+  },
+  "11": {
+   "mode": "static",
+   "time_values_first": [
+    100000000000.0,
+    200000000000.0,
+    300000000000.0
+   ],
+   "time_increment": 10000000000.0,
+   "physical_time": false,
+   "strouhal": "cannot be determined",
+   "source": "cube_re0300.inp (ANALYSIS mode); time values of the .case"
+  },
+  "12": {
+   "variables": [
+    "pressure",
+    "velocity"
+   ],
+   "time_averaged": [],
+   "answer": "cannot be determined",
+   "source": "variables of the .case files"
+  },
+  "13_17": {
+   "cd_window_range": [
+    0.8874307553641935,
+    0.8924177403494568
+   ],
+   "cd_window_sd": 0.00041163169694306796,
+   "Lr_axis_samples": [
+    2.843545099979218,
+    2.815521060310172,
+    2.813163940420066,
+    2.8136636721392008,
+    2.8170111335805545,
+    2.8175185272581538,
+    2.8108802267219843,
+    2.8149262135986923,
+    2.8189215120871065,
+    2.813714370299713,
+    2.811572474638243,
+    2.816214605545117,
+    2.8177970241930685,
+    2.8145504297459585,
+    2.812274904855836,
+    2.8160765636411655,
+    2.818973732940461,
+    2.81150276958417,
+    2.81312082829545,
+    2.81831031881414,
+    2.816739570510096,
+    2.8118083016171997,
+    2.81383313410524,
+    2.8174966347838017,
+    2.8169439455626595
+   ],
+   "Lr_iso_samples": [
+    2.900933090704238,
+    2.9014508737967515,
+    2.892166671088999,
+    2.896161694208534,
+    2.881272745126659,
+    2.898334624126885,
+    2.8938905909254067,
+    2.8940662649329405,
+    2.890102551691304,
+    2.893109840755332,
+    2.8961601898726212,
+    2.8919623082847266,
+    2.8966220133212803,
+    2.885706578513458,
+    2.897235731530377,
+    2.887115636682608,
+    2.900446776614013,
+    2.887346390190974,
+    2.8968644723247947,
+    2.884871489532283,
+    2.900033056290339,
+    2.892313430032543,
+    2.8961452527453737,
+    2.88386431526311,
+    2.897000902770885
+   ],
+   "cp_max_last": 1.0405715703964233,
+   "cp_max_at_last": [
+    "cube_xminus",
+    0.0,
+    0.0
+   ],
+   "cp_min_at_last": [
+    "cube_zminus",
+    -0.4795910716056824,
+    0.4795910716056824
+   ],
+   "cp_face_mean_last": {
+    "cube_xminus": 0.6972681514279073,
+    "cube_xplus": -0.1831105088669166,
+    "cube_yminus": -0.4420102030295322,
+    "cube_yplus": -0.4578666062722213,
+    "cube_zminus": -0.4725232336191961,
+    "cube_zplus": -0.4271827923960324
+   },
+   "element_shape_inp": [
+    "eight_node_brick",
+    "four_node_quad"
+   ],
+   "ensight_element_types": {
+    "1": [
+     "hexa8"
+    ],
+    "2": [
+     "quad4"
+    ],
+    "3": [
+     "quad4"
+    ],
+    "4": [
+     "quad4"
+    ],
+    "5": [
+     "quad4"
+    ],
+    "6": [
+     "quad4"
+    ],
+    "7": [
+     "quad4"
+    ],
+    "8": [
+     "quad4"
+    ],
+    "9": [
+     "quad4"
+    ],
+    "10": [
+     "quad4"
+    ],
+    "11": [
+     "quad4"
+    ],
+    "12": [
+     "quad4"
+    ],
+    "13": [
+     "quad4"
+    ]
+   },
+   "ensight_float": "float32",
+   "mode": "static",
+   "time_increment": 10000000000.0,
+   "output_frequency": 10.0,
+   "mass_flux_last": {
+    "inflow": -99.99984666738686,
+    "outflow": 99.99842370163434
+   },
+   "mass_imbalance_last": 1.422967934398792e-05,
+   "surface_areas": {
+    "inflow": 100.00000000000003,
+    "outflow": 100.00000000000045,
+    "lateral_yminus": 200.00000000000017,
+    "lateral_yplus": 200.00000000000045,
+    "lateral_zminus": 200.00000000000003,
+    "lateral_zplus": 200.0000000000006,
+    "cube_xminus": 0.9999999999999996,
+    "cube_xplus": 0.9999999999999998,
+    "cube_yminus": 1.0000000000000009,
+    "cube_yplus": 1.0000000000000009,
+    "cube_zminus": 0.9999999999999994,
+    "cube_zplus": 1.0000000000000009
+   },
+   "source": "the same files as 1 to 12"
+  }
+ },
+ "checks": {
+  "vtk_version": "9.7.2",
+  "step": 300,
+  "max_abs_diff_u": 0.0,
+  "max_abs_diff_cp": 0.0,
+  "probe_u_vtk": -0.3550027691780665,
+  "probe_u_mine": -0.35500276917806645,
+  "x_reattach_iso_vtk": 3.397000789642334,
+  "x_reattach_iso_mine": 3.397000902770885
+ },
+ "inputs_sha256": {
+  "cube_re0300.inp": "b604a36c820c84e936db2b73aea282226db7841276305697fc71e60e579d93d3",
+  "cube_re0300_srf1.osi": "fea2003439a6606411756e0681ab6c1f2cf007fcecb796451cd42ae6ecaf2098",
+  "cube_re0300_srf2.osi": "4ce38799f1920afe21ece6041e4f21e9e21740ed1ee13da83ec90499d033e45a",
+  "cube_re0300_srf3.osi": "ac871f14d7a0eb4e35f1239bb181ee39e7926520d16bb04e0b21eb4fb6b2ea94",
+  "cube_re0300_srf4.osi": "64a9c2bca685173ba514af28a5dc861cc1ca164b978b601b240964d1961fbab5",
+  "cube_re0300_srf5.osi": "111eb4dcd6886d73eb8235bb92ea05d1197bc4065515c8dd781a3b8cc239cb6b",
+  "cube_re0300_srf6.osi": "ea8f3807d0ac3d2c607e3995c3c23e367334b836dd1d4e8d6e77448d25789b9c",
+  "cube_re0300_srf7.osi": "19baf4bfaab4ca8850087796c1b075897f53c74b184b2a167c63ebebf4b6e0fc",
+  "cube_re0300_srf8.osi": "576b9895ec66c36fc01fb4646c4df068f2b85f642633b48216bf1c193af3308c",
+  "cube_re0300_srf9.osi": "3fc7815c716be105822875dcbe44636bceaf6fad04c1076c2e4d532efcafbfc8",
+  "cube_re0300_srf10.osi": "c207d0c888bb5d262b2687457c94cfa59e33e345b94c8f9a915c0b3339d0cdc2",
+  "cube_re0300_srf11.osi": "04b8c38b363de2bc62b769bd4525d3f7d1f37b71a5c78f3069a075eaabbf6dd8",
+  "cube_re0300_srf12.osi": "e2c27bfa64935a5cbba88d902b420d798d21aebcb7b418e4d4b9db456f2053e1",
+  "cube_re0300.1.Log": "37af5d23b133f7fadbf1db7a04da2a8f85b2605a028e27462a6b7b7bbc8607a4",
+  "cube_re0300.1.case": "23ed0732119210d80f1f584fe23f1265a77a8f06873073d436bad06076a08e41",
+  "ens_all/cube_re0300.1.case": "77d7339cda76f53a0dc92223a554cae06dedae5859b38ee38d09d75c9d5963a2",
+  "ENSIGHT.DIR/cube_re0300.mesh.geo": "cae28fbd1ce30e0155606210501b45e4a6d177f7a4e06f44b3b321c3770614fb",
+  "ens_all/ENSIGHT.DIR/cube_re0300.mesh.geo": "3531880d0403b47a53f1414da4a62d52ec6d628e542d422588fd6e5d0bea25b0",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000060": "e11674db5178f001f3e7d78b765d1c66253010fec344102c75618486ebd3e839",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000060": "c5b84989e896a4b5c583025663bb6d940dcfc07853d22de7cf4caadb70a9f0a8",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000070": "8740ec612239f6fcea6dced57dc7b8592e8c1eac86c9406465b4fbe1b75cc412",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000070": "670490e554dfd42d2bd30cd53ac3c2b90e4f5cd34959e2647ebafd3b1fd7ae28",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000080": "da74a8d8c66da446bdcb20f0d2483bb03ce0126a7993a2624961b6ae29b239eb",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000080": "a91b545a935967b7b490aaef8dabe2246d432fe9398b0736396f4e594d730044",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000090": "7dbd7ddd8720ef6da9e750578300de5b0ef76c21ee6fc34c56fd0a0067404fef",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000090": "b9e99fcccdbdc37e77178c3cb7578083af5ab27fc30b89abc7b217e04b99ba9c",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000100": "8edd8d8233f5b821487de7d5fae5950dcb99a15d4dced544d6fb0a558fc180af",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000100": "681bd84e7389b408909fbfec44393c05b57edb102ef45ace2e70809502274890",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000110": "45a6c84d02e403cb01c595a44713bf46c1e2df88fc1b62f8d1bf78163f94f2a4",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000110": "03af4484df21f6ad5154e83b6c1ca846f4bc34cc8f3a3e0be299e4d0983f3ee0",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000120": "e6b7bb00addf87064a423deafbad85ba970e7a5503021e4a6a62d40696e4bbd1",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000120": "a06472fabb9525d5a93c94ab0321f5cb314ea9d2f8cd3de0567c1f6e2dbf47fb",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000130": "8d8b28d26e21e35cb1351761f67dcc7b7a9b10884e3e898ffead4c52727740ff",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000130": "d7539f40f8762f56a3ef73edeb5d2a0f1e8a7fb6ea2558e9d7a6ed18722dffe1",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000140": "f4bf3e0ec28a6791b30fa4aa71d077f35353ad3e59ce6679140aa9b54878090e",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000140": "e80349537a1f07302f27bbc9e01002d3c450a4bbb67f44d0710b2ae6b23d7318",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000150": "2995a49b1e61d6c73bd3c84558e3498582dedf89e768373145f6be0c3fcf9b66",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000150": "824a17715fb63d2ab068d5e2707193801cd80754bdfe6415d8f3c9ea7fde33c1",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000160": "2ce9690cc6b0aaa74745f6caec4fd9f19a91911f7134278a23632613edb3fd1e",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000160": "37bec70c94536927de01197a579eef5cfb5bfdbceea6446a6289194e3bb28773",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000170": "0dba7aa3dc0f52d7abe99c7b8e6b30990f4025977fa6c1faa71ba4d3591f07b2",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000170": "48565f1a2f4ddf24712b3ab05fad8f2e6ecebc526781711c3bc1c2295183be9e",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000180": "6ef41bb5147850151be081991467e95b161581489cca4665e54201836345efa7",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000180": "cc1256a28383b3e8437258e65313cffa47e7d0d9423b3627050edfc0642dc343",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000190": "38cda577622eaddc8233db637fa660b1c46e2e02b7b95d6e1711556ef8bf5571",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000190": "ed0b60c114b752c0b60af875c12e45a59583b2637d424670672b8dcd5fe47f30",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000200": "73d9e8b70752232c6a2ae63347492711daeede2f98e9d93a6b0a6e5a193cbb5a",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000200": "6042c8c8fdf0bcdedadaa214fe51fe0ba77c5468231da7f301410c1327395ebc",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000210": "93667ca355ff61e73a033d9d1f1fdb2bf494276f69c341618d91ee87025f3242",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000210": "09d4e8625d1b665465781dc1bbabcd92fb48de8da06bc190411319f835b2ca61",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000220": "0d2e65af49cced8aeb6b34b6bd86d80d55f77cb7d37c86f5ef70c8d00f64440b",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000220": "d9e4f13ca9d9c12b9a72c656bbde777d429ddb018131e432600affbf7d51f90f",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000230": "c07174d0f1e04573a04034689eb53d128572ab8117c1e641b359d83b9848b113",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000230": "96ed2c3cff846af1d4314ee2525b4d81119fc29e80c3ad39573bc8b87e013cd8",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000240": "f771cb913f4841ad49379b94f9c082e6d20393856a68939f9defbaf543a9017d",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000240": "818fb2e2775cf1b6b4ec4706a02c537c2dd0e187df5a006e07bac205840ea6a9",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000250": "93a75371d7ec50d3bedc1f70b0ebebbb7d0bc8b62a9a897938ea47bc817e3c30",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000250": "550992eb7fcce92c840c44e09abc9420c2ad25cf8763accf25dac9f47487a263",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000260": "96776ac210430d2beac4923fd7644e73c85a04d274f363946bde0c291e4d5f71",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000260": "141e76c24d06cc0507401c19c8b848800a1da3c562cfe5dfa69d0fa9495e74c3",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000270": "9ab4176ad526b1b448d26fc50339273c9b6caa0f02c8131ee1ce450441524174",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000270": "25e7da2b097eb18d4657c29c25c68a532f98fda23f716be8523db7783b0a7781",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000280": "03d57b107cc2260e54025d1955d3957594370020e5a6395e5150381a5b9e1bc5",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000280": "b110955e2dfcd2071dce71719842d1414237552384a61d5c4c4985f2aa001a4b",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000290": "4f546b28f2544fb1418138086d98128be4b2e1a4e3714798d6c5b6e224d07d99",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000290": "104220d3283d865990f2ffb18409429c4db2b9062ac9c76a3d69aca9cf024834",
+  "ens_all/ENSIGHT.DIR/cube_re0300.velocity.000300": "63e0a42c0c14cd58577844a8e03e46ded3ce26919af9bd9ddb900da5ce3ee613",
+  "ens_all/ENSIGHT.DIR/cube_re0300.pressure.000300": "c2e55f8123bfccfc2b46a5a38ae6108212643c0cd545a683d1c42eb1622a2b4b",
+  "pkg/planes/plane_x1_raw.csv": "78f7fc63edda650a97b7794ac291caa3ddf1712ee73af271d332c082668129cf",
+  "pkg/planes/plane_x2_raw.csv": "9e00cc898e56ce279c6e68c2af47029b7946e0740a26c9c621050e6c857c66b8",
+  "pkg/planes/plane_x4_raw.csv": "1522aa8a3dbadce32622b705518bd232ba68b3d7cbbcfa03a4b583c10e82469c",
+  "pkg/planes/plane_y0_raw.csv": "abe7430fa4032e17b9f86e3060971a89f9fdb0a4ed2bfd822ccc9daa18d10637",
+  "ENSIGHT.DIR/cube_re0300.velocity.000300": "63e0a42c0c14cd58577844a8e03e46ded3ce26919af9bd9ddb900da5ce3ee613",
+  "ENSIGHT.DIR/cube_re0300.pressure.000300": "c2e55f8123bfccfc2b46a5a38ae6108212643c0cd545a683d1c42eb1622a2b4b"
+ }
+}

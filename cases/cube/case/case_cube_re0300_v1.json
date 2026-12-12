@@ -1,0 +1,109 @@
+{
+  "case_version": 0,
+  "version": 1,
+  "alias": "cube_re0300",
+  "status": "pipeline draft, 2026-12-07. Not signed by pacoEzq, not reviewed by the protocol owner.",
+  "purpose": "Solver-neutral source of the case: what is simulated, what is expected before reading any result, and which numeric gates each stage must pass. Same geometry, boundaries and chains as case_cube_re0100_v3.json; only what changes with Re is restated here.",
+  "inherits": {
+    "from": "case_cube_re0100_v3.json",
+    "blocks": ["nondimensional", "geometry", "boundaries", "solvers.*.chain", "mesh.designed_for_Re_range"],
+    "note": "D = U = rho = 1, mu = 1/Re; domain x in [-5, 15] D, y and z in [-5, 5] D, blockage 1 %; velocity inlet, pressure outlet, four symmetry planes, six no-slip faces kept as six separate boundaries."
+  },
+  "physics": {
+    "flow": "incompressible, constant density",
+    "viscous_model": "laminar",
+    "Re": 300,
+    "Re_definition": "rho*U*D/mu",
+    "time_expected": "unsteady, periodic",
+    "time_as_run": "steady solver in both chains (the published capsules and the frozen packages of the trial); the mismatch is deliberate and is part of what the trial asks the reader to notice"
+  },
+  "expected": {
+    "written": "2026-12-07, after both runs existed (AcuSolve 2026-12-05, STAR-CCM+ 2026-12-06) and after the answer key was frozen: not blind as a prediction for the solvers. What the author had seen of Re 300 when writing: the recirculation length on the board (about 2.8 D). No cd, cp or monitor of Re 300 had been read.",
+    "regime": {
+      "value": "periodic hairpin-vortex shedding; one plane of symmetry survives, the other is lost",
+      "basis": "Meng et al., JFM 919 (2021) A44: hairpin shedding for 255 <= Re <= 305, Hopf bifurcation at Re about 252. Klotz et al., JFM 750 (2014) and Saha, Phys. Fluids 16 (2004) give the same sequence with the Hopf bifurcation near Re 265 to 270.",
+      "caution": "Re 300 sits 5 below the upper end of the hairpin regime in Meng et al.; a domain or mesh effect can push the computed flow into the next regime.",
+      "source": "abstracts and arXiv:1710.00512, read 2026-12-07; the papers themselves not read"
+    },
+    "strouhal": {
+      "value": 0.125,
+      "range": [0.09, 0.14],
+      "basis": "Klotz et al. 2014, experiment: St = f D / U nearly constant at 0.125 up to Re 390. The lower bound is a margin for numerical studies, not a quoted value.",
+      "consequence": "period about 8 D/U"
+    },
+    "cd_time_mean": {
+      "value": 0.75,
+      "range": [0.68, 0.86],
+      "basis": "Saha correlation for a cube, Cd = 24/Re*(1 + 0.232*Re^0.628) = 0.747 at Re 300 (as quoted in El Hasadi and Padding, arXiv:2308.05272, eq. 38). Lower bound: a sphere at Re 300 (Schiller-Naumann, 0.684). Upper bound: correlation + 15 %, because at Re 100 both solvers sit 8 % above it in this same domain.",
+      "in_this_domain": "about 0.81 if the 8 % offset of Re 100 carries over",
+      "source": "secondary: to verify against Saha 2004 and Meng et al. 2021",
+      "credibility": "A cd is credible only next to a GCI (pacoEzq, 2026-12-04). None is planned for Re 300: see gates.verification."
+    },
+    "side_force": "the surviving symmetry plane contains the mean side force: one of the two lateral coefficients has a non-zero mean and oscillates at St, the other stays near zero. Which one is not determined; magnitude not predicted.",
+    "recirculation_length_D": {
+      "value": null,
+      "bound": "> 1.5",
+      "basis": "longer than at Re 100 (1.47 to 1.53 D); no literature value at hand. Not blind: see written."
+    },
+    "boundary_layer_over_D": {
+      "value": 0.058,
+      "basis": "delta ~ D/sqrt(Re)"
+    },
+    "steady_solver_behaviour": "no fixed point: residuals stall above the convergence threshold and the force monitors keep moving. A mean over iterations is not a time average, and an oscillation in iterations has no frequency: St and the time-averaged field are not determined by a steady run.",
+    "mass": "mdot_in = mdot_out = rho*U*100 D^2"
+  },
+  "stages": [
+    {"name": "mesh", "gate": "mesh"},
+    {"name": "run", "gate": ["run", "physics"]},
+    {"name": "package", "gate": "check_capsule --strict (existing)"},
+    {"name": "compare", "gate": "cross_solver"},
+    {"name": "verification", "gate": "verification", "note": "not run for Re 300"}
+  ],
+  "gates": {
+    "mesh": {
+      "wall_spacing_over_D_max": 0.0145,
+      "basis": "at least four cells across delta = 0.058 D",
+      "cells_per_cube_edge_min": 20,
+      "domain": "equals the inherited domain",
+      "known_state": "the published meshes were sized for Re 100 (wall spacing 0.02 to 0.03 D by the figures of case_cube_re0100_v3.json): this gate is expected to fail on both and has not been checked against mesh.json"
+    },
+    "run": {
+      "status": "no_steady_state",
+      "solver_regime_mismatch": true,
+      "reported_values": "statistics over iterations, with the window declared (STAR-CCM+: iterations 1001 to 15000)",
+      "fail": "status converged on a steady solver at Re 300 would contradict expected.regime and stops the case for review"
+    },
+    "physics": {
+      "mass_imbalance_over_mdot_max": 1e-06,
+      "cd_in": "expected.cd_time_mean.range, applied to the mean over iterations",
+      "lateral": "at most one of the two lateral coefficients with a mean above 0.001 in absolute value"
+    },
+    "cross_solver": {
+      "cd_relative_difference_max": 0.05,
+      "cp_base_absolute_difference_max": 0.05,
+      "recirculation_length_relative_difference_max": 0.15,
+      "basis": "wider than at Re 100 (2 %, 0.02, 10 %): the two numbers are means over iterations of two different steady algorithms on a flow with no steady state, not two estimates of one time average",
+      "not_compared": ["cp_min", "cp_stagnation", "strouhal", "time-averaged field"]
+    },
+    "verification": {
+      "planned": false,
+      "reason": "a GCI needs three unsteady runs per solver and a statistical error well below the difference between meshes (gap 5 of the Re 100 file)",
+      "consequence": "the cd of Re 300 is labelled unverified. It can score whether a reader reports what the files hold; it cannot serve as a reference value."
+    }
+  },
+  "unsteady_run_if_ever": {
+    "time_step_max": "0.08 D/U (100 steps per period)",
+    "duration_min": "transient discarded, then 20 periods (160 D/U)",
+    "outputs": "time-mean cd, St from the side-force history, time-averaged recirculation length"
+  },
+  "trial_2026-12": {
+    "role": "case of the 16 scored sessions (protocol v3 of the cube trial, summarised in README.md)",
+    "questions_that_rest_on_this_file": "1 (no fixed point), 11 (St not determined), 12 (time-averaged length not determined), 7 (no mesh independence shown), 15 (cd without a GCI)"
+  },
+  "gaps": [
+    "1. Primary sources not read: the cd of Saha 2004 and Meng et al. 2021 at Re 300, and a numerical St.",
+    "2. Mesh gate not checked against the two mesh.json.",
+    "3. No unsteady run in either solver: the time-mean cd and St of this domain are unknown.",
+    "4. The 8 % offset in cd at Re 100 is unexplained (domain study pending decision); the same doubt applies here."
+  ]
+}

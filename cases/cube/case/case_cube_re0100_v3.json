@@ -1,0 +1,347 @@
+{
+  "case_version": 0,
+  "version": 3,
+  "alias": "cube_re0100",
+  "status": "pipeline draft. v1 signed by pacoEzq as a draft on 2026-12-04; v2 added the GCI gate; v3 records the three-mesh study of both solvers (2026-12-06), corrects the name of the SPEC block and takes in what the STAR-CCM+ chain closed. Not yet reviewed by the protocol owner.",
+  "purpose": "Solver-neutral source of the case: what is simulated, what is expected before the run, and which numeric gates each stage must pass. Derived from the two published capsules capsule_cube_re0100 (STAR-CCM+) and capsule_cube_re0100_acu (AcuSolve), repo commit 52c09db.",
+  "nondimensional": {
+    "D": 1.0,
+    "U": 1.0,
+    "rho": 1.0,
+    "mu": "1/Re",
+    "note": "D = cube edge, U = inflow speed"
+  },
+  "geometry": {
+    "body": {
+      "shape": "cube",
+      "edge_over_D": 1.0,
+      "faces_normal_to": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "domain_over_D": {
+      "x": [
+        -5.0,
+        15.0
+      ],
+      "y": [
+        -5.0,
+        5.0
+      ],
+      "z": [
+        -5.0,
+        5.0
+      ],
+      "origin": "cube centre"
+    },
+    "blockage": 0.01,
+    "note": "Extents as declared by both solvers: x from -5 to 15 D, y and z from -5 to 5 D, cube centred at the origin. The two STAR-CCM+ gaps of v2 are closed: the case is now built from this file through case_to_props.py."
+  },
+  "physics": {
+    "flow": "incompressible, constant density",
+    "viscous_model": "laminar",
+    "time": "steady",
+    "Re": 100,
+    "Re_definition": "rho*U*D/mu"
+  },
+  "boundaries": {
+    "inlet": {
+      "type": "velocity",
+      "value": [
+        "U",
+        0,
+        0
+      ]
+    },
+    "outlet": {
+      "type": "pressure",
+      "value": 0
+    },
+    "lateral_yminus, lateral_yplus, lateral_zminus, lateral_zplus": {
+      "type": "symmetry"
+    },
+    "cube (six faces)": {
+      "type": "no-slip wall"
+    }
+  },
+  "expected": {
+    "written": "2026-12-04, after both runs already existed: not blind for this case. From the next case on this block is written before the first run.",
+    "regime": {
+      "value": "steady",
+      "ref": "Meng et al. JFM 2021; Klotz et al. JFM 2014",
+      "source": "declared (as in sweep.json)"
+    },
+    "cd": {
+      "value": 1.24,
+      "range": [
+        1.09,
+        1.37
+      ],
+      "basis": "Saha correlation for a cube, Cd = 24/Re*(1 + 0.232*Re^0.628), as quoted in El Hasadi and Padding, arXiv:2308.05272, eq. 38; upper bound +10 %. Lower bound: a sphere at Re 100 (Schiller-Naumann, 1.09), which a cube must exceed.",
+      "source": "secondary: to verify against Saha, Phys. Fluids 16 (2004) and Meng et al. 2021",
+      "credibility": "A cd is credible only next to a GCI (pacoEzq, 2026-12-04). Since 2026-12-06 both solvers carry one for Re 100: see verification_2026-12-06."
+    },
+    "boundary_layer_over_D": {
+      "value": 0.1,
+      "basis": "delta ~ D/sqrt(Re)"
+    },
+    "symmetry": "steady wake symmetric about y = 0 and z = 0, so cl and cy vanish",
+    "mass": "mdot_in = mdot_out = rho*U*100 D^2"
+  },
+  "stages": [
+    {
+      "name": "mesh_family",
+      "gate": "mesh",
+      "note": "three meshes refined by one constant ratio in every direction; the coarsest is also the cheap first run"
+    },
+    {
+      "name": "runs",
+      "gate": [
+        "run",
+        "physics"
+      ],
+      "note": "one run per mesh, coarsest first; a failed gate on the coarsest stops the other two"
+    },
+    {
+      "name": "verification",
+      "gate": "verification"
+    },
+    {
+      "name": "package",
+      "gate": "check_capsule --strict (existing)"
+    },
+    {
+      "name": "compare",
+      "gate": "cross_solver"
+    }
+  ],
+  "gates": {
+    "mesh": {
+      "wall_spacing_over_D_max": 0.025,
+      "cells_per_cube_edge_min": 20,
+      "cells_range": [
+        200000,
+        2000000
+      ],
+      "min_cell_volume": "> 0",
+      "domain": "equals geometry.domain_over_D",
+      "basis": "at least four cells across delta = 0.1 D"
+    },
+    "run": {
+      "status": "converged",
+      "solver_regime_mismatch": false,
+      "starccm": "window_stationarity v2 as in macros/t7 (discard 1000, window 2000, k_gate 2.0, k_sd 3.0, at most 15000 iterations)",
+      "acusolve": "convergence_tolerance 1e-4, at most 200 steps"
+    },
+    "physics": {
+      "mass_imbalance_over_mdot_max": 1e-06,
+      "abs_cl_max": 0.001,
+      "abs_cy_max": 0.001,
+      "cd_in": "expected.cd.range"
+    },
+    "cross_solver": {
+      "cd_relative_difference_max": 0.02,
+      "cp_base_absolute_difference_max": 0.02,
+      "recirculation_length_relative_difference_max": 0.1,
+      "not_compared": [
+        "cp_min",
+        "cp_stagnation"
+      ],
+      "note": "cp_min and cp_stagnation are nodal or cell extremes at the cube edges and depend on the edge resolution (adapters/acusolve/README.md).",
+      "cd_rule_with_gci": "|cd_a - cd_b| <= gci_a*cd_a + gci_b*cd_b, on the finest meshes; replaces the fixed 2 %"
+    },
+    "verification": {
+      "block": "discretization.space of SPEC 4.2.4, written into summary.json (v2 named it convergence.space by mistake)",
+      "method": "Celik 2008, Fs 1.25",
+      "meshes": 3,
+      "refinement_ratio_min": 1.3,
+      "refinement_ratio_effective": "(cells_fine/cells_coarse)^(1/3) between consecutive meshes",
+      "quantities": [
+        "cd",
+        "cp_base",
+        "recirculation_length_D"
+      ],
+      "order_band": 0.5,
+      "iteration_error": "on every mesh, at most one tenth of the smallest difference between meshes for the same quantity",
+      "pass": "cd carries gci_fine and its status is not not_asymptotic",
+      "fail": "the published cd is labelled unverified and cannot serve as a reference or as an answer key",
+      "status_rules": "as SPEC 4.2.4: converged, reduced_order, above_order (no extrapolate, GCI with the expected order and Fs 3), nominal, not_asymptotic"
+    }
+  },
+  "observed_2026-12-04": {
+    "source": "summary.json of the two published capsules",
+    "starccm": {
+      "cells": 501860,
+      "cd": 1.3419,
+      "cp_base": -0.2295,
+      "recirculation_length_D": 1.469,
+      "mass_imbalance": -4.3e-16,
+      "iterations": 3000
+    },
+    "acusolve": {
+      "cells": 508096,
+      "cd": 1.3528,
+      "cp_base": -0.226,
+      "recirculation_length_D": 1.531,
+      "mass_imbalance": 9.8e-08,
+      "iterations": 17
+    },
+    "against_gates": "mesh, run, physics and cross_solver pass. verification fails: no GCI on either solver. cd differs 0.8 % between solvers and both sit 8 to 9 % above the Saha correlation; without a GCI neither number can be interpreted."
+  },
+  "solvers": {
+    "starccm": {
+      "chain": "adapters/starccm with the extractor and the SPEC of main, not the t7 chain (pacoEzq, 2026-12-04)",
+      "case_source": "this file, through case_to_props.py and a run macro on copies of a template cube simulation (2026-12-06)",
+      "mesh": "trimmed hexahedra, base size 0.5 D, 501860 cells, about 40 cells per cube edge (1610 faces per cube face)",
+      "raw_data": "planes/*_raw.csv",
+      "mesh_family": {
+        "how": "base size, cube surface size (0.0625 x base) and wake size (0.125 x base) scale together",
+        "base_size_over_D": [
+          0.75,
+          0.5,
+          0.3333
+        ],
+        "cells": [
+          204144,
+          501860,
+          1382376
+        ]
+      }
+    },
+    "acusolve": {
+      "chain": "adapters/acusolve: acu_mesh_cube.py, AcuSolve, acuTrans, acu_plane.py, acu_fields.py, acu_forces.py, acu_package.py",
+      "case_source": "python acu_mesh_cube.py --re 100 --preset ref --steps 200 --tol 1e-4",
+      "mesh": "block-structured hexahedra, preset ref: h0 0.02, r 1.20, 508096 cells, 20 cells per cube edge",
+      "raw_data": "EnSight .case from acuTrans",
+      "mesh_family": {
+        "how": "acu_mesh_cube_v2.py --scale s multiplies every length of preset ref by s",
+        "scale": [
+          1.5,
+          1.0,
+          0.6667
+        ],
+        "cells": [
+          161816,
+          508096,
+          1714824
+        ]
+      }
+    }
+  },
+  "gaps": [
+    "1. AcuSolve: the iteration error on cd is not measured; a tighter tolerance or the cd of the last steps on the three meshes would close the gate.",
+    "2. AcuSolve: cp_base is not asymptotic on these three meshes.",
+    "3. STAR-CCM+: the recirculation length is read at cell centroids and cannot carry a GCI; an interpolated u = 0 crossing, as AcuSolve uses, would.",
+    "4. cd sits about 8 % above the expected value and the GCI rules discretization out: a domain study (discretization.domain of the SPEC) or the primary sources (Saha 2004, Meng 2021) would say which side is off.",
+    "5. Re 300 is periodic: a GCI there needs three unsteady runs per solver and a statistical error well below the difference between meshes."
+  ],
+  "mesh": {
+    "designed_for_Re_range": [
+      100,
+      3000
+    ],
+    "note": "same key as mesh.designed_for_Re_range in summary.json"
+  },
+  "verification_2026-12-06": {
+    "source": "the three-mesh results of each solver; GCI computed in working notes that are not published",
+    "method": "Celik 2008, Fs 1.25; expected order 2, order_band 0.5; ratios from cell counts",
+    "starccm": {
+      "cells": [
+        204144,
+        501860,
+        1382376
+      ],
+      "ratios": [
+        1.3496,
+        1.4018
+      ],
+      "cd": {
+        "values": [
+          1.34884,
+          1.34194,
+          1.33946
+        ],
+        "p": 3.62,
+        "status": "above_order",
+        "gci_order": 2,
+        "gci_fs": 3,
+        "gci_fine": 0.0058
+      },
+      "cp_base": {
+        "values": [
+          -0.23015,
+          -0.22949,
+          -0.2292
+        ],
+        "p": 2.98,
+        "status": "above_order",
+        "gci_order": 2,
+        "gci_fs": 3,
+        "gci_fine": 0.0039
+      },
+      "recirculation_length_D": {
+        "values": [
+          1.42188,
+          1.46875,
+          1.47897
+        ],
+        "p": 5.23,
+        "status": "nominal",
+        "note": "read at cell centroids; the differences between meshes are below one cell"
+      },
+      "iteration_error": "measured on cd and cp_base, at most 6.3e-9: far below the mesh differences"
+    },
+    "acusolve": {
+      "cells": [
+        161816,
+        508096,
+        1714824
+      ],
+      "ratios": [
+        1.4643,
+        1.5
+      ],
+      "cd": {
+        "values": [
+          1.367124,
+          1.352825,
+          1.345859
+        ],
+        "p": 1.99,
+        "status": "converged",
+        "extrapolated": 1.3403,
+        "gci_fine": 0.0052
+      },
+      "cp_base": {
+        "values": [
+          -0.225246,
+          -0.225988,
+          -0.226845
+        ],
+        "p": 0.2,
+        "status": "not_asymptotic",
+        "note": "the difference grows with refinement (0.00074, then 0.00086)"
+      },
+      "recirculation_length_D": {
+        "values": [
+          1.54157,
+          1.53062,
+          1.523467
+        ],
+        "p": 1.24,
+        "status": "reduced_order",
+        "assumed": true,
+        "extrapolated": 1.5125,
+        "gci_fine": 0.009
+      },
+      "iteration_error": "not measured on any quantity (null). The velocity solution ratio at the last step is about 1e-3, so the gate of one tenth of the smallest cd difference (0.0007) is not shown to hold."
+    },
+    "against_gates": {
+      "verification": "STAR-CCM+ cd passes. AcuSolve cd passes on order and GCI, pending its iteration error.",
+      "cross_solver": "cd on the finest meshes: 1.3395 +- 0.0077 (STAR-CCM+) and 1.3459 +- 0.0070 (AcuSolve). Difference 0.0064, inside the sum of the two bands 0.0147: the solvers agree.",
+      "expected": "both sit 7.7 to 8.2 % above the Saha correlation (1.244), fifteen times their GCI: discretization does not explain the gap. Candidates: the domain (inflow at 5 D, 1 % blockage) or the correlation and its secondary source."
+    }
+  }
+}

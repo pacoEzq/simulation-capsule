@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.20 (on main)
+
+### The cube trial, and two capsules built by the chain
+
+`cases/cube/` holds the cube trial: on the cube at Re 300, solved in STAR-CCM+ and in AcuSolve, two models read either the capsule or the raw data with code, 16 sessions with the same questions, a key frozen beforehand and blind scoring. The report, the questions, the keys, the messages, the anonymous answers, the scoring, the arbitration and the measures are there in English. The STAR-CCM+ capsule the readers of the capsule arm were given is published as `examples/capsule_cube_re0300_spec018`, and the Part 2 aerofoil built again from its card by the public chain as `examples/capsule_naca0012_aoa5_xtr`; the capsules published before keep their names and contents.
+
 ## 0.20 (2026-12-08)
 
 ### The package an adapter leaves, the time step, and two definitions

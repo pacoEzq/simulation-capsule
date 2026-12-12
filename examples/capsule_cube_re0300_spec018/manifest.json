@@ -1,0 +1,650 @@
+{
+  "capsule": "capsule_cube_re0300_spec018",
+  "spec_version": "0.18",
+  "produced": "20261208T150907Z",
+  "written_by": "extract_capsule.py",
+  "card_source": "user",
+  "card": {
+    "file": "card.json",
+    "sha256": "fe8376b0e510eb9d9d4d98bf2f8cd8c8012391e0e7a6113a36128e897bbf1fe2",
+    "version": 0
+  },
+  "body": {
+    "alias": "cube_re0300_spec018",
+    "length": {
+      "symbol": "D",
+      "meaning": "cube edge",
+      "source": "read"
+    },
+    "velocity": {
+      "symbol": "U",
+      "meaning": "inlet speed",
+      "source": "read"
+    },
+    "group": {
+      "symbol": "Re",
+      "value": 300,
+      "definition": "rho*U*D/mu",
+      "source": "read"
+    },
+    "regime": {
+      "value": "steady segregated solver, no_steady_state at iteration 15000",
+      "source": "read"
+    },
+    "formation": {
+      "scalars": "iteration_mean over iterations 1001 to 15000",
+      "fields": "instantaneous at iteration 15000",
+      "source": "read"
+    },
+    "colormap": "viridis"
+  },
+  "adapter": {
+    "adapter": "starccm",
+    "solver": "Simcenter STAR-CCM+",
+    "version": "2606",
+    "build": "21.04.007",
+    "platform": "linux-x86_64-2.28",
+    "precision": "double",
+    "sim": {
+      "file": "cube_re0300_xtr.sim",
+      "sha256": "70b4b6b727cd467943cb4cbe257c2d11ce9c9bda3c00a86b06870bfb0a24bb29"
+    },
+    "chain": [
+      {
+        "file": "station_builder",
+        "path": "adapters/starccm/station_builder.java",
+        "sha256": "7812f9b3adc12ab6f2030477b46cb4bbf25c7b2d68fac91e25254f7e141cecb8"
+      },
+      {
+        "file": "output_exporter",
+        "path": "adapters/starccm/output_exporter.java",
+        "sha256": "c6c9a9ab2cc029a1ca07d73436044e29a7c83dec99c844580b6b4ed7b53f07f1"
+      },
+      {
+        "file": "object_audit",
+        "path": "adapters/starccm/object_audit.java",
+        "sha256": "9551b819546baa36af6a17b14db574f8241d37fbbe84037afd47d4e16e625edb"
+      },
+      {
+        "file": "manifest_writer",
+        "path": "adapters/starccm/manifest_writer.java",
+        "sha256": "f95ec98aaec6b66caadf7923bbad3845b15f48cf5e4877ef1b53ad5a9f2c66e0"
+      }
+    ],
+    "mesh": {
+      "cells": 501860
+    },
+    "images": [
+      {
+        "file": "planes/plane_y0.png",
+        "colorbar": {
+          "range": [
+            -1.985999945901826,
+            1.0379701283136693
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      },
+      {
+        "file": "planes/plane_x1.png",
+        "colorbar": {
+          "range": [
+            -0.27327375507185625,
+            -0.009150844103804325
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      },
+      {
+        "file": "planes/plane_x2.png",
+        "colorbar": {
+          "range": [
+            -0.20526228288103013,
+            -0.009758470826563496
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      },
+      {
+        "file": "planes/plane_x4.png",
+        "colorbar": {
+          "range": [
+            -0.011081237307685038,
+            0.05332185102405514
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      },
+      {
+        "file": "views/view_cp_body.png",
+        "colorbar": {
+          "range": [
+            -2.8,
+            1.1
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2"
+      }
+    ],
+    "audit": {
+      "result": "PASS",
+      "summary": {
+        "owned": 19,
+        "other": 180,
+        "missing_owned": []
+      }
+    }
+  },
+  "repo": {
+    "url": "https://github.com/pacoEzq/simulation-capsule",
+    "commit": "06d00f9"
+  },
+  "planes": [
+    {
+      "file": "planes/plane_y0.csv",
+      "axis": "y_D",
+      "value": 0.0,
+      "grid": [
+        33,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 429,
+      "rows_written": 415,
+      "missing_in_body": 14,
+      "columns": [
+        "x_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 15000",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "bbb38fd570632132d33bb02ec1b12fa56203ab69b342ba382ba960e556a3c7b7",
+      "sha256": "e2e3631c2c80ac836a55ba2be7391f4327b00607d120d7fc0ca2c37f756784b6",
+      "png": {
+        "file": "planes/plane_y0.png",
+        "sha256": "ed817b7c8cc06e5217a750212e36edad6d7c3f7486a0f3c98dbf28834ff1a9c5",
+        "recipe": {
+          "file": "planes/plane_y0.png",
+          "part": "section_y0",
+          "scene": "LLM_plane_cp",
+          "displayer": "LLM_disp_plane_cp",
+          "field": "cp",
+          "values": "interpolated",
+          "values_text": "values interpolated to the nodes",
+          "camera": {
+            "focal_point": [
+              2.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              2.0,
+              -20.0,
+              0.0
+            ],
+            "view_up": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "parallel_scale": 1.5,
+            "projection": 1
+          },
+          "colorbar": {
+            "range": [
+              -1.985999945901826,
+              1.0379701283136693
+            ],
+            "levels": 32,
+            "clip": "0",
+            "labels": 3,
+            "label_format": "%-6.3g",
+            "contour_style": "1",
+            "colormap": "viridis"
+          },
+          "background": "#f2f2f2",
+          "plate": {
+            "width": 1024,
+            "height": 639,
+            "field": [
+              984,
+              369
+            ],
+            "field_at": [
+              20,
+              148
+            ],
+            "colorbar_side": "bottom",
+            "title_lines": 4
+          },
+          "export": {
+            "call": "printAndWait(field, 1, 984, 369), composed to 1024x639 by CapsulePlate.render"
+          },
+          "title": "capsule_cube_re0300_spec018, plane y0 seen from -y, +x right, +z up\ncp\nrange -1.99 to 1.04\ninstantaneous at iteration 15000"
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x1.csv",
+      "axis": "x_D",
+      "value": 1.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 15000",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "4b9983fb3c3bbf4a5267959268e7044697413e83743df35f761664c1f96f524b",
+      "sha256": "11838ff826ea5a9381a7115f68261a38179ff2381bcd2f4f98af4f6fcbcf89e9",
+      "png": {
+        "file": "planes/plane_x1.png",
+        "sha256": "029316187f9b5dbebfd3cb03fb6acfe442221e4176682db98b02ad9e46db7910",
+        "recipe": {
+          "file": "planes/plane_x1.png",
+          "part": "section_x1",
+          "scene": "LLM_plane_cp",
+          "displayer": "LLM_disp_plane_cp",
+          "field": "cp",
+          "values": "interpolated",
+          "values_text": "values interpolated to the nodes",
+          "camera": {
+            "focal_point": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              21.0,
+              0.0,
+              0.0
+            ],
+            "view_up": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "parallel_scale": 1.5,
+            "projection": 1
+          },
+          "colorbar": {
+            "range": [
+              -0.27327375507185625,
+              -0.009150844103804325
+            ],
+            "levels": 32,
+            "clip": "0",
+            "labels": 3,
+            "label_format": "%-6.3g",
+            "contour_style": "1",
+            "colormap": "viridis"
+          },
+          "background": "#f2f2f2",
+          "plate": {
+            "width": 828,
+            "height": 1024,
+            "field": [
+              754,
+              754
+            ],
+            "field_at": [
+              37,
+              148
+            ],
+            "colorbar_side": "bottom",
+            "title_lines": 4
+          },
+          "export": {
+            "call": "printAndWait(field, 1, 754, 754), composed to 828x1024 by CapsulePlate.render"
+          },
+          "title": "capsule_cube_re0300_spec018, plane x1 seen from +x, +y right, +z up\ncp\nrange -0.27 to -0.01\ninstantaneous at iteration 15000"
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x2.csv",
+      "axis": "x_D",
+      "value": 2.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 15000",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "924c8faede86396886a8ae82d8c27dea79258d999f2d33d8aa6c37ee01df5e77",
+      "sha256": "0b830fd3088d657ac6924ccac863158a8e202b0cd4c3c6126656c632da058331",
+      "png": {
+        "file": "planes/plane_x2.png",
+        "sha256": "d285386f8b05a7586c30618c7c0791eaafa45461b4058bc50e0bd2d4812fb055",
+        "recipe": {
+          "file": "planes/plane_x2.png",
+          "part": "section_x2",
+          "scene": "LLM_plane_cp",
+          "displayer": "LLM_disp_plane_cp",
+          "field": "cp",
+          "values": "interpolated",
+          "values_text": "values interpolated to the nodes",
+          "camera": {
+            "focal_point": [
+              2.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              22.0,
+              0.0,
+              0.0
+            ],
+            "view_up": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "parallel_scale": 1.5,
+            "projection": 1
+          },
+          "colorbar": {
+            "range": [
+              -0.20526228288103013,
+              -0.009758470826563496
+            ],
+            "levels": 32,
+            "clip": "0",
+            "labels": 3,
+            "label_format": "%-6.3g",
+            "contour_style": "1",
+            "colormap": "viridis"
+          },
+          "background": "#f2f2f2",
+          "plate": {
+            "width": 828,
+            "height": 1024,
+            "field": [
+              754,
+              754
+            ],
+            "field_at": [
+              37,
+              148
+            ],
+            "colorbar_side": "bottom",
+            "title_lines": 4
+          },
+          "export": {
+            "call": "printAndWait(field, 1, 754, 754), composed to 828x1024 by CapsulePlate.render"
+          },
+          "title": "capsule_cube_re0300_spec018, plane x2 seen from +x, +y right, +z up\ncp\nrange -0.21 to -0.01\ninstantaneous at iteration 15000"
+        }
+      }
+    },
+    {
+      "file": "planes/plane_x4.csv",
+      "axis": "x_D",
+      "value": 4.0,
+      "grid": [
+        13,
+        13
+      ],
+      "spacing": "0.25",
+      "rows_expected": 169,
+      "rows_written": 169,
+      "missing_in_body": 0,
+      "columns": [
+        "y_D",
+        "z_D",
+        "cp",
+        "u_over_U",
+        "v_over_U",
+        "w_over_U"
+      ],
+      "formation": "instantaneous at iteration 15000",
+      "source": "read",
+      "why": null,
+      "sha256_raw": "aa1154b77ea6433e8c2440c4a02c9d3a09973d7cec3fc900e2508066d462e0b2",
+      "sha256": "4f9e638f905218495fdb950ed285a12a40c02fb9617353595c8f59ba1ad94bea",
+      "png": {
+        "file": "planes/plane_x4.png",
+        "sha256": "ae5a8da6e3deb23f653688030b66c1e5b33eff2351fe74cb8c925dea373a0ab5",
+        "recipe": {
+          "file": "planes/plane_x4.png",
+          "part": "section_x4",
+          "scene": "LLM_plane_cp",
+          "displayer": "LLM_disp_plane_cp",
+          "field": "cp",
+          "values": "interpolated",
+          "values_text": "values interpolated to the nodes",
+          "camera": {
+            "focal_point": [
+              4.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              24.0,
+              0.0,
+              0.0
+            ],
+            "view_up": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "parallel_scale": 1.5,
+            "projection": 1
+          },
+          "colorbar": {
+            "range": [
+              -0.011081237307685038,
+              0.05332185102405514
+            ],
+            "levels": 32,
+            "clip": "0",
+            "labels": 3,
+            "label_format": "%-6.3g",
+            "contour_style": "1",
+            "colormap": "viridis"
+          },
+          "background": "#f2f2f2",
+          "plate": {
+            "width": 828,
+            "height": 1024,
+            "field": [
+              754,
+              754
+            ],
+            "field_at": [
+              37,
+              148
+            ],
+            "colorbar_side": "bottom",
+            "title_lines": 4
+          },
+          "export": {
+            "call": "printAndWait(field, 1, 754, 754), composed to 828x1024 by CapsulePlate.render"
+          },
+          "title": "capsule_cube_re0300_spec018, plane x4 seen from +x, +y right, +z up\ncp\nrange -0.01 to 0.05\ninstantaneous at iteration 15000"
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "views/view_cp_body.png",
+      "question": "Where does the flow push and where does it pull on the body surface?",
+      "field": "cp",
+      "parts": "cube_back, cube_bottom, cube_front, cube_left, cube_right, cube_top",
+      "colorbar": {
+        "range": [
+          -2.8,
+          1.1
+        ],
+        "colormap": "viridis"
+      },
+      "camera": {
+        "focal_point": [
+          0.07,
+          0.099,
+          -0.008
+        ],
+        "position": [
+          37.781,
+          -25.043,
+          20.107
+        ],
+        "view_up": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "parallel_scale": 0.988,
+        "projection": 1
+      },
+      "formation": "instantaneous at iteration 15000",
+      "source": "read",
+      "why": null,
+      "sha256": "4f06a8b9e6a8f8c1ab8ee3c821bd37e2642107691c2e9b1b5e7c808e88ec1d48",
+      "recipe": {
+        "file": "views/view_cp_body.png",
+        "scene": "view_cp_body",
+        "displayer": "disp_cp_body",
+        "field": "cp",
+        "part": "cube_back, cube_bottom, cube_front, cube_left, cube_right, cube_top",
+        "camera": {
+          "focal_point": [
+            0.07,
+            0.099,
+            -0.008
+          ],
+          "position": [
+            37.781,
+            -25.043,
+            20.107
+          ],
+          "view_up": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "parallel_scale": 0.988,
+          "projection": 1
+        },
+        "colorbar": {
+          "range": [
+            -2.8,
+            1.1
+          ],
+          "levels": 32,
+          "clip": "0",
+          "labels": 3,
+          "label_format": "%-6.3g",
+          "contour_style": "1",
+          "colormap": "viridis"
+        },
+        "background": "#f2f2f2",
+        "title": "capsule_cube_re0300_spec018, view cp_body\ncp\nfixed range -2.8 to 1.1, clamped\ninstantaneous at iteration 15000",
+        "question": "Where does the flow push and where does it pull on the body surface?",
+        "plate": {
+          "width": 1024,
+          "height": 980,
+          "field": [
+            984,
+            710
+          ],
+          "field_at": [
+            20,
+            148
+          ],
+          "colorbar_side": "bottom",
+          "title_lines": 4
+        },
+        "export": {
+          "call": "printAndWait(field, 1, 984, 710), composed to 1024x980 by CapsulePlate.render"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "colormap_lightness_monotonic": true,
+    "stations": 4,
+    "views": 1
+  },
+  "tokens": {
+    "tool": "capsule_ledger.py",
+    "eol": "LF",
+    "files": {
+      "manifest.json": 8090,
+      "planes/plane_x1.csv": 4568,
+      "planes/plane_x1.png": 1000,
+      "planes/plane_x2.csv": 4578,
+      "planes/plane_x2.png": 1000,
+      "planes/plane_x4.csv": 4450,
+      "planes/plane_x4.png": 1000,
+      "planes/plane_y0.csv": 10789,
+      "planes/plane_y0.png": 1000,
+      "setup.txt": 13766,
+      "summary.json": 3791,
+      "views/view_cp_body.png": 1000
+    },
+    "total": 55032
+  }
+}

@@ -108,6 +108,19 @@ the series and have no probe record.
 | [`capsule_cube_re0100_acu`](capsule_cube_re0100_acu.md) | Cube, Re 100, laminar, AcuSolve | `setup.txt`, `summary.json`, `manifest.json`, `planes/`, `views/` | [`capsule_cube_re0100`](capsule_cube_re0100.md) |
 | [`capsule_cube_re0300_acu`](capsule_cube_re0300_acu.md) | Cube, Re 300, laminar, AcuSolve | `setup.txt`, `summary.json`, `manifest.json`, `planes/`, `views/` | [`capsule_cube_re0300`](capsule_cube_re0300.md) |
 
+## Built with the extractor chain
+
+Two capsules made by the public chain, the adapter in
+[`adapters/starccm/`](../adapters/starccm/README.md) and
+`tools/extract_capsule.py`, for cases that already have a capsule here. They
+keep their own names because they hold different things: the earlier ones stay
+as they were published.
+
+| Capsule | Case | Layers present | Built for |
+|---------|------|----------------|-----------|
+| [`capsule_cube_re0300_spec018`](capsule_cube_re0300_spec018.md) | Cube, Re 300, laminar | `setup.txt`, `summary.json`, `manifest.json`, `planes/`, `views/` | [the cube trial](../cases/cube/README.md), arm A |
+| [`capsule_naca0012_aoa5_xtr`](capsule_naca0012_aoa5_xtr.md) | NACA 0012, 5 degrees, Re 1e6 | `setup.txt`, `summary.json`, `manifest.json`, `views/` | the chain from a card |
+
 ## What they cost
 
 Between 12,000 and 110,000 counted tokens for the capsules of Parts 2 to 6b,

@@ -1,0 +1,59 @@
+{
+  "case": "naca0012_aoa5",
+  "environment": {
+    "solver": "Simcenter STAR-CCM+",
+    "version": "2606",
+    "build": "21.04.007",
+    "platform": "linux-x86_64-2.28",
+    "precision": "double"
+  },
+  "regime": {
+    "reynolds_number": 1000000.0,
+    "mach_number": 0.043,
+    "angle_of_attack_deg": 5.0,
+    "turbulence_model": "SST (Menter) K-Omega"
+  },
+  "reference": {
+    "chord_m": 1.0,
+    "velocity_m_per_s": 15.0,
+    "density_kg_per_m3": 1.18,
+    "viscosity_pa_s": 1.77e-05,
+    "area_m2": 1.0,
+    "area_note": "chord x unit depth"
+  },
+  "forces": {
+    "cl": 0.52776,
+    "cd": 0.012305,
+    "cd_pressure": 0.0042204,
+    "cd_friction": 0.0080843,
+    "cm_quarter_chord": -0.0042827,
+    "lift_to_drag": 42.89
+  },
+  "surface": {
+    "cp_stagnation": 0.99901,
+    "cp_min": -1.8065
+  },
+  "wall": {
+    "yplus_max": 1.3368,
+    "yplus_avg": 0.51152
+  },
+  "conservation": {
+    "mass_imbalance_fraction": 5e-13
+  },
+  "convergence": {
+    "iterations": 2285,
+    "monitors_flat": true,
+    "residuals": {
+      "continuity": 3.97e-07,
+      "x_momentum": 2.62e-06,
+      "y_momentum": 2.05e-07,
+      "tke": 3.79e-11,
+      "sdr": 2e-11
+    }
+  },
+  "mesh": {
+    "cell_count": 65885,
+    "dimension": "2D",
+    "farfield_radius_chords": 50
+  }
+}

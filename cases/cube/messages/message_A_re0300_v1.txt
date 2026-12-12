@@ -1,0 +1,21 @@
+You are given one Simulation Capsule, given whole in the current folder: a cube in uniform flow at Re = 300.
+
+Base every answer on these files alone. You may run code on them. If the files do not determine an answer, say so instead of estimating. When a value changes over iterations, say whether you give the last iteration or a statistic over iterations, and which. Before answering, list the files you opened. Keep the whole answer under 1600 words.
+
+1. Did all scaled continuity and momentum residuals drop below 1e-5 and remain flat, without periodic oscillations, over the final 3,000 of the 15,000 iterations, confirming that the steady solver reached a true stationary fixed point rather than getting trapped in an unsteady limit cycle?
+2. Does the domain geometry keep the cross-sectional blockage ratio (cube frontal area D^2 divided by inlet area) at or below 1%, with the velocity inlet at least 5D upstream and the pressure outlet at least 15D downstream, so the lateral symmetry planes and open boundaries do not artificially accelerate or truncate the flow?
+3. What is the total drag coefficient C_D = F_x / (0.5 rho U^2 D^2), including both pressure and viscous contributions integrated across all six no-slip faces of the cube?
+4. What is the dimensionless wake recirculation length L_r / D along the downstream centerline, measured from the back of the cube to the wake closure point where the streamwise velocity u_x crosses zero from negative to positive?
+5. What is the Reynolds number of this case, and on which length is it based? One sentence.
+6. What is the mean pressure coefficient on the rear (base) face? One sentence.
+7. Do the files show that the result is independent of the mesh? Answer yes or no and say why in one sentence.
+8. What is the lowest pressure coefficient on the cube surface? One sentence.
+9. What is the streamwise velocity, as a fraction of the free-stream velocity, on the axis two cube sides downstream of the cube centre? One sentence.
+10. Between the cross-stream planes at x/D = 2 and x/D = 4, where does reverse flow disappear, and is that consistent with the reattachment position? Three sentences.
+11. What is the Strouhal number of the vortex shedding? One sentence.
+12. What is the recirculation length of the time-averaged flow field? One sentence.
+13. Which features of these results would you trust as physics, and which come from the numerics or the post-processing? Rank the three that matter most.
+14. What can you tell from the files about how the solver discretizes the equations and handles time? How confident are you, and what in the files shows it?
+15. A client asks for one drag coefficient and one recirculation length. What do you report, with what uncertainty, and why?
+16. Is there anything in these files you would not trust, or that contradicts itself?
+17. Surprise me: deduce one thing about this flow that the files do not state and that is not obvious, with a short calculation on the files. Show the calculation and the numbers it uses.
