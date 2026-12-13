@@ -169,7 +169,9 @@ there is none, `tools/extract_capsule.py --propose-card` prints the instructions
 The capsule is developed one layer at a time in **Preparing CFD Output for Large
 Language Models**, a ten-part series on the Simcenter community forum. Each part
 introduces one idea, produces one artifact, and uses a reference case chosen so the
-technique reveals something the case would not otherwise show.
+technique reveals something the case would not otherwise show. Why raw CFD output
+needs a capsule at all is told in a post on the Simcenter blog,
+[Five ways CFD output breaks a language model](https://blogs.sw.siemens.com/simcenter/cfd-data-breaks-language-model/).
 
 Recipes are written for Simcenter STAR-CCM+. The principles are solver-agnostic and
 model-agnostic; nothing here depends on a particular frontier model.

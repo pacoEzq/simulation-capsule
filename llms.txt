@@ -33,6 +33,7 @@ The format is defined by a tutorial series published on the Siemens Simcenter co
 
 ## Optional
 
+- [Five ways CFD output breaks a language model](https://blogs.sw.siemens.com/simcenter/cfd-data-breaks-language-model/): a post on the Simcenter blog on why raw CFD output needs a capsule.
 - [docs/side-runs/](https://github.com/pacoEzq/simulation-capsule/blob/main/docs/side-runs/README.md): Side Runs, articles outside the series, each listed with the capsule it starts from.
 - [examples/](https://github.com/pacoEzq/simulation-capsule/tree/main/examples): example capsules.
 - [macros/](https://github.com/pacoEzq/simulation-capsule/tree/main/macros): Simcenter STAR-CCM+ macros that produce capsule artifacts.
