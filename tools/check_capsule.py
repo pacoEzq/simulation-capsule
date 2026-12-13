@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.20"
-TOOL_VERSION = "1.21"
+SPEC_VERSION = "0.21"
+TOOL_VERSION = "1.22"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -191,6 +191,7 @@ SINCE_0_16 = (0, 16)
 SINCE_0_17 = (0, 17)
 SINCE_0_19 = (0, 19)
 SINCE_0_20 = (0, 20)
+SINCE_0_21 = (0, 21)
 # SPEC 3.6 since 0.19: how a table of a field took its values at the nodes.
 POINT_SAMPLING = ("values of the cell holding each node",
                   "values interpolated to the nodes",
@@ -2878,6 +2879,64 @@ def check_time_step(root, entries):
     return check
 
 
+# SPEC 4.9.2 since 0.21: wavelength_L is taken on the nodes of the
+# decomposition, those of region, and modes.json says so.
+WAVELENGTH_NODES = "region"
+
+
+def mode_suffixes(root, files):
+    """The column suffixes of the station tables in modes/: v for m01_v."""
+    found = set()
+    for name in files:
+        if not re.match(r"^modes/modes_[A-Za-z0-9_]+\.csv$", name):
+            continue
+        try:
+            text, _ = read_text(os.path.join(root, name))
+        except (ValueError, OSError):
+            continue
+        for line in text.splitlines():
+            if line.strip() and not line.startswith("#"):
+                for column in line.strip().split(","):
+                    match = re.match(r"^m[0-9]+_(.+)$", column.strip())
+                    if match:
+                        found.add(match.group(1))
+                break
+    return found
+
+
+def check_mode_wavelength(root, entries):
+    check = Check("mode_wavelength", "The modes say how the wavelength of "
+                  "a pair was taken", "SPEC 4.9.2")
+    rel = "modes/modes.json"
+    data = load_json(root, rel)
+    if not isinstance(data, dict):
+        check.skip("no modes/modes.json")
+        return check
+    flag = since(check, root, SINCE_0_21)
+    block = data.get("wavelength")
+    if not isinstance(block, dict):
+        flag("modes.json without wavelength: the component, the nodes and "
+             "the amplitude fraction wavelength_L was taken over", rel)
+        return check
+    component = block.get("component")
+    suffixes = mode_suffixes(root, [e.replace("\\", "/") for e in entries])
+    if not (isinstance(component, str) and component.strip()):
+        flag("wavelength/component is %r, not the component whose phase "
+             "is followed" % (component,), rel)
+    elif suffixes and component not in suffixes:
+        flag("wavelength/component is %r, not a column suffix of the "
+             "stations (%s)" % (component, ", ".join(sorted(suffixes))), rel)
+    nodes = block.get("nodes")
+    if nodes != WAVELENGTH_NODES:
+        flag("wavelength/nodes is %r, not 'region', the nodes of the "
+             "decomposition" % (nodes,), rel)
+    fraction = block.get("amplitude_fraction")
+    if not (is_number(fraction) and 0 < fraction < 1):
+        flag("wavelength/amplitude_fraction is %r, not a fraction between "
+             "0 and 1" % (fraction,), rel)
+    return check
+
+
 CHECKS = [
     check_root,
     check_required_files,
@@ -2905,6 +2964,7 @@ CHECKS = [
     check_time_step,
     check_candidates,
     check_transient_layers,
+    check_mode_wavelength,
     check_layers_recorded,
     check_reference_block,
     check_dimensional_flags,

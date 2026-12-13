@@ -1045,6 +1045,42 @@ def v020_results(root):
                               check_capsule.check_time_step(root, entries))}
 
 
+def build_v021(root, bad=False, declared="0.21", crlf=False, absent=False,
+               component="v"):
+    """A periodic capsule with modes/ and what SPEC 0.21 adds: how the
+    wavelength of a pair was taken."""
+    build_transient(root, crlf=crlf)
+    end = "\r\n" if crlf else "\n"
+
+    def rewrite(rel, change):
+        target = os.path.join(root, *rel.split("/"))
+        with open(target, "rb") as handle:
+            doc = json.loads(handle.read().decode("utf-8"))
+        change(doc)
+        with open(target, "wb") as handle:
+            handle.write((json.dumps(doc, indent=1) + "\n")
+                         .replace("\n", end).encode("utf-8"))
+
+    def declare(doc):
+        doc["spec_version"] = declared
+
+    def wavelength(doc):
+        if absent:
+            return
+        doc["wavelength"] = {"component": "" if bad else component,
+                             "nodes": "tabulated" if bad else "region",
+                             "amplitude_fraction": 1.5 if bad else 0.5}
+
+    rewrite("manifest.json", declare)
+    rewrite("modes/modes.json", wavelength)
+
+
+def v021_results(root):
+    entries = check_capsule.walk_capsule(root)
+    check = check_capsule.check_mode_wavelength(root, entries)
+    return {check.id: check}
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -1165,6 +1201,17 @@ def main():
                                        "capsule_cylinder_re0100")
             build_v020(v020[label], **options)
         v020_bad = v020["bad"]
+        v021 = {}
+        for label, options in (
+                ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"bad": True}),
+                ("bad_crlf", {"bad": True, "crlf": True}),
+                ("absent", {"absent": True}),
+                ("suffix", {"component": "v_over_U"}),
+                ("before", {"absent": True, "declared": "0.20"})):
+            v021[label] = os.path.join(workspace, "v021_" + label,
+                                       "capsule_transient")
+            build_v021(v021[label], **options)
+        v021_bad = v021["bad"]
         broken_table = {"sha256": {"base_table": sha256_hex(b"only one")},
                         "area_source": "guessed", "window": {"x": [1.5, -0.5]},
                         "area_evaluated": 0, "area_unmatched": None,
@@ -1391,7 +1438,7 @@ def main():
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
-                     v016_bad, v017_bad, v019_bad, v020_bad):
+                     v016_bad, v017_bad, v019_bad, v020_bad, v021_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2279,6 +2326,54 @@ def main():
                             "what 0.20 asks, as information: %s" % told)
         else:
             print("PASS  a capsule that declares 0.19 is told what 0.20 "
+                  "asks and fails nothing")
+
+        # 17. What 0.21 adds.
+        for label in ("ok", "crlf"):
+            got = v021_results(v021[label])
+            wrong = {k: (c.status(True), c.findings) for k, c in got.items()
+                     if c.status(True) != "PASS" or c.findings}
+            if wrong:
+                failures.append("a 0.21 capsule in order (%s) should pass "
+                                "mode_wavelength: %s" % (label, wrong))
+            else:
+                print("PASS  a 0.21 capsule in order passes mode_wavelength "
+                      "strict (%s)" % label)
+        wanted = {"bad": ["wavelength/component is",
+                          "wavelength/nodes is 'tabulated'",
+                          "wavelength/amplitude_fraction is 1.5"],
+                  "bad_crlf": ["wavelength/component is",
+                               "wavelength/nodes is 'tabulated'",
+                               "wavelength/amplitude_fraction is 1.5"],
+                  "absent": ["modes.json without wavelength"],
+                  "suffix": ["wavelength/component is 'v_over_U', not a "
+                             "column suffix"]}
+        said021 = {}
+        for label, words in wanted.items():
+            check = v021_results(v021[label])["mode_wavelength"]
+            said021[label] = sorted(f["message"] for f in check.findings)
+            missed = [w for w in words
+                      if not any(w in m for m in said021[label])]
+            if missed:
+                failures.append("0.21 fixture (%s) missed %s in %s"
+                                % (label, missed, said021[label]))
+            elif (check.status(), check.status(True)) != ("WARN", "FAIL"):
+                failures.append("0.21 findings (%s) should warn and fail "
+                                "strict: %s" % (label, check.status(True)))
+        if said021.get("bad") != said021.get("bad_crlf"):
+            failures.append("CRLF changes the 0.21 findings")
+        elif not any("0.21 fixture" in f or "0.21 findings" in f
+                     for f in failures):
+            print("PASS  a wavelength missing or out of form warns, fails "
+                  "strict, the same with CRLF line ends")
+        check = v021_results(v021["before"])["mode_wavelength"]
+        told = check.findings
+        if check.status(True) == "FAIL" or not told \
+                or any(f["severity"] != check_capsule.INFO for f in told):
+            failures.append("a capsule that declares 0.20 should be told "
+                            "what 0.21 asks, as information: %s" % told)
+        else:
+            print("PASS  a capsule that declares 0.20 is told what 0.21 "
                   "asks and fails nothing")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)

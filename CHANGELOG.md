@@ -2,9 +2,13 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.20 (on main)
+## 0.21 (2026-12-13)
 
-### The cube trial, and two capsules built by the chain
+### The wavelength of a pair of modes
+
+`wavelength_L` is taken on the nodes of the decomposition, and `modes.json` declares in `wavelength` the component whose phase it follows, by its column suffix, the nodes and the amplitude fraction (4.9.2). The text said the tabulated nodes; the chain never used them. On the published cylinder the median over the 620 nodes of the station gives 4.92 D, and the chain's 28,856 nodes give the published 5.065: the calculation and the capsule stay as they are, and the text now says what the chain does. New check `mode_wavelength`: `check_capsule.py` 1.22 declares SPEC 0.21 and runs thirty-six. No capsule in the repository declares 0.21, so none changes its result.
+
+### The cube trial, and two capsules built by the chain (2026-12-13)
 
 `cases/cube/` holds the cube trial: on the cube at Re 300, solved in STAR-CCM+ and in AcuSolve, two models read either the capsule or the raw data with code, 16 sessions with the same questions, a key frozen beforehand and blind scoring. The report, the questions, the keys, the messages, the anonymous answers, the scoring, the arbitration and the measures are there in English. The STAR-CCM+ capsule the readers of the capsule arm were given is published as `examples/capsule_cube_re0300_spec018`, and the Part 2 aerofoil built again from its card by the public chain as `examples/capsule_naca0012_aoa5_xtr`; the capsules published before keep their names and contents.
 

@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.20. Draft.**
+**Version 0.21. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -1582,10 +1582,11 @@ the published order. Outside pairs, modes go in decreasing energy.
 **`modes.json`.**
 
 ```
-modes.json { method, fields, reference, window_tU_over_L, n_periods, samples, region, inner_product, normalisation, gauge, total_energy, modes, tabulated, drawn, closure, files }
+modes.json { method, fields, reference, window_tU_over_L, n_periods, samples, region, inner_product, normalisation, gauge, total_energy, modes, wavelength, tabulated, drawn, closure, files }
 samples { count, every_tU_over_L, per_period }
 region { x_L, y_L, grid, spacing, nodes_used, nodes_in_body }
 modes[] { mode, energy_fraction, cumulative, st, st_bin, pair, pair_energy_fraction, symmetry, symmetry_residual, wavelength_L }
+wavelength { component, nodes, amplitude_fraction }
 closure { rank, rms_max_abs_diff, probe_reconstruction }
 ```
 
@@ -1598,8 +1599,17 @@ the peak of the spectrum of `a_k` over the window; `st_bin` is the bin of
 `signals.json`. `symmetry` is `even` or `odd` about the body's own symmetry
 axis, with its residual, and is absent when the body has none.
 `wavelength_L` is the streamwise distance over which the phase of a pair,
-`atan2(m_k+1, m_k)`, turns once, the median over the tabulated nodes where
-the pair's amplitude exceeds half its maximum.
+`atan2(m_k+1, m_k)` of one component, turns once. It is taken on the nodes
+of the decomposition, those of `region`, and not on the tabulated ones. At
+each node with a neighbour on either side along the stream, the phase
+difference between the two neighbours gives a local wavelength;
+`wavelength_L` is the median over the nodes where the pair's amplitude,
+`hypot(m_k, m_k+1)` of that component, exceeds a fraction of its maximum
+over the region. `wavelength` declares the component, by its column suffix
+in `modes_<station>.csv` (`v` for `m<kk>_v`), the nodes and the fraction. A
+station holds only part of those nodes, so the same median over
+`modes_<station>.csv` is another number, and a reader cannot check
+`wavelength_L` from the capsule alone.
 `closure.rms_max_abs_diff` is the largest difference, over the station's
 nodes, between `sqrt(Σ energy_k m_k²)` over the tabulated modes and the rms
 of `planes/`; `closure.probe_reconstruction` gives, per probe, the share of
@@ -1733,7 +1743,8 @@ say why not (4.2.2), whether the manifest records the layers a capsule
 carries (4.8), whether the drift of a period is gated on its size
 (4.2.3), whether a value read at a point says how it was taken (3.6), whether an image declares its background (3.3), whether a card a model
 proposed says so and is signed (4.8), whether a transient run declares its
-time step (4.2) and the rules of section 3. It does
+time step (4.2), whether the modes say how the wavelength of a pair was
+taken (4.9.2) and the rules of section 3. It does
 not read
 archives, so run it on the expanded directory.
 
@@ -1771,6 +1782,7 @@ case before anything is corrected.
 | 0.18 | The budget in counted tokens, 95,000, and the ledger at measured rates (3.5). No new check: see below. |
 | 0.19 | The drift of the period: stated in `signals.json` (4.9.1) and gated between the two halves of a periodic run (4.2.3). How each value was taken in space, and the definition and sampling of derived quantities (3.6, 4.2). The layout of an image, its lettering and its background (3.3). Three new checks: see below. |
 | 0.20 | The package an adapter leaves, `pkg_<alias>`, is the one interface between a solver and the extractor (4.11). The time step and the Courant number of a transient run (4.2). `recirculation_length_D` defined, and a third way of taking a value, at the solver's nodes (3.6, 4.2). Three new checks: see below. |
+| 0.21 | The wavelength of a pair of modes is taken on the nodes of the decomposition, and `modes.json` declares how in `wavelength` (4.9.2). One new check: see below. |
 
 ### 0.3 → 0.4
 
@@ -2163,3 +2175,20 @@ case before anything is corrected.
   what 0.20 adds is counted only where `manifest.json` declares 0.20 or
   later (4.8); below it the three new checks report as information.
   `check_capsule.py` 1.21 declares 0.20.
+
+### 0.20 → 0.21
+
+- 4.9.2: `wavelength_L` is taken on the nodes of the decomposition, those
+  of `region`, and not on the tabulated ones, which the text named and the
+  chain never used. `modes.json` gains `wavelength`: the component whose
+  phase is followed, by its column suffix, the nodes and the amplitude
+  fraction. A reader cannot rebuild `wavelength_L` from a station. New
+  check `mode_wavelength`: a capsule with `modes/` declares `wavelength`,
+  with a component the columns of its stations carry, on the nodes of
+  `region`, with a fraction between 0 and 1.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None declares 0.21, and
+  what 0.21 adds is counted only where `manifest.json` declares 0.21 or
+  later (4.8); below it the new check reports as information.
+  `examples/capsule_cylinder_re0100_modes` declares 0.16 and keeps its
+  `wavelength_D` as published. `check_capsule.py` 1.22 declares 0.21.
