@@ -191,7 +191,7 @@ model-agnostic; nothing here depends on a particular frontier model.
 | 8a | [Transient Fields I, Time as Statistics: One Window of Whole Periods](https://community.sw.siemens.com/s/question/0D5Vb00001imOEMKA2/preparing-cfd-output-for-large-language-models-8a10-transient-fields-i-time-as-statistics-one-window-of-whole-periods) | no new file: every time statistic<br>in `summary.json` names its window<br>of whole periods and a halves test |
 | 8b | [Transient Fields I, Time as Statistics: the Cycle Through Its Phase and Its Spectrum](https://community.sw.siemens.com/s/question/0D5Vb00001l7xXkKAI/preparing-cfd-output-for-large-language-models-8b10-transient-fields-i-time-as-statistics-the-cycle-through-its-phase-and-its-spectrum) | `signals/` |
 | 9a | [Transient Fields II, Modes: a Field as Patterns and Coefficients](https://community.sw.siemens.com/s/question/0D5Vb00001obWbeKAE/preparing-cfd-output-for-large-language-models-9a10-transient-fields-ii-modes-a-field-as-patterns-and-coefficients) | `modes/` |
-| 9b | Transient fields II, modes: a pair is a wave that travels (not yet) | the pictures of `modes/`, `snapshots/` |
+| 9b | [Transient Fields II, Modes: Two Standing Patterns, One Travelling Wave](https://community.sw.siemens.com/s/question/0D5Vb00001qplBJKAY/preparing-cfd-output-for-large-language-models-9b10-transient-fields-ii-modes-two-standing-patterns-one-travelling-wave) | the pictures of `modes/`, `snapshots/` |
 | 10 | Confidentiality: what leaves the building (not yet) | `disclosure.json` |
 
 Part 6b runs alongside Part 6 rather than after it, and introduces the `diff`
@@ -264,8 +264,8 @@ form. That is the record, not a regression, and it is why the commands above nam
 ## Status
 
 The specification tracks the series and is incomplete by design: layers are
-specified as their tutorial publishes. Parts 1 to 9a are out (7a, 7b, 7c, 8a,
-8b), and Part 6b with them. Everything from `setup.txt` through `views/` is
+specified as their tutorial publishes. Parts 1 to 9 are out (7a, 7b, 7c, 8a,
+8b, 9a, 9b), and Part 6b with them. Everything from `setup.txt` through `views/` is
 settled, and so is the `diff` extension of 4.7. Section 4.8, the manifest, is
 still marked provisional. The transient layers, `signals/` and `modes/`
 included, and the disclosure audit are still moving.
