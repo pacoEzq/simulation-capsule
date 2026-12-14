@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.21 (on main)
+
+### Part 9b: its probe record (2026-12-14)
+
+`probes/part-9b_cylinder_re0100_modes.md` records the probe of Part 9b. Three readers were given the capsule of Part 9a whole, with a prompt that names no file and sets none aside, and were asked for the lag of the wave between two probes and the swing of u at one of them, each by two routes of their own choosing, for the vortices on the axis at peak lift, checked against the picture the capsule carries, and for a pair written without the convention. Two read the capsule. Both found the lag in `signals/` and in the pair, and saw that the two agree; both saw that the pair misses the second harmonic of u that `signals/` records; every graded field passed. The third never received the capsule, and the record says so.
+
 ## 0.21 (2026-12-13)
 
 ### The wavelength of a pair of modes
