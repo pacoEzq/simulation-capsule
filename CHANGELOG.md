@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.22 (on main)
+
+### Which SPEC each capsule in examples/ follows (2026-12-17)
+
+`examples/README.md` gives the version each capsule declares, and the workflow lists in the summary of every run how many findings of later versions each capsule carries: how far it stands from the current SPEC. The step is informational and never fails the run. No capsule changes.
+
 ## 0.22 (2026-12-17)
 
 ### The residuals a run stopped on

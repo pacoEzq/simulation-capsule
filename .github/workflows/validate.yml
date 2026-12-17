@@ -54,6 +54,25 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/check_capsule.py examples/capsule_*/ --strict | tee validation.txt
+      # examples/ is meant to show the current SPEC, but most capsules were built
+      # to an earlier one. The validator does not count what later versions
+      # ask; this step lists it, capsule by capsule, in the summary of the run,
+      # so the distance to the current SPEC is in view on every push.
+      # Informational: it never fails the job.
+      - name: Distance to the current SPEC
+        if: always()
+        run: |
+          {
+            echo "| Capsule | Built to | Findings of later versions |"
+            echo "|---|---|---|"
+            python3 tools/check_capsule.py examples/capsule_*/ | awk '
+              /^capsule: / { c = $2; noted = 0 }
+              /\[NOTE\] built to SPEC / {
+                v = $0; sub(/.*built to SPEC /, "", v); sub(/:.*/, "", v)
+                n = $0; sub(/.*: /, "", n); sub(/ finding.*/, "", n)
+                printf "| `%s` | %s | %s |\n", c, v, n; noted = 1 }
+              /^  RESULT: / { if (!noted) printf "| `%s` | current | 0 |\n", c }'
+          } >> "$GITHUB_STEP_SUMMARY" || true
       # Informational by design: SPEC 3.5 makes 60000 a target, not a gate.
       - name: Measure the token cost
         if: always()

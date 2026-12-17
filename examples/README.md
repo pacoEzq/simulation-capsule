@@ -3,6 +3,39 @@
 Complete capsules from the reference cases of the tutorial series, published as
 they were built, and two of the same cube from a second solver.
 
+## Which SPEC each capsule follows
+
+These capsules are meant to show the current SPEC, but most of them were built
+to an earlier version and are kept as they were built. Each declares its version
+in `spec_version` of `manifest.json`; where it declares none, because it has no
+manifest or none with that key, the validator reads it as built before 0.15.
+
+| Capsule | Declares |
+|---------|----------|
+| [`capsule_ahmed25_re1e6`](capsule_ahmed25_re1e6.md) | none |
+| [`capsule_cube_re0100`](capsule_cube_re0100.md) | 0.4 |
+| [`capsule_cube_re0100_acu`](capsule_cube_re0100_acu.md) | 0.18 |
+| [`capsule_cube_re0300`](capsule_cube_re0300.md) | 0.4 |
+| [`capsule_cube_re0300_acu`](capsule_cube_re0300_acu.md) | 0.18 |
+| [`capsule_cube_re0300_spec018`](capsule_cube_re0300_spec018.md) | 0.18 |
+| [`capsule_cube_re0600`](capsule_cube_re0600.md) | 0.4 |
+| [`capsule_cube_re1000`](capsule_cube_re1000.md) | 0.4 |
+| [`capsule_cube_re200`](capsule_cube_re200.md) | none |
+| [`capsule_cube_re3000`](capsule_cube_re3000.md) | 0.4 |
+| [`capsule_cylinder_re0100`](capsule_cylinder_re0100.md) | 0.7 |
+| [`capsule_cylinder_re0100_modes`](capsule_cylinder_re0100_modes.md) | 0.16 |
+| [`capsule_delta65_a13p3_re1e6`](capsule_delta65_a13p3_re1e6.md) | none |
+| [`capsule_jet_r2_re100`](capsule_jet_r2_re100.md) | none |
+| [`capsule_naca0012_aoa5`](capsule_naca0012_aoa5.md) | none |
+| [`capsule_naca0012_aoa5_xtr`](capsule_naca0012_aoa5_xtr.md) | 0.20 |
+| [`capsule_naca0012_aoa7`](capsule_naca0012_aoa7.md) | none |
+
+The validator holds each capsule to the rules of the version it declares. What
+later versions ask is reported as information and not counted (SPEC 4.8). The
+workflow lists it on every push, capsule by capsule, in the summary of the run:
+the number of findings of later versions is how far each capsule stands from the
+current SPEC.
+
 ## Why these are not all the same shape
 
 A capsule grows one layer at a time, and each of these was assembled for the
