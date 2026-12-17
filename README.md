@@ -13,7 +13,8 @@ the run and answer questions about both.
 
 [Why a Simulation Capsule, in Five Steps](docs/why-a-capsule/README.md) is the long form of
 that sentence: the argument, the figures and what language models did with a
-capsule.
+capsule. The short form is a post on the Simcenter blog,
+[Five ways CFD output breaks a language model](https://blogs.sw.siemens.com/simcenter/cfd-data-breaks-language-model/).
 
 The format is defined by a tutorial series published on the Siemens Simcenter
 community forum. The forum renders client side and is hard to index; this README
@@ -45,8 +46,10 @@ random instants within 1% of each signal's swing, the other 34 of 36.
 stated that the side of the wake deficit could not be read from the planes. It
 was the one field both missed.
 
-These are review records, not benchmarks. No other input format was tested on
-the same questions. [Why a Simulation Capsule, in Five Steps](docs/why-a-capsule/README.md)
+These are review records, not benchmarks. One trial put one set of questions to
+two inputs: in [the cube trial](cases/cube/README.md), readers given the raw
+output and code scored as well as readers given the capsule, 16.25 against 16.00
+of 17 on average, at 1.7 times the cost and nearly twice the time. [Why a Simulation Capsule, in Five Steps](docs/why-a-capsule/README.md)
 goes through the other records, with figures and with what the record does not
 show.
 
@@ -80,8 +83,10 @@ frequency of the lift, `temporal.st` in `summary.json`, instead of the drag line
 A finished CFD case is gigabytes. Cells, fields, reports, scenes, a solver history,
 a mesh nobody wants to look at again. A language model reads a context window.
 
-The two obvious moves both fail. Exporting raw data spends the budget on structure
-the model cannot use, and runs out long before it reaches anything interesting.
+The two obvious moves both fall short. Exporting raw data hands the model the
+whole case to parse: pasted into a chat it does not fit, and read with code the
+model gets there, at 1.7 times the cost of reading the capsule in the one trial
+that measured it.
 Pasting a screenshot throws away every number that could have anchored an answer,
 and leaves the model guessing at magnitudes from pixel colours.
 
@@ -169,9 +174,7 @@ there is none, `tools/extract_capsule.py --propose-card` prints the instructions
 The capsule is developed one layer at a time in **Preparing CFD Output for Large
 Language Models**, a ten-part series on the Simcenter community forum. Each part
 introduces one idea, produces one artifact, and uses a reference case chosen so the
-technique reveals something the case would not otherwise show. Why raw CFD output
-needs a capsule at all is told in a post on the Simcenter blog,
-[Five ways CFD output breaks a language model](https://blogs.sw.siemens.com/simcenter/cfd-data-breaks-language-model/).
+technique reveals something the case would not otherwise show.
 
 Recipes are written for Simcenter STAR-CCM+. The principles are solver-agnostic and
 model-agnostic; nothing here depends on a particular frontier model.

@@ -156,6 +156,8 @@ the answer was graded; each label links to the answer.
   key already made.
 - The AcuSolve raw data weigh 326 MB and the STAR-CCM+ raw data 35 MB: the two B
   arms are not the same size.
+- The grader and the arbiter were sessions of Claude with Fable 5.2 at high
+  effort, the same model as one of the two readers (added on 2026-12-17).
 
 ## Method
 
