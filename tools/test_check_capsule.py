@@ -1081,6 +1081,49 @@ def v021_results(root):
     return {check.id: check}
 
 
+def build_v022(root, kind="ok", declared="0.22", crlf=False):
+    """A capsule with what SPEC 0.22 adds: a convergence block that names
+    one of the three criteria and shows the residuals it stopped on."""
+    build_v019(root, declared=declared, crlf=crlf)
+    end = "\r\n" if crlf else "\n"
+    basis = ("STAR-CCM+ residuals, each normalised by its largest value "
+             "over the first five iterations.")
+    blocks = {
+        "ok": {"solver": "steady segregated",
+               "criterion": "residual_tolerance", "status": "converged",
+               "stop_reason": "Residuals below 1e-6 at iteration 812.",
+               "iterations": 812, "max_iterations": 2000,
+               "residuals": {"continuity": {"value": 8e-07,
+                                            "tolerance": 1e-06},
+                             "x_momentum": {"value": 2e-07,
+                                            "tolerance": 1e-06},
+                             "tke": {"value": 3e-11}},
+               "residual_basis": basis},
+        "bad": {"solver": "steady segregated",
+                "criterion": "residual_tolerance", "status": "converged",
+                "iterations": 812, "max_iterations": 2000,
+                "residuals": {"continuity": 8e-07,
+                              "x_momentum": {"value": "small"}}},
+        "short": {"iterations": 2285, "monitors_flat": True,
+                  "residuals": {"continuity": 3.97e-07}},
+        "free": {"criterion": "solver convergence_tolerance on residual "
+                              "and solution ratios",
+                 "status": "converged", "iterations": 400}}
+    target = os.path.join(root, "summary.json")
+    with open(target, "rb") as handle:
+        doc = json.loads(handle.read().decode("utf-8"))
+    doc["convergence"] = blocks[kind]
+    with open(target, "wb") as handle:
+        handle.write((json.dumps(doc, indent=1) + "\n")
+                     .replace("\n", end).encode("utf-8"))
+
+
+def v022_results(root):
+    entries = check_capsule.walk_capsule(root)
+    check = check_capsule.check_convergence_residuals(root, entries)
+    return {check.id: check}
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -1212,6 +1255,16 @@ def main():
                                        "capsule_transient")
             build_v021(v021[label], **options)
         v021_bad = v021["bad"]
+        v022 = {}
+        for label, options in (
+                ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"kind": "bad"}),
+                ("bad_crlf", {"kind": "bad", "crlf": True}),
+                ("short", {"kind": "short"}), ("free", {"kind": "free"}),
+                ("before", {"kind": "short", "declared": "0.21"})):
+            v022[label] = os.path.join(workspace, "v022_" + label,
+                                       "capsule_v022")
+            build_v022(v022[label], **options)
+        v022_bad = v022["bad"]
         broken_table = {"sha256": {"base_table": sha256_hex(b"only one")},
                         "area_source": "guessed", "window": {"x": [1.5, -0.5]},
                         "area_evaluated": 0, "area_unmatched": None,
@@ -1438,7 +1491,8 @@ def main():
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
-                     v016_bad, v017_bad, v019_bad, v020_bad, v021_bad):
+                     v016_bad, v017_bad, v019_bad, v020_bad, v021_bad,
+                     v022_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2374,6 +2428,54 @@ def main():
                             "what 0.21 asks, as information: %s" % told)
         else:
             print("PASS  a capsule that declares 0.20 is told what 0.21 "
+                  "asks and fails nothing")
+
+        # 18. What 0.22 adds.
+        for label in ("ok", "crlf"):
+            got = v022_results(v022[label])
+            wrong = {k: (c.status(True), c.findings) for k, c in got.items()
+                     if c.status(True) != "PASS" or c.findings}
+            if wrong:
+                failures.append("a 0.22 capsule in order (%s) should pass "
+                                "convergence_residuals: %s" % (label, wrong))
+            else:
+                print("PASS  a 0.22 capsule in order passes "
+                      "convergence_residuals strict (%s)" % label)
+        wanted = {"bad": ["residuals without residual_basis",
+                          "convergence/residuals/continuity is 8e-07",
+                          "convergence/residuals/x_momentum/value is 'small'",
+                          "no residual carries its tolerance"],
+                  "short": ["convergence is the block of before 0.4"],
+                  "free": ["convergence/criterion is 'solver convergence"]}
+        wanted["bad_crlf"] = wanted["bad"]
+        said022 = {}
+        missed022 = False
+        for label, words in wanted.items():
+            check = v022_results(v022[label])["convergence_residuals"]
+            said022[label] = sorted(f["message"] for f in check.findings)
+            missed = [w for w in words
+                      if not any(w in m for m in said022[label])]
+            if missed:
+                missed022 = True
+                failures.append("0.22 fixture (%s) missed %s in %s"
+                                % (label, missed, said022[label]))
+            elif (check.status(), check.status(True)) != ("WARN", "FAIL"):
+                missed022 = True
+                failures.append("0.22 findings (%s) should warn and fail "
+                                "strict: %s" % (label, check.status(True)))
+        if said022.get("bad") != said022.get("bad_crlf"):
+            failures.append("CRLF changes the 0.22 findings")
+        elif not missed022:
+            print("PASS  a 0.22 convergence block out of form warns, fails "
+                  "strict, the same with CRLF line ends")
+        check = v022_results(v022["before"])["convergence_residuals"]
+        told = check.findings
+        if check.status(True) == "FAIL" or not told \
+                or any(f["severity"] != check_capsule.INFO for f in told):
+            failures.append("a capsule that declares 0.21 should be told "
+                            "what 0.22 asks, as information: %s" % told)
+        else:
+            print("PASS  a capsule that declares 0.21 is told what 0.22 "
                   "asks and fails nothing")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)

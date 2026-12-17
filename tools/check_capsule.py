@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.21"
-TOOL_VERSION = "1.22"
+SPEC_VERSION = "0.22"
+TOOL_VERSION = "1.23"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -192,6 +192,7 @@ SINCE_0_17 = (0, 17)
 SINCE_0_19 = (0, 19)
 SINCE_0_20 = (0, 20)
 SINCE_0_21 = (0, 21)
+SINCE_0_22 = (0, 22)
 # SPEC 3.6 since 0.19: how a table of a field took its values at the nodes.
 POINT_SAMPLING = ("values of the cell holding each node",
                   "values interpolated to the nodes",
@@ -2937,6 +2938,65 @@ def check_mode_wavelength(root, entries):
     return check
 
 
+# SPEC 4.2.3 since 0.22: the block names one of the three criteria, and the
+# residuals have a key of their own.
+CRITERIA = ("window_stationarity", "residual_tolerance", "fixed_point_drift")
+
+
+def check_convergence_residuals(root, entries):
+    check = Check("convergence_residuals", "The run names how it stopped "
+                  "and shows the residuals it stopped on", "SPEC 4.2.3")
+    rel = "summary.json"
+    data = load_json(root, rel) if rel in entries else None
+    block = data.get("convergence") if isinstance(data, dict) else None
+    if not isinstance(block, dict):
+        check.skip("no convergence block in summary.json")
+        return check
+    flag = since(check, root, SINCE_0_22)
+    if "status" not in block:
+        flag("convergence is the block of before 0.4: from 0.22 it has a "
+             "status and a criterion named in 4.2.3", rel)
+        return check
+    criterion = block.get("criterion")
+    if criterion not in CRITERIA:
+        flag("convergence/criterion is %r, not one of %s"
+             % (criterion, ", ".join(CRITERIA)), rel)
+    residuals = block.get("residuals")
+    if criterion == "residual_tolerance" and not residuals:
+        flag("stopped on residual_tolerance without residuals: the "
+             "residuals the rule read are not shown", rel)
+    if residuals is None:
+        return check
+    if not isinstance(residuals, dict):
+        flag("convergence/residuals is not an object, one entry per "
+             "residual", rel)
+        return check
+    basis = block.get("residual_basis")
+    if not (isinstance(basis, str) and basis.strip()):
+        flag("residuals without residual_basis: what they are and how "
+             "they are scaled", rel)
+    gated = 0
+    for name in sorted(residuals):
+        entry = residuals[name]
+        if not isinstance(entry, dict):
+            flag("convergence/residuals/%s is %r, not an entry with value"
+                 % (name, entry), rel)
+            continue
+        if not is_number(entry.get("value")):
+            flag("convergence/residuals/%s/value is %r, not a number"
+                 % (name, entry.get("value")), rel)
+        if "tolerance" in entry:
+            if is_number(entry["tolerance"]):
+                gated += 1
+            else:
+                flag("convergence/residuals/%s/tolerance is %r, not a "
+                     "number" % (name, entry["tolerance"]), rel)
+    if criterion == "residual_tolerance" and residuals and not gated:
+        flag("stopped on residual_tolerance and no residual carries its "
+             "tolerance", rel)
+    return check
+
+
 CHECKS = [
     check_root,
     check_required_files,
@@ -2965,6 +3025,7 @@ CHECKS = [
     check_candidates,
     check_transient_layers,
     check_mode_wavelength,
+    check_convergence_residuals,
     check_layers_recorded,
     check_reference_block,
     check_dimensional_flags,

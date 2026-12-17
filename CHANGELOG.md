@@ -2,7 +2,11 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.21 (on main)
+## 0.22 (2026-12-17)
+
+### The residuals a run stopped on
+
+The convergence block gives the residuals a key (4.2.3). `residuals` holds one entry per residual the solver reports, in the solver's own terms, with its `value` and, when the run was stopped on it, its `tolerance`; `residual_basis` says what the residuals are and how they are scaled. A run stopped on `residual_tolerance` shows every residual the rule read, and a residual is not compared across capsules. Until now the residual appeared only in the sentence of `stop_reason`, and each chain wrote its own: five bare numbers from STAR-CCM+, four keys of its own from AcuSolve. A capsule that declares 0.22 no longer writes the block of before 0.4: its `convergence` has a `status` and a criterion named in 4.2.3. New check `convergence_residuals`: `check_capsule.py` 1.23 declares SPEC 0.22 and runs thirty-seven. No capsule in the repository declares 0.22, so none changes its result.
 
 ### Part 9b: its probe record (2026-12-14)
 

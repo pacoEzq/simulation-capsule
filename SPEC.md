@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.21. Draft.**
+**Version 0.22. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -795,8 +795,11 @@ the mesher's own setting stays in `setup.txt`.
 
 How the run was stopped, and on what evidence. A run judged by window statistics
 writes the block with the keys below and no others. Capsules published before 0.4
-carry a shorter block of iterations and residuals; it stays valid, and a block
-without `status` is read as predating this section.
+carry a shorter block of iterations and
+residuals. It stays valid in the capsules that carry it, and a block
+without `status` is read as predating this section. A capsule that
+declares 0.22 or later does not write it: its `convergence` has a
+`status` and a `criterion` named in this section.
 
 | Key | Holds |
 |-----|-------|
@@ -819,6 +822,8 @@ without `status` is read as predating this section.
 | `period_drift_tolerance` | a periodic run only: gate on `drift_over_mean` of the period |
 | `min_cycles` | fewest signal cycles a window must hold |
 | `uncertainty` | optional, `{ cd_relative, basis, source, note }`, below |
+| `residuals` | one entry per residual the solver reports, keys below; required under `residual_tolerance`, optional otherwise |
+| `residual_basis` | with `residuals`: one sentence stating what the residuals are and how they are scaled |
 | `quantities` | one entry per gated quantity, keys below |
 
 Each entry of `quantities`, named after the scalar it gates (`cd`, `cp_base`):
@@ -837,6 +842,14 @@ Each entry of `quantities`, named after the scalar it gates (`cd`, `cp_base`):
 | `n_e_source` | with `n_e`: `residual`, `quantity` or `eigenvalue`, what the fit was made on; a residual fit need not be asymptotic and a quantity fit need not see the slowest mode, so the source travels with the number |
 | `n_e_window` | with `n_e`: the iteration range of the fit; when the slow mode oscillates, the window spans several of its periods or `n_e` is not declared |
 | `residual_error_est` | with `n_e`: the extrapolated remaining change, `drift_last` times `n_e` over `window_iterations` |
+
+Each entry of `residuals`, named after the residual in the solver's own terms
+(`continuity` in STAR-CCM+, `Ux` in OpenFOAM):
+
+| Key | Holds |
+|-----|-------|
+| `value` | the residual at the last iteration |
+| `tolerance` | the bound it had to fall below; absent when the residual was reported and not gated |
 
 `status` is `converged` when the run reached a fixed point and its values are
 single values; `stationary` when every entry of `quantities` passes and the
@@ -946,6 +959,15 @@ quantities, `residual_error_est`, fell below a tolerance. Such a block has
 `quantities`, each gated quantity with `drift_last`, `n_e` and its
 companions where they were fitted. The window keys are absent, never null,
 and `stop_reason` says in one sentence which rule closed and at what value.
+
+A run stopped on `residual_tolerance` shows what it was stopped on: every
+residual the rule read is an entry of `residuals` with its `tolerance`.
+Under any other criterion `residuals` is optional, and reports how far the
+equations were from balance when another rule closed the run. Residuals
+are the solver's own numbers: two solvers scale them differently, and one
+solver does so from run to run when the scale is taken from the run
+itself. `residual_basis` says what they are, and a residual is not
+compared across capsules.
 
 Gate the quantity that settles last. Behind a body the length and the
 width of the recirculation bubble keep moving after `cd` has settled, so a
@@ -1744,7 +1766,8 @@ carries (4.8), whether the drift of a period is gated on its size
 (4.2.3), whether a value read at a point says how it was taken (3.6), whether an image declares its background (3.3), whether a card a model
 proposed says so and is signed (4.8), whether a transient run declares its
 time step (4.2), whether the modes say how the wavelength of a pair was
-taken (4.9.2) and the rules of section 3. It does
+taken (4.9.2), whether a run names its stopping criterion and shows the
+residuals it stopped on (4.2.3) and the rules of section 3. It does
 not read
 archives, so run it on the expanded directory.
 
@@ -1783,6 +1806,7 @@ case before anything is corrected.
 | 0.19 | The drift of the period: stated in `signals.json` (4.9.1) and gated between the two halves of a periodic run (4.2.3). How each value was taken in space, and the definition and sampling of derived quantities (3.6, 4.2). The layout of an image, its lettering and its background (3.3). Three new checks: see below. |
 | 0.20 | The package an adapter leaves, `pkg_<alias>`, is the one interface between a solver and the extractor (4.11). The time step and the Courant number of a transient run (4.2). `recirculation_length_D` defined, and a third way of taking a value, at the solver's nodes (3.6, 4.2). Three new checks: see below. |
 | 0.21 | The wavelength of a pair of modes is taken on the nodes of the decomposition, and `modes.json` declares how in `wavelength` (4.9.2). One new check: see below. |
+| 0.22 | The convergence block gives the residuals a key, `residuals` with `residual_basis`, required when the run stopped on them, and a capsule that declares 0.22 no longer writes the block of before 0.4 (4.2.3). One new check: see below. |
 
 ### 0.3 → 0.4
 
@@ -2192,3 +2216,26 @@ case before anything is corrected.
   later (4.8); below it the new check reports as information.
   `examples/capsule_cylinder_re0100_modes` declares 0.16 and keeps its
   `wavelength_D` as published. `check_capsule.py` 1.22 declares 0.21.
+
+### 0.21 → 0.22
+
+- 4.2.3: the residuals get a key. `residuals` holds one entry per residual
+  the solver reports, named in the solver's own terms, with its `value`
+  and, when the run was stopped on it, its `tolerance`; `residual_basis`
+  says what the residuals are and how they are scaled. A run stopped on
+  `residual_tolerance` shows every residual the rule read; under any other
+  criterion the key is optional. A residual is not compared across
+  capsules.
+- 4.2.3: a capsule that declares 0.22 or later no longer writes the block
+  of before 0.4. Its `convergence` has a `status` and a `criterion` named
+  in this section. The block stays valid in the capsules that carry it.
+- New check `convergence_residuals`: from 0.22, a `convergence` block with
+  `status` and one of the three criteria; under `residual_tolerance`,
+  `residuals` with `residual_basis` and a `tolerance` in at least one
+  entry; wherever `residuals` appears in a block with `status`, a numeric
+  `value` in every entry.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None declares 0.22, and
+  below it the new check reports as information: the capsules that carry
+  the block of before 0.4, and the two AcuSolve capsules, whose
+  `criterion` is free text. `check_capsule.py` 1.23 declares 0.22.
