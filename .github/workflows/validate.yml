@@ -29,6 +29,8 @@ jobs:
         run: |
           python3 -m pip install numpy
           python3 tools/test_wall_topology.py
+      - name: Self test the pack and the read receipt
+        run: python3 tools/test_capsule_pack.py
       # The mirror measurement has to reproduce its own synthetic cases, the
       # 501 860 cell size run included, before its figures go into a capsule.
       - name: Self test the mirror measurement

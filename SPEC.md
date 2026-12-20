@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.23. Draft.**
+**Version 0.24. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -771,6 +771,18 @@ carries its basis in the key, as a span does: `_iterations` or
 not a key. This is the single form of 3.1 applied to time: no separate
 field next to the value states the basis.
 
+**Periodic content.** A time-accurate run whose flow sheds or oscillates
+may write two blocks of the `fluids` profile. `window` is the window of
+whole periods of the reference signal, cut as 4.9.1 cuts it: the search
+range `search_tU_over_L`, the ends `t_start` and `t_end`, `n_periods`, and
+the rule that placed the ends. `temporal` holds the scalars formed over that
+window, the Strouhal number and the amplitudes of the reference signal. Each
+carries `_statistic` and the ends of the window, `_t_start`, `_t_end` and
+`_n_periods`. Its `_statistic` names a form over whole periods
+(`whole_periods_per_time`, `mean_peak_to_peak`, `mean_half_peak_to_peak`),
+outside the eight values above, which are formed sample by sample.
+`signals/` uses the same window (4.9.1).
+
 **One span, or a note.** The statistics of `summary.json` share one span
 unless the capsule says otherwise. Where two published statistics span
 different iterations or times, `summary.json` carries `windows_note`, one
@@ -826,6 +838,11 @@ residuals. It stays valid in the capsules that carry it, and a block
 without `status` is read as predating this section. A capsule that
 declares 0.22 or later does not write it: its `convergence` has a
 `status` and a `criterion` named in this section.
+A run solved by iterations writes the block, whether or not it reached a
+fixed point: without it a reader cannot tell a value at a fixed point from
+the last iterate of a run that never reached one, and 4.2.2 cannot say
+which scalars owe their window. A time-accurate run, whose spans are in
+`tU/L` (4.2.2, **Time windows**), may leave it out.
 
 | Key | Holds |
 |-----|-------|
@@ -1879,6 +1896,45 @@ signed by a person, even when the list is empty (4.8).
 The package is an input: it stays outside the capsule, and the manifest
 (4.8) records what the capsule needs to know of it.
 
+### 4.12 The pack (provisional)
+
+A reader that loses part of a capsule on the way cannot always tell: an
+output cut short looks like a capsule without the answer. The pack is a
+reading form that lets it tell. It is one text file, derived from the
+capsule by `tools/capsule_pack.py --pack` and kept outside the capsule
+folder; the capsule's files keep their bytes and their hashes.
+
+The pack opens with a header that names the capsule and the version it
+declares, lists its text files and its images, and says how the files are
+ordered. Each text file follows between a begin line and an end line; the
+end line carries a mark, the first six hexadecimal digits of the sha256 of
+the file's bytes. A last line closes the pack. Images do not enter the
+pack; they travel next to it. The same capsule gives the same pack, byte
+for byte.
+
+The pack gives its reader no instruction. Whoever asks can ask the reader
+for a read receipt before it answers: for each text file whole, cut or not
+read, with the mark of each whole file, and how many images it saw. A file
+is whole when the reader saw its begin line and its end line and no notice
+of a cut between them. Of a file it does not have whole, a reader says that
+it has not read it, not that the capsule lacks it.
+
+    read receipt: capsule_cube_re0300_spec018, SPEC 0.18
+    whole: 7 of 7 (setup.txt b5b4ce, summary.json 6750b6, ...)
+    cut: none
+    not read: none
+    images: 5 of 5 seen
+
+The receipt says what reached the reader, not what the reader understood.
+A cut inside a file that keeps both of its lines and leaves no notice goes
+unseen by the reader; a script that recomputes the marks from the pack
+sees it. `tools/capsule_pack.py --compare` checks a receipt against the
+capsule: a file called whole whose mark matches reached the reader whole.
+The receipt guards against not knowing what was read, not against a reader
+that copies marks it did not see. A reader that opens the capsule's files
+one by one instead of the pack can still say which it read, but gives no
+marks to check.
+
 ---
 
 ## 5. Validation
@@ -1947,6 +2003,7 @@ case before anything is corrected.
 | 0.21 | The wavelength of a pair of modes is taken on the nodes of the decomposition, and `modes.json` declares how in `wavelength` (4.9.2). One new check: see below. |
 | 0.22 | The convergence block gives the residuals a key, `residuals` with `residual_basis`, required when the run stopped on them, and a capsule that declares 0.22 no longer writes the block of before 0.4 (4.2.3). One new check: see below. |
 | 0.23 | Where the friction on a closed body vanishes, in `wall_topology` (4.5.1). `summary.json` declares the version and the manifest is checked against the files (4.2, 4.8). Strict JSON (3.2), digits that claim no accuracy (3.6), the effective size of the volume sample (4.4), and `profile`, the vocabularies a capsule is written in (4.2). Two new checks: see below. |
+| 0.24 | A run solved by iterations writes `convergence`, converged or not (4.2.3); the `window` and `temporal` blocks of a periodic time-accurate run are named (4.2.2); the pack and the read receipt (4.12, provisional). |
 
 ### 0.3 → 0.4
 
@@ -2411,3 +2468,18 @@ case before anything is corrected.
 - Compatibility: no capsule in `examples/` or `examples/as-published/`
   changes its result, with or without `--strict`. None declares 0.23.
   `check_capsule.py` 1.24 declares 0.23 and runs thirty-nine checks.
+
+### 0.23 → 0.24
+
+- 4.2.3: a run solved by iterations writes `convergence`, whether or not it
+  reached a fixed point; a time-accurate run, with its spans in tU/L, may
+  leave it out. Reported from 0.24 in `convergence_residuals`.
+- 4.2.2: **Periodic content**, the `window` and `temporal` blocks that the
+  time-accurate cylinders already carry, now named in this document.
+- 4.12 (provisional): the pack, a reading form of the capsule in one text
+  file with a mark at the end of each file, and the read receipt that lets
+  whoever asks tell what reached the reader. `tools/capsule_pack.py` writes
+  the pack and checks a receipt with `--compare`.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. `check_capsule.py` 1.25
+  declares 0.24 and runs thirty-nine checks.

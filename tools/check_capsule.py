@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.23"
-TOOL_VERSION = "1.24"
+SPEC_VERSION = "0.24"
+TOOL_VERSION = "1.25"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -194,6 +194,7 @@ SINCE_0_20 = (0, 20)
 SINCE_0_21 = (0, 21)
 SINCE_0_22 = (0, 22)
 SINCE_0_23 = (0, 23)
+SINCE_0_24 = (0, 24)
 # 4.2: the profiles this validator knows; a capsule without the key is
 # read as ["fluids"].
 PROFILES = ("fluids",)
@@ -3321,6 +3322,26 @@ def check_mode_wavelength(root, entries):
 CRITERIA = ("window_stationarity", "residual_tolerance", "fixed_point_drift")
 
 
+TIME_STATISTICS = ("time_mean", "time_rms", "phase_mean")
+
+
+def time_accurate(node):
+    """True when some scalar of summary.json carries a span in tU/L, or a
+    statistic over physical time: the run is time-accurate. SPEC 4.2.2."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "window_tU_over_L" or key.endswith("_window_tU_over_L"):
+                return True
+            if (key == "statistic" or key.endswith("_statistic")) \
+                    and value in TIME_STATISTICS:
+                return True
+            if time_accurate(value):
+                return True
+    elif isinstance(node, list):
+        return any(time_accurate(v) for v in node)
+    return False
+
+
 def check_convergence_residuals(root, entries):
     check = Check("convergence_residuals", "The run names how it stopped "
                   "and shows the residuals it stopped on", "SPEC 4.2.3")
@@ -3328,6 +3349,12 @@ def check_convergence_residuals(root, entries):
     data = load_json(root, rel) if rel in entries else None
     block = data.get("convergence") if isinstance(data, dict) else None
     if not isinstance(block, dict):
+        # 4.2.3 since 0.24: a run solved by iterations writes the block.
+        if isinstance(data, dict) and not time_accurate(data):
+            since(check, root, SINCE_0_24)(
+                "no convergence block: a run solved by iterations writes it "
+                "(4.2.3); a time-accurate run declares its spans in tU/L", rel)
+            return check
         check.skip("no convergence block in summary.json")
         return check
     flag = since(check, root, SINCE_0_22)

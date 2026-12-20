@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## 0.24 (2026-12-20)
+
+### Who writes convergence, the blocks of a periodic run, and the pack
+
+A run solved by iterations writes `convergence`, whether or not it reached a fixed point, so that a reader can tell a value at a fixed point from the last iterate of a run that never reached one; a time-accurate run, with its spans in tU/L, may leave it out (4.2.3). `convergence_residuals` reports a capsule built to 0.24 without the block. The `window` and `temporal` blocks that the time-accurate cylinders carry are now named in the SPEC (4.2.2, Periodic content). The pack (4.12, provisional) is a reading form of a capsule in one text file, each file closed by a mark taken from its hash, so that a reader can give a read receipt of what reached it; `tools/capsule_pack.py` writes the pack and checks a receipt against the capsule. `check_capsule.py` 1.25 declares SPEC 0.24 and still runs thirty-nine checks; no capsule in the repository changes its result.
+
 ## 0.23 (2026-12-20)
 
 ### Where the friction on a body vanishes, and what a capsule declares

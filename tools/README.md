@@ -49,7 +49,7 @@ These read a capsule and write nothing into it.
 | `test_check_capsule.py` | that every one of those thirty-nine checks fails on at least one fixture |
 | `check_frozen.py` | that `examples/as-published/` still matches `examples/frozen.sha256` byte for byte |
 
-`check_capsule.py` 1.24 follows SPEC 0.23 and needs only the standard library. A
+`check_capsule.py` 1.25 follows SPEC 0.24 and needs only the standard library. A
 capsule runs the checks its layers call for: fifteen without plane sections or a
 comparison, seventeen with plane sections, eighteen with the `diff` extension and
 twenty with both, one more in each case when it carries `views/` and one more
@@ -68,6 +68,28 @@ findings.
 ```
 python check_capsule.py ../examples/capsule_*/ --strict
 python test_check_capsule.py
+```
+
+## Pack and read receipt
+
+`capsule_pack.py` writes the pack of [SPEC 4.12](../SPEC.md), a reading form of
+a capsule in one text file, and checks a read receipt against the capsule.
+
+```
+python capsule_pack.py --pack CAPSULE_DIR [-o OUT]
+python capsule_pack.py --receipt PACK [--verify]
+python capsule_pack.py --compare RECEIPT CAPSULE_DIR
+```
+
+Exit codes follow grep: 0 confirmed, 1 incomplete, 2 error, 3 false
+(`--compare` only). `test_capsule_pack.py` is its self test. The sentence that
+asks a reader for the receipt:
+
+```text
+Before you answer, give a read receipt for this pack in the form of SPEC
+4.12: for each text file whole, cut or not read, with the end mark of each
+whole file, and how many images you saw. Of a file you do not have whole,
+say that you have not read it, not that the capsule lacks it.
 ```
 
 ## Diagnostics

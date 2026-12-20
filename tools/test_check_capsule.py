@@ -388,6 +388,17 @@ def set_profile(value):
     return edit
 
 
+def drop_convergence(root):
+    """summary.json without its convergence block."""
+    spath = os.path.join(root, "summary.json")
+    with open(spath, encoding="utf-8") as fh:
+        summary = json.load(fh)
+    summary.pop("convergence", None)
+    with open(spath, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(summary, fh, indent=2)
+        fh.write("\n")
+
+
 def give_n_eff(value):
     """samples.csv gives n_eff in its second header line."""
     def edit(root):
@@ -1265,6 +1276,9 @@ def main():
         ver_split = os.path.join(workspace, "capsule_ver_split")
         ver_bare = os.path.join(workspace, "capsule_ver_bare")
         ver_quiet = os.path.join(workspace, "capsule_ver_quiet")
+        conv_024 = os.path.join(workspace, "capsule_conv_024")
+        conv_023 = os.path.join(workspace, "capsule_conv_023")
+        conv_time = os.path.join(workspace, "capsule_conv_time")
         prof_ok = os.path.join(workspace, "capsule_prof_ok")
         prof_bad = os.path.join(workspace, "capsule_prof_bad")
         prof_new = os.path.join(workspace, "capsule_prof_new")
@@ -1459,6 +1473,14 @@ def main():
         build_from_example(ver_bare, "capsule_cube_re0300_acu",
                            declare_summary("0.23", drop_manifest=True))
         build_from_example(ver_quiet, "capsule_cube_re0300_acu", declare("0.23"))
+        for target, example, version in (
+                (conv_024, "capsule_cube_re0100", "0.24"),
+                (conv_023, "capsule_cube_re0100", "0.23"),
+                (conv_time, "capsule_cylinder_re0100", "0.24")):
+            build_from_example(target, example,
+                               lambda root, v=version: (
+                                   drop_convergence(root),
+                                   declare_summary(v)(root)))
         build_from_example(prof_ok, "capsule_cube_re0300_acu",
                            set_profile(["fluids"]))
         build_from_example(prof_bad, "capsule_cube_re0300_acu",
@@ -2691,6 +2713,21 @@ def main():
         else:
             print("PASS  profile [fluids] passes, a bare string fails, and "
                   "an unknown profile at 0.23 warns")
+
+        # 4.2.3 since 0.24: a run solved by iterations writes convergence.
+        def conv(root):
+            return [f["severity"] for f in findings(root, "convergence_residuals")
+                    if "no convergence block" in f["message"]]
+        if conv(conv_024) != [check_capsule.WARN] \
+                or check_capsule.WARN in conv(conv_023) \
+                or status_of(conv_time, "convergence_residuals", False) != "SKIP":
+            failures.append("a run by iterations without convergence should "
+                            "warn at 0.24 only, a time-accurate one skip: "
+                            "%s / %s / %s" % (conv(conv_024), conv(conv_023),
+                            status_of(conv_time, "convergence_residuals", False)))
+        else:
+            print("PASS  a run by iterations without convergence warns at "
+                  "0.24, not at 0.23; a time-accurate run is skipped")
 
         # 4.4 since 0.23: n_eff is the one the weight column gives.
         good = [f for f in findings(neff_ok, "plane_formation")
