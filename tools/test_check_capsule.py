@@ -122,6 +122,7 @@ written outside the system temp directory.
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -351,6 +352,113 @@ def build_torture(root):
               width=512, height=288, exif=True, text="Software:starccm")
     with open(os.path.join(root, "samples.csv"), "wb") as handle:
         handle.write(b"x_D,cp\n0.0,\xff\xfe not utf8\n")
+
+
+def build_from_example(root, name, edit):
+    """A copy of examples/<name> with edit(root) applied."""
+    shutil.copytree(os.path.join(EXAMPLES, name), root)
+    edit(root)
+
+
+def declare_summary(version, drop_manifest=False):
+    """summary.json declares the version; the manifest is kept or dropped."""
+    def edit(root):
+        spath = os.path.join(root, "summary.json")
+        with open(spath, encoding="utf-8") as fh:
+            summary = json.load(fh)
+        summary["spec_version"] = version
+        with open(spath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(summary, fh, indent=2)
+            fh.write("\n")
+        if drop_manifest:
+            os.remove(os.path.join(root, "manifest.json"))
+    return edit
+
+
+def set_profile(value):
+    """summary.json carries the given profile."""
+    def edit(root):
+        spath = os.path.join(root, "summary.json")
+        with open(spath, encoding="utf-8") as fh:
+            summary = json.load(fh)
+        summary["profile"] = value
+        with open(spath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(summary, fh, indent=2)
+            fh.write("\n")
+    return edit
+
+
+def give_n_eff(value):
+    """samples.csv gives n_eff in its second header line."""
+    def edit(root):
+        spath = os.path.join(root, "samples.csv")
+        with open(spath, encoding="utf-8", newline="") as fh:
+            lines = fh.read().split("\n")
+        lines[1] = lines[1] + " | n_eff " + value
+        with open(spath, "w", encoding="utf-8", newline="") as fh:
+            fh.write("\n".join(lines))
+    return edit
+
+
+def tamper_plane(root):
+    """One digit of a sealed plane changed, and tokens/total off by one."""
+    path = os.path.join(root, "planes", "plane_y0.csv")
+    with open(path, "rb") as fh:
+        data = fh.read()
+    at = data.rindex(b"0.")
+    with open(path, "wb") as fh:
+        fh.write(data[:at] + b"1." + data[at + 2:])
+    mpath = os.path.join(root, "manifest.json")
+    with open(mpath, encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    manifest["tokens"]["total"] += 1
+    with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(manifest, fh, indent=2)
+        fh.write("\n")
+
+
+def put_nan(root):
+    """A coefficient written as NaN, which Python's parser accepts."""
+    path = os.path.join(root, "summary.json")
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    text = re.sub(r'("cd"\s*:\s*)[-0-9.eE+]+', r"\1NaN", text, count=1)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
+def declare(version):
+    def edit(root):
+        mpath = os.path.join(root, "manifest.json")
+        with open(mpath, encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        manifest["spec_version"] = version
+        with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(manifest, fh, indent=2)
+            fh.write("\n")
+    return edit
+
+
+def build_wall_bad(root):
+    """A wall_topology block (4.5.1) whose index_sum disagrees with its
+    points: one node, one saddle, index_sum 2."""
+    write(os.path.join(root, "setup.txt"), "Case: wall\n")
+    write(os.path.join(root, "features.json"), json.dumps({"wall_topology": {
+        "surface": ["body"], "field": "wall_shear_stress",
+        "statistic": "instantaneous", "sampling": "cell",
+        "euler_characteristic": 2,
+        "basis": "closed body, one piece, no holes",
+        "points": [
+            {"kind": "node", "role": "attachment", "x_D": -0.5, "y_D": 0.0,
+             "z_D": 0.0, "index": 1, "on_edge": False, "tau_over_max": 0.0},
+            {"kind": "saddle", "x_D": 0.5, "y_D": 0.0, "z_D": 0.5,
+             "index": -1, "on_edge": True, "tau_over_max": 0.01}],
+        "counts": {"nodes": 1, "foci": 0, "saddles": 1, "on_edge": 1},
+        "index_sum": 2, "cancelled_pairs": 0,
+        "thresholds": {"merge_distance_D": 0.1, "sharp_edge_deg": 30.0,
+                       "focus_swirl_min": 0.25},
+        "edge_convention": "index by winding over the unfolded cone of "
+                           "faces at each vertex"}}, indent=2))
 
 
 def build_no_summary(root):
@@ -1150,6 +1258,19 @@ def main():
         jet_bad = os.path.join(workspace, "capsule_jet_r2_re100_defective")
         jet_ok = os.path.join(workspace, "capsule_jet_r2_re100")
         torture = os.path.join(workspace, "capsule_torture")
+        wall_bad = os.path.join(workspace, "capsule_wall_bad")
+        integ_bad = os.path.join(workspace, "capsule_integ_bad")
+        nan_bad = os.path.join(workspace, "capsule_nan_bad")
+        disc_023 = os.path.join(workspace, "capsule_disc_023")
+        ver_split = os.path.join(workspace, "capsule_ver_split")
+        ver_bare = os.path.join(workspace, "capsule_ver_bare")
+        ver_quiet = os.path.join(workspace, "capsule_ver_quiet")
+        prof_ok = os.path.join(workspace, "capsule_prof_ok")
+        prof_bad = os.path.join(workspace, "capsule_prof_bad")
+        prof_new = os.path.join(workspace, "capsule_prof_new")
+        neff_ok = os.path.join(workspace, "capsule_neff_ok")
+        neff_bad = os.path.join(workspace, "capsule_neff_bad")
+        disc_022 = os.path.join(workspace, "capsule_disc_022")
         anchorless = os.path.join(workspace, "capsule_anchorless")
         blind = os.path.join(workspace, "capsule_blind")
         badname = os.path.join(workspace, "jet_capsule_backup")
@@ -1326,6 +1447,28 @@ def main():
         build_jet(jet_bad, True)
         build_jet(jet_ok, False)
         build_torture(torture)
+        build_wall_bad(wall_bad)
+        build_from_example(integ_bad, "capsule_cube_re0300_acu",
+                           lambda root: (tamper_plane(root), declare("0.23")(root)))
+        build_from_example(nan_bad, "capsule_cube_re0300_acu", put_nan)
+        build_from_example(disc_023, "capsule_cube_re0300_acu", declare("0.23"))
+        build_from_example(disc_022, "capsule_cube_re0300_acu", declare("0.22"))
+        build_from_example(ver_split, "capsule_cube_re0300_acu",
+                           lambda root: (declare("0.22")(root),
+                                         declare_summary("0.23")(root)))
+        build_from_example(ver_bare, "capsule_cube_re0300_acu",
+                           declare_summary("0.23", drop_manifest=True))
+        build_from_example(ver_quiet, "capsule_cube_re0300_acu", declare("0.23"))
+        build_from_example(prof_ok, "capsule_cube_re0300_acu",
+                           set_profile(["fluids"]))
+        build_from_example(prof_bad, "capsule_cube_re0300_acu",
+                           set_profile("fluids"))
+        build_from_example(prof_new, "capsule_cube_re0300_acu",
+                           lambda root: (declare("0.23")(root),
+                                         declare_summary("0.23")(root),
+                                         set_profile(["thermal"])(root)))
+        build_from_example(neff_ok, "capsule_jet_r2_re100", give_n_eff("43"))
+        build_from_example(neff_bad, "capsule_jet_r2_re100", give_n_eff("50"))
         build_no_summary(anchorless)
         build_no_setup(blind)
         build_bad_name(badname)
@@ -1492,7 +1635,7 @@ def main():
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
                      v016_bad, v017_bad, v019_bad, v020_bad, v021_bad,
-                     v022_bad):
+                     v022_bad, wall_bad, integ_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2477,6 +2620,89 @@ def main():
         else:
             print("PASS  a capsule that declares 0.21 is told what 0.22 "
                   "asks and fails nothing")
+        # 4.8 and 3.5: what the manifest says about the capsule's files.
+        clean = os.path.join(EXAMPLES, "capsule_cube_re0300_acu")
+        said = [f["message"] for f in findings(integ_bad, "manifest_integrity")]
+        if status_of(clean, "manifest_integrity", True) != "PASS":
+            failures.append("a sealed example should pass manifest_integrity")
+        elif not (any("is not the sha256 of planes/plane_y0.csv" in m for m in said)
+                  and any("tokens/total" in m for m in said)):
+            failures.append("a changed plane and a wrong token total should "
+                            "both be reported: %s" % said)
+        else:
+            print("PASS  a plane changed after sealing and a token total off "
+                  "by one fail manifest_integrity; the sealed example passes")
+
+        # RFC 8259: NaN is not a JSON number.
+        said = [f["message"] for f in findings(nan_bad, "json_parses")]
+        if status_of(clean, "json_parses", True) != "PASS" \
+                or not any("NaN is not a JSON number" in m for m in said):
+            failures.append("NaN in summary.json should fail json_parses: %s" % said)
+        else:
+            print("PASS  NaN in summary.json fails json_parses")
+
+        # 4.2.4: discretization is never absent, held from 0.23 on.
+        def disc(root):
+            return [f for f in findings(root, "summary_blocks")
+                    if "has no discretization" in f["message"]]
+        d23, d22 = disc(disc_023), disc(disc_022)
+        if [f["severity"] for f in d23] != [check_capsule.WARN] or d22:
+            failures.append("a missing discretization should warn at 0.23 "
+                            "and say nothing at 0.22: %s / %s" % (d23, d22))
+        else:
+            print("PASS  a missing discretization warns where 0.23 is "
+                  "declared and is not raised before")
+
+        # 4.2 and 4.8 since 0.23: summary.json declares the version, the
+        # manifest repeats it, and a capsule that declares 0.23 has one.
+        split = [f["message"] for f in findings(ver_split, "manifest_integrity")]
+        bare = [f["message"] for f in findings(ver_bare, "manifest_integrity")]
+        if not any("the two agree" in m for m in split) \
+                or not any("no manifest.json" in m for m in bare) \
+                or check_capsule.built_to(ver_split) != (0, 23):
+            failures.append("two versions that differ, and 0.23 without a "
+                            "manifest, should fail manifest_integrity: %s / %s"
+                            % (split, bare))
+        else:
+            print("PASS  summary.json declares the version: two that differ, "
+                  "or 0.23 without a manifest, fail manifest_integrity")
+
+        # 4.2 since 0.23: a manifest that declares 0.23 asks summary.json for
+        # the key too.
+        quiet = [f for f in findings(ver_quiet, "manifest_integrity")
+                 if "does not declare spec_version" in f["message"]]
+        if [f["severity"] for f in quiet] != [check_capsule.WARN]:
+            failures.append("a manifest at 0.23 with no spec_version in "
+                            "summary.json should warn: %s" % quiet)
+        else:
+            print("PASS  a manifest at 0.23 and a summary.json without "
+                  "spec_version warn in manifest_integrity")
+
+        # 4.2 since 0.23: profile is a non-empty list, fluids the one known.
+        def said(root):
+            return [f for f in findings(root, "summary_blocks")
+                    if "profile" in f["message"]]
+        if said(prof_ok) or [f["severity"] for f in said(prof_bad)] \
+                != [check_capsule.ERROR] \
+                or [f["severity"] for f in said(prof_new)] != [check_capsule.WARN]:
+            failures.append("profile: [fluids] passes, a bare string fails, "
+                            "an unknown profile at 0.23 warns: %s / %s / %s"
+                            % (said(prof_ok), said(prof_bad), said(prof_new)))
+        else:
+            print("PASS  profile [fluids] passes, a bare string fails, and "
+                  "an unknown profile at 0.23 warns")
+
+        # 4.4 since 0.23: n_eff is the one the weight column gives.
+        good = [f for f in findings(neff_ok, "plane_formation")
+                if "n_eff" in f["message"]]
+        bad = [f for f in findings(neff_bad, "plane_formation")
+               if "n_eff" in f["message"]]
+        if good or [f["severity"] for f in bad] != [check_capsule.ERROR]:
+            failures.append("n_eff 43 should pass and n_eff 50 fail on the "
+                            "jet: %s / %s" % (good, bad))
+        else:
+            print("PASS  samples.csv: n_eff 43 matches the jet's weights, "
+                  "n_eff 50 fails")
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
 

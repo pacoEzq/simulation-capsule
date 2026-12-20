@@ -23,6 +23,12 @@ jobs:
       # fire on at least one fixture.
       - name: Self test the validator
         run: python3 tools/test_check_capsule.py
+      # The wall topology tool reads a surface table with numpy; the
+      # validator itself stays standard library only.
+      - name: Self test the wall topology
+        run: |
+          python3 -m pip install numpy
+          python3 tools/test_wall_topology.py
       # The mirror measurement has to reproduce its own synthetic cases, the
       # 501 860 cell size run included, before its figures go into a capsule.
       - name: Self test the mirror measurement

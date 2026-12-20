@@ -2,7 +2,11 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.22 (on main)
+## 0.23 (2026-12-20)
+
+### Where the friction on a body vanishes, and what a capsule declares
+
+`features.json` may carry `wall_topology` (4.5.1): the points where the friction on a closed body vanishes, each with its kind, role, index and place, and the sum of indices that the surface fixes, so that a reader can count what a picture of friction lines only shows. `tools/wall_topology.py` writes the block from a surface table; its test needs numpy, and the workflow now runs it. `summary.json` declares `spec_version` (4.2) and the manifest repeats it; a capsule that declares 0.23 carries a manifest whose file hashes, row counts and token totals are true (4.8). `summary.json` may also carry `profile`, the list of the vocabularies the capsule is written in; the one defined is `fluids`, and a capsule without the key is read as `["fluids"]` (4.2). JSON is strict: `NaN` is not a number (3.2). The digits of a value claim no accuracy (3.6). The volume sample is an inventory, not a quadrature, and gives its effective size `n_eff` (4.4). New checks `wall_topology` and `manifest_integrity`: `check_capsule.py` 1.24 declares SPEC 0.23 and runs thirty-nine. No capsule in the repository declares 0.23, so none changes its result.
 
 ### Which SPEC each capsule in examples/ follows (2026-12-17)
 

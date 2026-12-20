@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.22"
-TOOL_VERSION = "1.23"
+SPEC_VERSION = "0.23"
+TOOL_VERSION = "1.24"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -193,6 +193,10 @@ SINCE_0_19 = (0, 19)
 SINCE_0_20 = (0, 20)
 SINCE_0_21 = (0, 21)
 SINCE_0_22 = (0, 22)
+SINCE_0_23 = (0, 23)
+# 4.2: the profiles this validator knows; a capsule without the key is
+# read as ["fluids"].
+PROFILES = ("fluids",)
 # SPEC 3.6 since 0.19: how a table of a field took its values at the nodes.
 POINT_SAMPLING = ("values of the cell holding each node",
                   "values interpolated to the nodes",
@@ -582,10 +586,134 @@ def check_json_parses(root, entries):
             check.warn("byte order mark present: strict parsers reject it",
                        rel)
         try:
-            json.loads(text)
+            json.loads(text, parse_constant=_reject_constant)
         except json.JSONDecodeError as exc:
             check.error("invalid JSON at line %d column %d: %s"
                         % (exc.lineno, exc.colno, exc.msg), rel)
+        except ValueError as exc:
+            check.error("%s is not a JSON number: a value that is not known "
+                        "is written null and the reason is said beside it"
+                        % exc, rel)
+    return check
+
+
+def _reject_constant(name):
+    """NaN, Infinity and -Infinity are not JSON (RFC 8259). Python's parser
+    accepts them unless told otherwise, and a strict reader then fails on a
+    capsule this validator passed."""
+    raise ValueError(name)
+
+
+# Top-level folders of a capsule: a manifest path under one of them names a
+# file that must be in the capsule.
+CAPSULE_FOLDERS = ("planes", "lines", "views", "modes", "snapshots",
+                   "signals", "diff", "diffsrc")
+COMMIT_FORM = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def _data_rows(text):
+    """Rows of a CSV after its comment header and its column line."""
+    lines = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
+    return max(len(lines) - 1, 0)
+
+
+def check_manifest_integrity(root, entries):
+    check = Check("manifest_integrity", "What the manifest records about the "
+                  "capsule's own files is true", "SPEC 3.5, 4.8")
+    names = {e.replace("\\", "/") for e in entries}
+    in_summary, in_manifest = declared_versions(root)
+    if "manifest.json" not in names:
+        # 4.8 since 0.23: the version a capsule declares asks for the record.
+        if in_summary is not None and in_summary >= SINCE_0_23:
+            check.error("summary.json declares SPEC %d.%d and the capsule has "
+                        "no manifest.json, which 4.8 asks for from 0.23 on"
+                        % in_summary, "summary.json")
+            return check
+        check.skip("no manifest.json")
+        return check
+    rel = "manifest.json"
+    manifest = load_json(root, rel)
+    if not isinstance(manifest, dict):
+        check.skip("manifest.json does not parse: json_parses reports it")
+        return check
+    if None not in (in_summary, in_manifest) and in_summary != in_manifest:
+        check.error("summary.json declares SPEC %d.%d and manifest.json %d.%d: "
+                    "the two agree (4.2, 4.8)" % (in_summary + in_manifest), rel)
+    # New in 0.23: a capsule built to an earlier version is told, not failed.
+    flag = since(check, root, SINCE_0_23)
+    if in_summary is None and in_manifest is not None \
+            and in_manifest >= SINCE_0_23:
+        flag("summary.json does not declare spec_version, which 4.2 asks "
+             "for from 0.23 on", "summary.json")
+
+    def inside(path):
+        return (isinstance(path, str) and path in names
+                and not path.startswith(("/", "../")) and "/../" not in path)
+
+    def walk(node, where):
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                walk(item, "%s[%d]" % (where, i))
+            return
+        if not isinstance(node, dict):
+            return
+        for key, value in node.items():
+            if key.startswith("sha256") and isinstance(value, str) \
+                    and not SHA256_HEX.match(value):
+                flag("%s/%s is not a sha256: 64 lowercase hex digits"
+                            % (where, key), rel)
+            if key == "commit" and isinstance(value, str) \
+                    and not COMMIT_FORM.match(value):
+                flag("%s/commit is not a git commit" % where, rel)
+        for file_key, hash_key in (("file", "sha256"), ("raw_file", "sha256_raw")):
+            path = node.get(file_key)
+            if not isinstance(path, str):
+                continue
+            if inside(path):
+                recorded = node.get(hash_key)
+                if isinstance(recorded, str) and SHA256_HEX.match(recorded) \
+                        and not hash_matches(os.path.join(root, *path.split("/")),
+                                             recorded):
+                    flag("%s: %s %s is not the sha256 of %s; the file "
+                         "changed after the manifest sealed it"
+                         % (where, hash_key, recorded[:12], path), rel)
+                if file_key == "file" and isinstance(node.get("rows_written"), int) \
+                        and path.lower().endswith(".csv"):
+                    try:
+                        text, _ = read_text(os.path.join(root, *path.split("/")))
+                    except (ValueError, OSError):
+                        text = None
+                    if text is not None and _data_rows(text) != node["rows_written"]:
+                        flag("%s: rows_written is %d and %s holds %d rows"
+                                    % (where, node["rows_written"], path,
+                                       _data_rows(text)), rel)
+            elif file_key == "file" and "/" in path \
+                    and path.split("/")[0] in CAPSULE_FOLDERS:
+                # raw_file names the table before masking, kept outside.
+                flag("%s names %s, which the capsule does not hold"
+                            % (where, path), rel)
+        for key, value in node.items():
+            walk(value, "%s/%s" % (where, key) if where else key)
+
+    walk(manifest, "")
+
+    tokens = manifest.get("tokens")
+    if isinstance(tokens, dict) and isinstance(tokens.get("files"), dict):
+        files = tokens["files"]
+        counts = [v for v in files.values()]
+        if all(isinstance(v, int) and not isinstance(v, bool) for v in counts) \
+                and tokens.get("total") != sum(counts):
+            flag("tokens/total is %r and the files add up to %d"
+                        % (tokens.get("total"), sum(counts)), rel)
+        for path in files:
+            if path not in names:
+                flag("tokens/files counts %s, which the capsule does "
+                            "not hold" % path, rel)
+        for path in sorted(names):
+            if path not in files:
+                flag("%s is in the capsule and tokens/files does not "
+                            "count it: the budget of 3.5 is measured on every "
+                            "file" % path, rel)
     return check
 
 
@@ -946,14 +1074,26 @@ def load_json(root, rel):
         return None
 
 
+def declared_versions(root):
+    """The spec_version each of summary.json and manifest.json declares,
+    as pairs of integers, None where a file declares none. SPEC 4.2, 4.8."""
+    found = []
+    for rel in ("summary.json", "manifest.json"):
+        doc = load_json(root, rel)
+        value = doc.get("spec_version") if isinstance(doc, dict) else None
+        match = SPEC_VERSION_FORM.match(value) if isinstance(value, str) \
+            else None
+        found.append((int(match.group(1)), int(match.group(2)))
+                     if match else None)
+    return tuple(found)
+
+
 def built_to(root):
-    """The version of the SPEC manifest.json declares, as a pair of
-    integers, or None when the capsule declares none. SPEC 4.8."""
-    manifest = load_json(root, "manifest.json")
-    value = manifest.get("spec_version") if isinstance(manifest, dict) \
-        else None
-    match = SPEC_VERSION_FORM.match(value) if isinstance(value, str) else None
-    return (int(match.group(1)), int(match.group(2))) if match else None
+    """The version of the SPEC the capsule declares, as a pair of
+    integers, or None when it declares none: the one in summary.json,
+    failing that the one in manifest.json. SPEC 4.2, 4.8."""
+    summary, manifest = declared_versions(root)
+    return summary if summary is not None else manifest
 
 
 def since(check, root, version=SINCE_0_15):
@@ -1577,6 +1717,19 @@ def check_summary_blocks(root, entries):
         check.skip("summary.json does not parse: see the json_parses check")
         return check
     rel = "summary.json"
+    # 4.2 since 0.23: profile names the vocabularies of the capsule.
+    if "profile" in data:
+        profile = data["profile"]
+        if not (isinstance(profile, list) and profile
+                and all(isinstance(p, str) and p for p in profile)):
+            check.error("profile is %r: 4.2 asks for a non-empty list of "
+                        "profile names" % (profile,), rel)
+        else:
+            unknown = [p for p in profile if p not in PROFILES]
+            if unknown:
+                since(check, root, SINCE_0_23)(
+                    "profile names %s, a profile this validator does not "
+                    "know: its keys are not checked" % ", ".join(unknown), rel)
     # New in SPEC 0.4: warnings, failures under --strict.
 
     convergence = data.get("convergence")
@@ -1674,6 +1827,16 @@ def check_summary_blocks(root, entries):
     # before 0.9 carries none and is read as it was written.
     if "discretization" in data:
         check_discretization(check, rel, data["discretization"])
+    else:
+        # 4.2.4 has said since 0.9 that the key is never absent; the
+        # validator holds a capsule to it from 0.23 on, and says nothing to
+        # one built before, whose block was optional in practice.
+        built = built_to(root)
+        if built is not None and built >= SINCE_0_23:
+            check.warn("summary.json has no discretization: 4.2.4 asks for "
+                       "the block, with study: \"none\" and nothing else "
+                       "where nothing was measured, because absence reads "
+                       "as an oversight", rel)
 
     # New in SPEC 0.10, a warning: every capsule published before it closes
     # well inside the tolerance.
@@ -2392,6 +2555,221 @@ def check_plane_formation(root, entries):
                  "instant, 'instantaneous at iteration <n>', or a statistic "
                  "of 4.2.2 and its span, 'time_mean over tU/D <a> to <b>'. "
                  "A reader given no statement supplies one", rel)
+        if rel == "samples.csv":
+            effective_size(check, root, rel, text)
+    return check
+
+
+N_EFF = re.compile(r"\bn_eff\s+(\d+(?:\.(\d+))?)\b")
+
+
+def effective_size(check, root, rel, text):
+    """SPEC 4.4 since 0.23: the header gives n_eff, (sum w)^2 / sum(w^2)
+    over the weight column, and the value is the one the column gives at
+    the precision written."""
+    head = header_lines(text)
+    found = [N_EFF.search(line) for line in head]
+    found = [m for m in found if m]
+    rows = [line for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+    if not found:
+        since(check, root, SINCE_0_23)(
+            "the header does not give n_eff, the effective size of the "
+            "sample over its weight column (4.4)", rel)
+        return
+    columns = [c.strip() for c in rows[0].split(",")] if rows else []
+    weights = [i for i, c in enumerate(columns) if "weight" in c]
+    if len(weights) != 1:
+        check.error("the header gives n_eff and the table has %d weight "
+                    "columns, not one (4.4)" % len(weights), rel)
+        return
+    k = weights[0]
+    try:
+        w = [float(line.split(",")[k]) for line in rows[1:]]
+    except (ValueError, IndexError):
+        return  # csv_header reports a malformed table
+    total, squares = sum(w), sum(x * x for x in w)
+    if squares <= 0:
+        return
+    computed = total * total / squares
+    declared = float(found[0].group(1))
+    places = len(found[0].group(2) or "")
+    if abs(declared - computed) > 0.5 * 10 ** -places + 1e-9:
+        check.error("the header gives n_eff %s and the weight column %s gives "
+                    "%.4g (4.4)" % (found[0].group(1), columns[k], computed),
+                    rel)
+
+
+# SPEC 4.5.1: the critical points of the wall friction on a closed body.
+WALL_KINDS = ("node", "focus", "saddle", "degenerate")
+WALL_ROLES = ("attachment", "separation")
+WALL_SAMPLING = ("cell", "node")
+# SPEC 4.2.2: the names a statistic takes.
+WALL_STATISTICS = ("iteration_mean", "window_min", "window_max",
+                   "window_min_max", "instantaneous", "time_mean", "time_rms",
+                   "phase_mean")
+# The characteristic a basis implies, where the words fix it.
+WALL_BASES = {"closed body, one piece, no holes": 2}
+
+
+def check_wall_topology(root, entries):
+    check = Check("wall_topology", "The critical points of the wall friction "
+                  "add up and are counted as the block says", "SPEC 4.5.1")
+    if "features.json" not in [e.replace("\\", "/") for e in entries]:
+        check.skip("no features.json")
+        return check
+    rel = "features.json"
+    data = load_json(root, rel)
+    if not isinstance(data, dict) or "wall_topology" not in data:
+        check.skip("no wall_topology block")
+        return check
+    block = data["wall_topology"]
+    if not isinstance(block, dict):
+        check.error("wall_topology is not an object", rel)
+        return check
+
+    def number(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    surface = block.get("surface")
+    if not (isinstance(surface, list) and surface
+            and all(isinstance(n, str) and n.strip() for n in surface)):
+        check.error("wall_topology/surface is not a list of the surface names", rel)
+    if block.get("sampling") not in WALL_SAMPLING:
+        check.error("wall_topology/sampling is %r, the SPEC allows %s"
+                    % (block.get("sampling"), " or ".join(WALL_SAMPLING)), rel)
+    for key in ("field", "statistic", "basis", "edge_convention"):
+        if not (isinstance(block.get(key), str) and block[key].strip()):
+            check.error("wall_topology/%s is missing or empty" % key, rel)
+    chi = block.get("euler_characteristic")
+    if not isinstance(chi, int) or isinstance(chi, bool):
+        check.error("wall_topology/euler_characteristic is not an integer", rel)
+        chi = None
+    basis = block.get("basis")
+    if chi is not None and basis in WALL_BASES and WALL_BASES[basis] != chi:
+        check.error("wall_topology/basis is %r, whose characteristic is %d, and "
+                    "euler_characteristic is %d" % (basis, WALL_BASES[basis], chi), rel)
+
+    # The reference length of the case names every position and distance key:
+    # x_<L>, y_<L>, z_<L> and merge_distance_<L>, one <L> throughout (3.1).
+    suffix = None
+    thresholds = block.get("thresholds")
+    if not isinstance(thresholds, dict):
+        check.error("wall_topology/thresholds is not an object", rel)
+    else:
+        merge = [k for k in thresholds if k.startswith("merge_distance_")]
+        if len(merge) != 1 or not number(thresholds.get(merge[0])):
+            check.error("wall_topology/thresholds carries no merge_distance_<L>: "
+                        "the cancelling distance travels with the block (4.5)", rel)
+        else:
+            suffix = merge[0][len("merge_distance_"):]
+        for key in ("sharp_edge_deg", "focus_swirl_min"):
+            if not number(thresholds.get(key)):
+                check.error("wall_topology/thresholds/%s is missing: the "
+                            "threshold travels with the block (4.5)" % key, rel)
+
+    statistic = block.get("statistic")
+    if isinstance(statistic, str) and statistic.strip():
+        if statistic not in WALL_STATISTICS:
+            check.error("wall_topology/statistic is %r, not a name of 4.2.2 "
+                        "(3.6)" % statistic, rel)
+        elif statistic != "instantaneous":
+            pair = block.get("window_tU_over_L")
+            spanned = number(block.get("window_iterations")) or (
+                isinstance(pair, list) and len(pair) == 2
+                and all(number(v) for v in pair) and pair[0] < pair[1])
+            if not spanned or not number(block.get("n_windows")):
+                check.error("wall_topology/statistic is %s and the block does not "
+                            "say its span: window_iterations, or window_tU_over_L "
+                            "as a pair [a, b], and n_windows (4.2.2)"
+                            % statistic, rel)
+
+    cancelled = block.get("cancelled_pairs")
+    if not (isinstance(cancelled, int) and not isinstance(cancelled, bool)
+            and cancelled >= 0):
+        check.error("wall_topology/cancelled_pairs is not a count", rel)
+    for word in ("consistent", "complete"):
+        if word in block:
+            check.warn("wall_topology/%s: the block promises completeness up to "
+                       "the cancelled pairs, in 4.5.1's words, not by a flag" % word, rel)
+
+    points = block.get("points")
+    if not isinstance(points, list):
+        check.error("wall_topology/points is not a list", rel)
+        return check
+    tally = {"nodes": 0, "foci": 0, "saddles": 0, "on_edge": 0, "degenerate": 0}
+    index_total = 0
+    for i, p in enumerate(points):
+        where = "wall_topology/points[%d]" % i
+        if not isinstance(p, dict):
+            check.error("%s is not an object" % where, rel)
+            continue
+        kind = p.get("kind")
+        if kind not in WALL_KINDS:
+            check.error("%s/kind is %r, the SPEC allows %s"
+                        % (where, kind, ", ".join(WALL_KINDS)), rel)
+            continue
+        index = p.get("index")
+        whole = isinstance(index, int) and not isinstance(index, bool)
+        if whole:
+            index_total += index
+        if kind == "degenerate":
+            if not (whole and abs(index) >= 2):
+                check.error("%s: a degenerate point carries an index of 2 or "
+                            "more in size, not %r" % (where, index), rel)
+            check.warn("%s: a degenerate point of index %r, where the mesh "
+                       "cannot tell apart the points it stands for"
+                       % (where, index), rel)
+        else:
+            want = -1 if kind == "saddle" else 1
+            if index != want:
+                check.error("%s: a %s has index %d, not %r"
+                            % (where, kind, want, index), rel)
+        if kind in ("saddle", "degenerate"):
+            if "role" in p:
+                check.error("%s: a %s has no role" % (where, kind), rel)
+        elif p.get("role") not in WALL_ROLES:
+            check.error("%s/role is %r, a %s is %s"
+                        % (where, p.get("role"), kind, " or ".join(WALL_ROLES)), rel)
+        if suffix:
+            for axis in ("x", "y", "z"):
+                key = "%s_%s" % (axis, suffix)
+                if not number(p.get(key)):
+                    check.error("%s/%s is not a number: positions use the "
+                                "reference length of merge_distance_%s"
+                                % (where, key, suffix), rel)
+        on_edge = p.get("on_edge")
+        if not isinstance(on_edge, bool):
+            check.error("%s/on_edge is not true or false" % where, rel)
+        elif on_edge:
+            tally["on_edge"] += 1
+            if kind == "focus":
+                check.error("%s: a focus on a sharp edge; the edge convention "
+                            "allows only nodes and saddles there" % where, rel)
+        tau = p.get("tau_over_max")
+        if not (number(tau) and 0.0 <= tau <= 1.0):
+            check.error("%s/tau_over_max is not a ratio between 0 and 1" % where, rel)
+        tally[{"node": "nodes", "focus": "foci", "saddle": "saddles",
+               "degenerate": "degenerate"}[kind]] += 1
+
+    counts = block.get("counts")
+    if not isinstance(counts, dict):
+        check.error("wall_topology/counts is not an object", rel)
+    else:
+        for key, n in tally.items():
+            if key == "degenerate" and n == 0 and key not in counts:
+                continue
+            if counts.get(key) != n:
+                check.error("wall_topology/counts/%s is %r and points hold %d"
+                            % (key, counts.get(key), n), rel)
+    index_sum = block.get("index_sum")
+    if index_sum != index_total:
+        check.error("wall_topology/index_sum is %r and the indices of points add "
+                    "up to %d" % (index_sum, index_total), rel)
+    elif chi is not None and index_sum != chi:
+        check.error("wall_topology/index_sum is %d and euler_characteristic %d: on "
+                    "a closed mesh they are equal whatever the field, so the mesh "
+                    "is not the body that basis describes" % (index_sum, chi), rel)
     return check
 
 
@@ -3005,6 +3383,7 @@ CHECKS = [
     check_encoding,
     check_setup_notation,
     check_json_parses,
+    check_manifest_integrity,
     check_environment,
     check_summary_blocks,
     check_plane_pairs,
@@ -3035,6 +3414,7 @@ CHECKS = [
     check_diff_view_hashes,
     check_publication_residue,
     check_punctuation,
+    check_wall_topology,
 ]
 
 

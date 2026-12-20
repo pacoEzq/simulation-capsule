@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.22. Draft.**
+**Version 0.23. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -201,6 +201,10 @@ UTF-8. Plain hyphen only: en dashes, em dashes and the Unicode minus sign
 (U+2212) break expression parsers in several solvers, including STAR-CCM+, and have
 no place in a machine-read artifact.
 
+JSON artifacts are strict JSON (RFC 8259). `NaN`, `Infinity` and `-Infinity` are
+not numbers there, although some parsers accept them: a value that is not known is
+written `null`, and the reason is said beside it.
+
 ### 3.3 Images
 
 PNG, 1024 px on the long edge. PNG files carry no text chunks: software, author and
@@ -397,6 +401,10 @@ scalars of a run judged by window statistics are window means, while its planes
 are a snapshot at the last iteration. That is not a defect. Leaving the reader
 to guess which is which is.
 
+The digits of a value are the ones the chain computed, and they claim no
+accuracy. What a value is worth is said next to it: its `_sd` and its window,
+and the `discretization` block. A reader quotes a value to what those support.
+
 ---
 
 ## 4. Artifacts
@@ -493,6 +501,24 @@ instrument's own object names stays in `report`. Free-text values, such as
 
 What is fixed is that every key is nondimensional per section 3.1, and that the
 `reference` block is present.
+
+**Version.** From 0.23 on, `summary.json` carries `spec_version`, the version
+of this document the capsule was built to, written as the head of this
+document writes it (`"0.23"`). It is the contract of the capsule, not its
+provenance: it says with which vocabulary every other file is read, and a
+reader opens it first. `manifest.json` repeats it (4.8) and the two agree.
+
+**Profile.** Next to `spec_version`, `summary.json` may carry `profile`, the
+list of the vocabularies the capsule is written in. A vocabulary of one
+physics is a profile: its named quantities, the members it asks of
+`reference`, the closures the validator can recompute, and its features.
+What is in no profile is the core, and it holds for any field solved on a
+mesh. This document defines one profile, `fluids`, the vocabulary it has
+used so far: forces and their split, pressure, the wake, mass, the Reynolds
+and Strouhal numbers. A capsule that declares no profile is read as
+`["fluids"]`, so no capsule written before changes its meaning. A profile
+adds keys and checks and never relaxes a rule of the core, and a key belongs
+to the core or to one profile, never to two.
 
 **Force coefficients.** `cd` is the drag of the body over the dynamic pressure
 and the reference area: the whole traction on the wall, pressure and viscous,
@@ -993,7 +1019,8 @@ value sits from a second run of the same case.
 How far the published values sit from the continuum, as far as the author
 measured it. A capsule that measured nothing writes the block with
 `study: "none"` and nothing else; the key is never absent, because absence
-would read as an oversight rather than a statement.
+would read as an oversight rather than a statement. The validator holds a
+capsule to it from 0.23 on.
 
 ```
 discretization { study, space, time, domain }
@@ -1146,6 +1173,17 @@ The weight travels with the data, one column per point, so the bias is documente
 rather than hidden. A model reading the cloud can recover what the sampling
 emphasized and discount accordingly.
 
+What the cloud estimates is an inventory: which structures the flow holds and
+where they are. It is not a quadrature. A weighted sum over it gives a coarse
+volume mean, coarser the fewer points carry the weight, and the integrals a
+reader should rely on are in `summary.json`, formed by the chain over the
+whole field.
+
+The header comment gives, next to the point count, the effective size of the
+sample: `(sum w)^2 / sum(w^2)` over the weight column, the number of equally
+weighted points that would give a mean the same spread. In the jet in
+crossflow it is 43 of 800.
+
 The header comment says how the values were formed (3.6), in the words a
 plane uses (4.3): one instant, or a statistic and its span.
 
@@ -1173,6 +1211,95 @@ leading edge, Q reaches values some two orders of magnitude above the vortex cor
 so a per-station relative threshold anchors itself to the edge rather than the
 feature. Fix it with a geometric cut before taking the per-station maximum, and
 declare the cut.
+
+#### 4.5.1 `wall_topology` (optional, provisional)
+
+An optional block of `features.json`: the points where the friction on a
+closed body vanishes, each with its kind and place. They say where the flow
+meets the body and spreads, where two streams meet and turn aside, and where
+it gathers and leaves; a picture of the friction lines shows the same, but
+cannot be counted.
+
+```json
+"wall_topology": {
+  "surface": ["cube_xminus", "cube_xplus", "cube_yminus", "cube_yplus", "cube_zminus", "cube_zplus"],
+  "field": "wall_shear_stress",
+  "statistic": "instantaneous",
+  "sampling": "node",
+  "euler_characteristic": 2,
+  "basis": "closed body, one piece, no holes",
+  "points": [
+    {"kind": "node", "role": "attachment", "x_D": -0.5, "y_D": 0.0, "z_D": 0.0, "index": 1, "on_edge": false, "tau_over_max": 0.010651},
+    {"kind": "node", "role": "attachment", "x_D": 0.5, "y_D": 0.0, "z_D": 0.0, "index": 1, "on_edge": false, "tau_over_max": 0.003427},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.043587},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.039504},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.039504},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.043587},
+    {"kind": "saddle", "x_D": 0.5, "y_D": -0.5, "z_D": 0.0, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
+    {"kind": "saddle", "x_D": 0.5, "y_D": 0.0, "z_D": -0.5, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
+    {"kind": "saddle", "x_D": 0.5, "y_D": 0.0, "z_D": 0.5, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
+    {"kind": "saddle", "x_D": 0.5, "y_D": 0.5, "z_D": 0.0, "index": -1, "on_edge": true, "tau_over_max": 0.027919}
+  ],
+  "counts": {"nodes": 6, "foci": 0, "saddles": 4, "on_edge": 4},
+  "index_sum": 2,
+  "cancelled_pairs": 0,
+  "thresholds": {"merge_distance_D": 0.148155, "sharp_edge_deg": 30.0, "focus_swirl_min": 0.25},
+  "edge_convention": "index by winding over the unfolded cone of faces at each vertex; on a sharp edge only nodes and saddles"
+}
+```
+
+- **Kinds.** `kind` is `node`, `focus` or `saddle`. A node or a focus has
+  `index` 1 and a `role`: `attachment` where the friction lines leave it,
+  `separation` where they arrive. A saddle has `index` -1 and no role. The
+  index decides between a saddle and the other two; the role, and whether a
+  point is a node or a focus, come from a linear fit of the friction around
+  it, and a point whose fit contradicts its index says so with
+  `fit_disagrees: true`. A vertex left with an index beyond 1 or -1 is
+  `degenerate`: it carries that index and no role, `counts.degenerate` counts
+  it, and the mesh cannot tell apart there the points it stands for.
+  Positions are nondimensional with the reference length of the case (3.1),
+  `x_D` or `x_c`, and sit on mesh vertices, so their resolution is the local
+  cell size. `tau_over_max` is the local friction over the largest on the
+  surface.
+- **What the block covers.** `surface` lists the wall boundaries by their
+  names in `setup.txt`. `euler_characteristic` travels with `basis`, one line
+  that says why it is that number: 2 for a closed body in one piece with no
+  holes.
+- **What the count proves.** On a closed mesh the indices add up to the Euler
+  characteristic of the surface whatever the field is, so `index_sum` equal to
+  `euler_characteristic` checks that the mesh is the body that `basis`
+  describes, not that a point was found. What the block promises is that every
+  critical point of the friction as read on that mesh is listed, except pairs
+  of opposite index, a saddle with a node or a focus, closer than
+  `merge_distance_D`, which cancel and are counted in `cancelled_pairs`. It
+  promises nothing about the physical field: the mesh and the noise of a time
+  average both create points and remove them.
+- **How the friction was formed** (3.6). `statistic` takes a name of 4.2.2:
+  `instantaneous` for a run that reached a fixed point, a statistic such as
+  `time_mean` for a limit cycle or an unsteady case, with its span next to it
+  as a probe carries it (`window_iterations`, or `window_tU_over_L` as the
+  pair `[a, b]` of 4.2.2, and `n_windows`). `sampling` is `cell` for a value per face and `node` for the
+  solver's value at its nodes; `interpolated` is not taken. With `node` the
+  value may be the whole traction, pressure included: each face projects the
+  values at its own corners on its plane, which drops the pressure, and
+  averages them, since a node on a sharp edge has no single normal. Where the
+  solver writes, at a node shared by several surfaces, one value per surface,
+  each face reads the value of its own surface, and surfaces are not averaged:
+  the pressure is normal to its own surface, and averaged across a sharp edge
+  it would fall in the plane of the next face and count as friction.
+- **Sharp edges.** The index is counted over the faces at a vertex laid flat
+  on their cone, the same on an edge, a corner or a smooth patch. On a sharp
+  edge, where the friction jumps from face to face, a point is a node or a
+  saddle, never a focus; `on_edge` marks it, `counts.on_edge` counts them and
+  `edge_convention` says the rule in one line.
+- **Thresholds travel with the block**, as for any feature: the cancelling
+  distance, in the reference length of the case; the angle between the normals
+  of two neighbouring faces above which their edge is sharp; and the ratio of
+  the imaginary to the real part of the local eigenvalues above which a node
+  is a focus. The cancelling distance stays below half the spacing of the
+  points it must keep apart.
+- **Closed bodies only.** A half model on a plane of symmetry, with indices of
+  one half, is not covered.
 
 ### 4.6 `views/` (settled)
 
@@ -1373,9 +1500,11 @@ capsules reads the manifest and skips every `recipe`.
 written as the head of this document writes it (`"0.15"`). A rule
 that arrived later is not held against the capsule: what a version from
 0.15 on adds, the validator counts only where the declared version is at
-least that one, and otherwise reports as information. A capsule without a
-manifest, or whose manifest declares no version, is read as built before
-0.15, the first version to define the key.
+least that one, and otherwise reports as information. The version a
+capsule declares is the one in `summary.json` (4.2); failing that, the one in
+the manifest; a capsule that declares neither is read as built before 0.15,
+the first version to define the key. Where both declare one, they agree. A
+capsule that declares 0.23 or later carries a manifest.
 
 Macros are idempotent, fail loudly on missing preconditions, and never invent object
 names. Each script or macro in the chain declares the solver build it was verified
@@ -1394,6 +1523,16 @@ the solution, not part of the export, and a reader must be able to tell the
 two chains apart.
 
 Specified in Part 7.
+
+**What the manifest says about the capsule is checked.** Every file the manifest
+names inside the capsule, under `file`, has the `sha256` recorded beside it, or that
+of the same text with LF line ends; a table with `rows_written` holds that many rows
+after its comment header and its column line; `tokens/files` counts every file of the
+capsule and nothing else, and `tokens/total` is their sum. A path under one of the
+capsule's folders that the capsule does not hold is a finding. A `sha256` anywhere
+in the manifest is 64 lowercase hex digits, and a `commit` is a git commit. The chain
+itself lives outside the capsule and is checked against the repository, not here.
+From 0.23 on.
 
 The manifest repeats `card_source` from `card.json`, so that a reader sees
 who wrote the card without opening it, and records the sha256 of
@@ -1807,6 +1946,7 @@ case before anything is corrected.
 | 0.20 | The package an adapter leaves, `pkg_<alias>`, is the one interface between a solver and the extractor (4.11). The time step and the Courant number of a transient run (4.2). `recirculation_length_D` defined, and a third way of taking a value, at the solver's nodes (3.6, 4.2). Three new checks: see below. |
 | 0.21 | The wavelength of a pair of modes is taken on the nodes of the decomposition, and `modes.json` declares how in `wavelength` (4.9.2). One new check: see below. |
 | 0.22 | The convergence block gives the residuals a key, `residuals` with `residual_basis`, required when the run stopped on them, and a capsule that declares 0.22 no longer writes the block of before 0.4 (4.2.3). One new check: see below. |
+| 0.23 | Where the friction on a closed body vanishes, in `wall_topology` (4.5.1). `summary.json` declares the version and the manifest is checked against the files (4.2, 4.8). Strict JSON (3.2), digits that claim no accuracy (3.6), the effective size of the volume sample (4.4), and `profile`, the vocabularies a capsule is written in (4.2). Two new checks: see below. |
 
 ### 0.3 → 0.4
 
@@ -2239,3 +2379,35 @@ case before anything is corrected.
   below it the new check reports as information: the capsules that carry
   the block of before 0.4, and the two AcuSolve capsules, whose
   `criterion` is free text. `check_capsule.py` 1.23 declares 0.22.
+
+### 0.22 → 0.23
+
+- 4.5.1: `wall_topology`, an optional block of `features.json`: the points
+  where the friction on a closed body vanishes, each with its kind, role,
+  index and place, how the friction was formed, and the sum of indices the
+  surface fixes. `tools/wall_topology.py` writes it. New check
+  `wall_topology`.
+- 3.2: JSON artifacts are strict JSON. `NaN`, `Infinity` and `-Infinity`
+  are not numbers; a value that is not known is `null`, with the reason
+  beside it.
+- 4.8: what the manifest says about the capsule is checked: the `sha256` of
+  each file it names, the rows of each table, the token count of every file
+  and their total. New check `manifest_integrity`, from 0.23.
+- 4.2.4: the validator holds a capsule to the `discretization` key from
+  0.23 on; before, it says nothing.
+- 4.2 and 4.8: `summary.json` carries `spec_version`, and the manifest
+  repeats it. The version a capsule declares is the one in `summary.json`,
+  failing that the one in the manifest. Two that differ are an error, and a
+  capsule that declares 0.23 or later carries a manifest.
+- 4.2: `summary.json` may carry `profile`, the list of the vocabularies the
+  capsule is written in. The one defined is `fluids`; a capsule without the
+  key is read as `["fluids"]`. A profile the validator does not know is
+  reported, from 0.23, and its keys are not checked.
+- 3.6: the digits of a value claim no accuracy; what it is worth is said
+  beside it.
+- 4.4: the cloud is an inventory, not a quadrature, and its header gives
+  `n_eff`, the effective size of the sample over its weight column, checked
+  from 0.23 in `plane_formation`.
+- Compatibility: no capsule in `examples/` or `examples/as-published/`
+  changes its result, with or without `--strict`. None declares 0.23.
+  `check_capsule.py` 1.24 declares 0.23 and runs thirty-nine checks.
