@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.24. Draft.**
+**Version 0.25. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -892,7 +892,7 @@ Each entry of `residuals`, named after the residual in the solver's own terms
 | Key | Holds |
 |-----|-------|
 | `value` | the residual at the last iteration |
-| `tolerance` | the bound it had to fall below; absent when the residual was reported and not gated |
+| `tolerance` | the bound the solver compared it against, after any factor the solver applies to the tolerance it was given; absent when the residual was reported and not gated |
 
 `status` is `converged` when the run reached a fixed point and its values are
 single values; `stationary` when every entry of `quantities` passes and the
@@ -1005,6 +1005,10 @@ and `stop_reason` says in one sentence which rule closed and at what value.
 
 A run stopped on `residual_tolerance` shows what it was stopped on: every
 residual the rule read is an entry of `residuals` with its `tolerance`.
+A residual the solver checks against a scaled bound carries that scaled
+bound, not the tolerance set in the input, and `residual_basis` names
+the factor. A residual the solver checks at all is gated, whichever of
+the residuals settled last.
 Under any other criterion `residuals` is optional, and reports how far the
 equations were from balance when another rule closed the run. Residuals
 are the solver's own numbers: two solvers scale them differently, and one
@@ -2004,6 +2008,7 @@ case before anything is corrected.
 | 0.22 | The convergence block gives the residuals a key, `residuals` with `residual_basis`, required when the run stopped on them, and a capsule that declares 0.22 no longer writes the block of before 0.4 (4.2.3). One new check: see below. |
 | 0.23 | Where the friction on a closed body vanishes, in `wall_topology` (4.5.1). `summary.json` declares the version and the manifest is checked against the files (4.2, 4.8). Strict JSON (3.2), digits that claim no accuracy (3.6), the effective size of the volume sample (4.4), and `profile`, the vocabularies a capsule is written in (4.2). Two new checks: see below. |
 | 0.24 | A run solved by iterations writes `convergence`, converged or not (4.2.3); the `window` and `temporal` blocks of a periodic time-accurate run are named (4.2.2); the pack and the read receipt (4.12, provisional). |
+| 0.25 | The `tolerance` of a residual is the bound the solver compared it against, with the factor the solver applies (4.2.3). |
 
 ### 0.3 → 0.4
 
@@ -2483,3 +2488,14 @@ case before anything is corrected.
 - Compatibility: no capsule in `examples/` or `examples/as-published/`
   changes its result, with or without `--strict`. `check_capsule.py` 1.25
   declares 0.24 and runs thirty-nine checks.
+
+### 0.24 → 0.25
+
+- 4.2.3: the `tolerance` of an entry of `residuals` is the bound the solver
+  compared the residual against, after any factor it applies to the
+  tolerance it was given, and `residual_basis` names the factor. A residual
+  the solver checks at all is gated.
+- Compatibility: the text only; no check changes. No capsule in `examples/`
+  or `examples/as-published/` changes its result, with or without
+  `--strict`. `check_capsule.py` 1.26 declares 0.25 and runs thirty-nine
+  checks.

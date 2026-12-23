@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## 0.25 (2026-12-23)
+
+### Which number goes in the tolerance of a residual
+
+A solver may check a residual against a multiple of the tolerance it was given. The `tolerance` of an entry of `residuals` is now said to be the bound the solver compared it against, with that factor in it, and `residual_basis` names the factor; a residual the solver checks at all is gated, whichever settled last (4.2.3). `check_capsule.py` 1.26 declares SPEC 0.25; no check changes, and no capsule in the repository changes its result.
+
 ## 0.24 (2026-12-20)
 
 ### Who writes convergence, the blocks of a periodic run, and the pack

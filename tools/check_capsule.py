@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.24"
-TOOL_VERSION = "1.25"
+SPEC_VERSION = "0.25"
+TOOL_VERSION = "1.26"
 
 ERROR = "ERROR"
 WARN = "WARN"
