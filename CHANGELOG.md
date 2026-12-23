@@ -2,6 +2,16 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## 0.26 (2026-12-23)
+
+### Friction at a point of a closed body, by mesh face
+
+`tau_over_max` in `wall_topology` is now the mean of the friction over the mesh faces that meet at the point, over the largest on the surface; `tools/wall_topology.py` averaged the triangles it cuts the faces into, and gave equal corners unequal values, so the example of 4.5.1 is corrected. On a body with sharp edges the ratio is not compared between meshes, and a count with `cancelled_pairs` above zero is read again with a smaller distance; the tool warns when that distance is not below half the spacing of the points left (4.5.1). `check_capsule.py` 1.27 declares SPEC 0.26; no check changes, and no capsule in the repository carries the block.
+
+### The span of a periodic run, written once
+
+The `window` block of a periodic run takes the keys of `signals.json`, and every scalar of `temporal` its span as `_window_tU_over_L` with `_n_periods`. The ends `_t_start` and `_t_end` and the count `_n_cycles`, which stated the same span a second time and which no check read, are no longer written (4.2.2). The two cylinders were built to an earlier version and stay as they are.
+
 ## 0.25 (2026-12-23)
 
 ### Which number goes in the tolerance of a residual

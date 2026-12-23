@@ -16,6 +16,11 @@ projected onto each face.
            meshes: same points. And per face corners on the cube, each face
            with a large pressure normal to itself: same points, nothing
            cancelled.
+  per face tau_over_max is the mean over the mesh faces at the point, over the
+           largest: the same whichever way a quad is cut into triangles, and
+           the same on the points that the symmetry of the cube makes equal.
+  warning  stderr says when two points of opposite sign are left closer than
+           twice merge_distance, and says nothing when they are not.
   noise    sphere and cube with 5 % random noise on every face vector: same
            points after the pairs that cancel are dropped.
   theorem  random fields on both meshes: the vertex indices always add to 2.
@@ -29,6 +34,8 @@ projected onto each face.
            in c pass with merge_distance_c and fail with merge_distance_D.
 """
 
+import contextlib
+import io
 import math
 import os
 import sys
@@ -308,9 +315,54 @@ def main():
     bad["thresholds"]["merge_distance_D"] = bad["thresholds"].pop("merge_distance_c")
     check("check_capsule: x_c with merge_distance_D fails", run_check(bad)[0] == "FAIL")
 
+    # tau_over_max per mesh face: each quad once, whichever diagonal cuts it.
+    # The first vertex of a face decides the diagonal, so it is moved along.
+    v, f = cube_mesh(8)
+    c, nrm = face_geometry(v, f)
+    g = grad_f(c)
+    mag = np.linalg.norm(g - np.sum(g * nrm, axis=1)[:, None] * nrm, axis=1)
+    quads = [list(q) for q in f]
+    base, _ = wt.wall_topology(v, quads, g)
+    want = []
+    for p in base["points"]:
+        at = int(np.argmin(np.linalg.norm(v - [p["x_D"], p["y_D"], p["z_D"]], axis=1)))
+        want.append(np.mean([m for m, q in zip(mag, quads) if at in q]) / mag.max())
+    check("per face: tau_over_max is the mean over the faces at the point",
+          np.allclose([p["tau_over_max"] for p in base["points"]], want, atol=1e-6))
+    cuts = [[q[k % 4:] + q[:k % 4] for k, q in enumerate(quads)],
+            [q[1:] + q[:1] for q in quads], [q[::-1] for q in quads]]
+    check("per face: the block does not depend on the diagonals or the winding",
+          all(wt.wall_topology(v, q, g)[0] == base for q in cuts))
+    by_corner = [np.repeat(t[None, :], 4, axis=0) for t in g]
+    check("per face: the same with sampling node",
+          [p["tau_over_max"] for p in wt.wall_topology(v, quads, by_corner,
+                                                    sampling="node")[0]["points"]]
+          == [p["tau_over_max"] for p in base["points"]])
+    eq = {}
+    for p in base["points"]:
+        eq.setdefault(tuple(abs(p[k]) for k in ("x_D", "y_D", "z_D")), set()).add(p["tau_over_max"])
+    check("per face: equal on the points the symmetry makes equal",
+          all(max(t) - min(t) <= 1e-6 for t in eq.values()), str(len(eq)))
+
+    # the warning: node and saddle of this field are 1 apart on the cube
+    def said(md):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            blk, _ = wt.wall_topology(v, f, g, merge_distance=md)
+        return err.getvalue(), blk["cancelled_pairs"]
+    check("warning: silent below half the spacing", said(0.49) == ("", 0))
+    text, gone = said(0.51)
+    check("warning: said above half the spacing, with nothing cancelled",
+          text.startswith("wall_topology: warning:") and text.count("\n") == 1 and gone == 0)
+    check("warning: silent at merge_distance 0", said(0.0) == ("", 0))
+
     print("ALL PASS" if not FAILS else "%d FAIL: %s" % (len(FAILS), ", ".join(FAILS)))
     return 1 if FAILS else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Most meshes here are coarse enough to draw the warning; the cases
+    # that test it read stderr themselves, and the rest is put aside.
+    with contextlib.redirect_stderr(io.StringIO()):
+        code = main()
+    sys.exit(code)

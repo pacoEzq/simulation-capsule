@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.25. Draft.**
+**Version 0.26. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -773,15 +773,19 @@ field next to the value states the basis.
 
 **Periodic content.** A time-accurate run whose flow sheds or oscillates
 may write two blocks of the `fluids` profile. `window` is the window of
-whole periods of the reference signal, cut as 4.9.1 cuts it: the search
-range `search_tU_over_L`, the ends `t_start` and `t_end`, `n_periods`, and
-the rule that placed the ends. `temporal` holds the scalars formed over that
-window, the Strouhal number and the amplitudes of the reference signal. Each
-carries `_statistic` and the ends of the window, `_t_start`, `_t_end` and
-`_n_periods`. Its `_statistic` names a form over whole periods
-(`whole_periods_per_time`, `mean_peak_to_peak`, `mean_half_peak_to_peak`),
-outside the eight values above, which are formed sample by sample.
-`signals/` uses the same window (4.9.1).
+whole periods of the reference signal, cut as 4.9.1 cuts it and written
+with the keys of `signals.json`: `reference`, `search_tU_over_L`,
+`window_tU_over_L` and `n_periods`, and `method`, the rule that placed the
+ends. `temporal` holds the scalars formed over that window, the Strouhal
+number `st` and the amplitudes of the reference signal. Each carries three
+companions: `<name>_window_tU_over_L`, its span as any statistic over
+physical time declares it; `<name>_n_periods`, the whole periods in that
+span, in the place of `_n_windows`; and `<name>_statistic`, a form over whole
+periods (`whole_periods_per_time`, `mean_peak_to_peak`,
+`mean_half_peak_to_peak`), outside the eight values above, which are formed
+sample by sample. The ends of a span are not written a second time as
+`_t_start` and `_t_end`, nor its periods as `_n_cycles`. `signals/` uses the
+same window (4.9.1).
 
 **One span, or a note.** The statistics of `summary.json` share one span
 unless the capsule says otherwise. Where two published statistics span
@@ -1252,10 +1256,10 @@ cannot be counted.
   "points": [
     {"kind": "node", "role": "attachment", "x_D": -0.5, "y_D": 0.0, "z_D": 0.0, "index": 1, "on_edge": false, "tau_over_max": 0.010651},
     {"kind": "node", "role": "attachment", "x_D": 0.5, "y_D": 0.0, "z_D": 0.0, "index": 1, "on_edge": false, "tau_over_max": 0.003427},
-    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.043587},
-    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.039504},
-    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.039504},
-    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.043587},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.041545},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": -0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.041545},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": -0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.041545},
+    {"kind": "node", "role": "separation", "x_D": 0.5, "y_D": 0.479591, "z_D": 0.479591, "index": 1, "on_edge": false, "tau_over_max": 0.041545},
     {"kind": "saddle", "x_D": 0.5, "y_D": -0.5, "z_D": 0.0, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
     {"kind": "saddle", "x_D": 0.5, "y_D": 0.0, "z_D": -0.5, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
     {"kind": "saddle", "x_D": 0.5, "y_D": 0.0, "z_D": 0.5, "index": -1, "on_edge": true, "tau_over_max": 0.027919},
@@ -1280,8 +1284,12 @@ cannot be counted.
   it, and the mesh cannot tell apart there the points it stands for.
   Positions are nondimensional with the reference length of the case (3.1),
   `x_D` or `x_c`, and sit on mesh vertices, so their resolution is the local
-  cell size. `tau_over_max` is the local friction over the largest on the
-  surface.
+  cell size. `tau_over_max` is the friction at the point, the mean of its
+  magnitude over the mesh faces that meet there, over the largest on the
+  surface. On a body with sharp edges the largest sits at an edge and depends
+  on the cell size there, so the ratio is not compared between meshes. A point
+  on the first vertex in from a corner is read as at the corner: its distance
+  to it is the size of a cell, not a length of the flow.
 - **What the block covers.** `surface` lists the wall boundaries by their
   names in `setup.txt`. `euler_characteristic` travels with `basis`, one line
   that says why it is that number: 2 for a closed body in one piece with no
@@ -1318,7 +1326,9 @@ cannot be counted.
   of two neighbouring faces above which their edge is sharp; and the ratio of
   the imaginary to the real part of the local eigenvalues above which a node
   is a focus. The cancelling distance stays below half the spacing of the
-  points it must keep apart.
+  points it must keep apart. A default taken from the cell size does not
+  ensure that on a coarse mesh: where `cancelled_pairs` is not zero, the count
+  is read again with a smaller distance before it is trusted.
 - **Closed bodies only.** A half model on a plane of symmetry, with indices of
   one half, is not covered.
 
@@ -2009,6 +2019,7 @@ case before anything is corrected.
 | 0.23 | Where the friction on a closed body vanishes, in `wall_topology` (4.5.1). `summary.json` declares the version and the manifest is checked against the files (4.2, 4.8). Strict JSON (3.2), digits that claim no accuracy (3.6), the effective size of the volume sample (4.4), and `profile`, the vocabularies a capsule is written in (4.2). Two new checks: see below. |
 | 0.24 | A run solved by iterations writes `convergence`, converged or not (4.2.3); the `window` and `temporal` blocks of a periodic time-accurate run are named (4.2.2); the pack and the read receipt (4.12, provisional). |
 | 0.25 | The `tolerance` of a residual is the bound the solver compared it against, with the factor the solver applies (4.2.3). |
+| 0.26 | In `wall_topology`, `tau_over_max` is the mean over the mesh faces that meet at the point, and a count with cancelled pairs is read again (4.5.1). The `window` and `temporal` blocks of a periodic run state their span once (4.2.2). |
 
 ### 0.3 → 0.4
 
@@ -2499,3 +2510,21 @@ case before anything is corrected.
   or `examples/as-published/` changes its result, with or without
   `--strict`. `check_capsule.py` 1.26 declares 0.25 and runs thirty-nine
   checks.
+
+### 0.25 → 0.26
+
+- 4.5.1: `tau_over_max` is the mean over the mesh faces that meet at the
+  point, over the largest, and on a body with sharp edges it is not compared
+  between meshes. `tools/wall_topology.py` averaged the triangles it cuts the faces
+  into, and gave equal corners unequal values; the example is corrected. A
+  count with `cancelled_pairs` above zero is read again with a smaller
+  distance, and the tool warns when that distance is not below half the
+  spacing of the points left.
+- 4.2.2, **Periodic content**: `window` takes the keys of `signals.json`, and
+  every scalar of `temporal` its span as `_window_tU_over_L` with
+  `_n_periods`. `_t_start`, `_t_end` and `_n_cycles`, which stated the same
+  span and count a second time, are no longer written. The two cylinders were
+  built to an earlier version and stay as they are.
+- Compatibility: no check changes, and no capsule in `examples/` or
+  `examples/as-published/` carries `wall_topology`. `check_capsule.py` 1.27
+  declares 0.26 and runs thirty-nine checks.

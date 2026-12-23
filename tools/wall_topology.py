@@ -52,7 +52,10 @@ Method, in order:
    body that basis describes. What the block promises instead: every critical
    point of the per-face friction on this mesh is listed, except pairs of
    opposite index, a saddle with a node or a focus, closer than merge_distance,
-   which are counted in cancelled_pairs. It promises nothing about the physical
+   which are counted in cancelled_pairs. The default merge_distance, 2.5 median
+   edges, can reach real points on a coarse mesh: a warning on stderr says when
+   two points of opposite sign that are left lie closer than twice that
+   distance. It promises nothing about the physical
    field: the mesh and the noise of a time average both create points and
    remove them.
 
@@ -305,6 +308,11 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
         raise ValueError("sampling is 'cell' or 'node'")
     tris, owner = triangulate(faces)
     mesh = SurfaceMesh(vertices, tris)
+    # polygon normal: area-weighted mean of its triangles
+    a3, b3, c3 = (mesh.v[mesh.t[:, k]] for k in range(3))
+    poly_n = np.zeros((len(faces), 3))
+    np.add.at(poly_n, owner, np.cross(b3 - a3, c3 - a3))
+    poly_n /= np.linalg.norm(poly_n, axis=1)[:, None]
     if sampling == "node":
         # The solver's value at its nodes, read per face: each face projects
         # the values at its own corners on its plane and averages them, since a
@@ -326,22 +334,20 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
             corner_vals = [np.asarray(c, dtype=float) for c in (tau if arr is None else arr)]
             if len(corner_vals) != len(faces) or any(len(c) != len(f) for c, f in zip(corner_vals, faces)):
                 raise ValueError("sampling 'node' per face needs, for each face, one vector per corner")
-        # polygon normal: area-weighted mean of its triangles
-        a3, b3, c3 = (mesh.v[mesh.t[:, k]] for k in range(3))
-        poly_n = np.zeros((len(faces), 3))
-        np.add.at(poly_n, owner, np.cross(b3 - a3, c3 - a3))
-        poly_n /= np.linalg.norm(poly_n, axis=1)[:, None]
         face_tau = np.empty((len(faces), 3))
         for k, (cv, n) in enumerate(zip(corner_vals, poly_n)):
             face_tau[k] = (cv - (cv @ n)[:, None] * n).mean(axis=0)
-        tau = face_tau[owner]
     else:
-        tau = np.asarray(tau, dtype=float)
-        if len(tau) != len(faces):
+        face_tau = np.asarray(tau, dtype=float)
+        if len(face_tau) != len(faces):
             raise ValueError("sampling 'cell' needs one vector per face")
-        tau = tau[owner]
+    tau = face_tau[owner]
     tau_t = tau - np.sum(tau * mesh.normal, axis=1)[:, None] * mesh.normal
-    tmax = float(np.max(np.linalg.norm(tau_t, axis=1)))
+    # Magnitude per mesh face, on the face's own plane: what tau_over_max reads,
+    # so that it does not depend on how a polygon is cut into triangles.
+    face_mag = np.linalg.norm(
+        face_tau - np.sum(face_tau * poly_n, axis=1)[:, None] * poly_n, axis=1)
+    tmax = float(np.max(face_mag))
     if tmax == 0.0:
         raise ValueError("the wall shear stress is zero everywhere")
     edge_len = float(np.median([np.linalg.norm(mesh.v[i] - mesh.v[j]) for (i, j) in mesh.he]))
@@ -381,9 +387,21 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
         if alive[k]:
             groups.setdefault(vi, []).append(sgn)
 
-    # local skin-friction magnitude at a vertex: mean over its faces
+    # Closest pair of opposite sign among the points left. Closer than twice
+    # merge_distance, that distance is not below half their spacing (SPEC 4.5.1).
+    left = [(mesh.v[vi], sum(signs)) for vi, signs in groups.items()]
+    closest = min((float(np.linalg.norm(p - q)) for p, i in left if i > 0
+                   for q, j in left if j < 0), default=None)
+    if closest is not None and closest < 2.0 * md:
+        sys.stderr.write(
+            "wall_topology: warning: two points of opposite sign are %.4g %s apart, less "
+            "than twice merge_distance (%.4g); read the count again with a smaller one\n"
+            % (closest / ref_length, length_suffix, merge_distance))
+
+    # local skin-friction magnitude at a vertex: mean over the mesh faces that
+    # meet there, each once, however many of its triangles touch the vertex
     def local_mag(vi):
-        return float(np.mean([np.linalg.norm(tau_t[ti]) for ti in mesh.vt[vi]]))
+        return float(np.mean(face_mag[np.unique(owner[mesh.vt[vi]])]))
 
     points, degenerate, disagree = [], 0, 0
     for rep, signs in groups.items():
