@@ -291,8 +291,8 @@ Two licenses, because this repository holds two kinds of thing.
 
 | What | License |
 |---|---|
-| `tools/`, `macros/`, the `.py` scripts and `.java` macros in `docs/` | [MIT](LICENSE) |
-| `SPEC.md`, `README.md`, `examples/`, `probes/`, `assets/`, `docs/` (articles and Side Runs: text, figures, data) | [CC BY 4.0](LICENSE-DOCS) |
+| `tools/`, `macros/`, the code in `adapters/` and `cases/`, the `.py` scripts and `.java` macros in `docs/` | [MIT](LICENSE) |
+| `SPEC.md`, `README.md`, `examples/`, `probes/`, `assets/`, `docs/` (articles and Side Runs: text, figures, data), and what is not code in `adapters/` and `cases/` (text, specifications, data) | [CC BY 4.0](LICENSE-DOCS) |
 
 The code is MIT so you can run it, fork it and ship it inside your own
 workflow without asking anyone. The specification, the example capsules and

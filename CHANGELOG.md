@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.26 (on main)
+
+### `adapters/starccm/`: the card, the package, and the macro of the cube case (2026-12-24)
+
+`adapters/starccm/star_package.py` gathers the folder of a run into the package `pkg_<alias>` of SPEC 4.11, and `star_card.py` builds its `card.json` from the signed case specification, with `card_source` `user` and the origin of every field the specification does not give. `output_exporter.java` reads the precision of `environment` from the solver, not from the name of the build, and it and `TrimReportForAI.java` collapse a long input table of the report into three lines and list it under `Collapsed Nodes`. `cases/cube/case/` gains `run_macro.java`, the STAR-CCM+ macro of the cube case (prepare, run and unsteady), and `case_to_props.py`, which writes the properties file the macro reads from a case specification. The macro starts from a template `.sim` that is not in this repository, and the script stops on the two specifications published next to it, which lack keys it asks for; `cases/cube/README.md` says which. The code in `adapters/` and `cases/` is MIT, like `tools/` and `macros/`, and what is not code there is CC BY 4.0: `README.md` and `LICENSE-DOCS` now say so.
+
 ## 0.26 (2026-12-23)
 
 ### Friction at a point of a closed body, by mesh face

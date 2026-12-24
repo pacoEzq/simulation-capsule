@@ -1,35 +1,9 @@
-// output_exporter.java
-// Capsule Extractor adapter, first of three (output_exporter, object_audit, manifest_writer). Simcenter STAR-CCM+ 2606.
-// Runs on an already solved .sim and exports, under work/<card.body.alias>/, the raw plane tables of
-// card.stations, the views of card.views, one plane image per station, render.json, a copy of
-// card.json, setup.txt and the freshness record, and replaces the environment_placeholder of
-// summary.json with the environment block read from setup.txt. card.json is read from the session
-// directory; every station, view, part, range, colormap and title comes from it. It creates,
-// renames and deletes no simulation object, with one exception: a view of card.views whose scene
-// view_<s> the .sim does not have gets it created in memory, as t7/output_exporter.java did (H4), and
-// so does the plane scene LLM_plane_<field> of a station image (H6), and so does the lookup table of
-// card.body.colormap when it is viridis, cividis, inferno or magma and the .sim lacks it (H12c). It
-// never saves the simulation, so nothing created outlives the session. Every other object it touches is
-// resolved by name and a missing one throws with its name; the stations (planes, tables) must exist.
-// Changing the parts of a displayer, a camera or a visibility is not creating. The capsule itself is assembled later, outside the session,
-// by tools/extract_capsule.py.
-// H6: the CSVs carry no comment line (the assembler writes the formation header from card.json). Each
-// station's image shows stations[].image_field, else stations[].fields[0], in scene LLM_plane_<field>
-// (displayers LLM_disp_plane_<field> and LLM_body_plane_<field>),
-// created in memory like a view scene when the .sim lacks it. render.json holds the field and the
-// scene inside planes[<stem>].
-// H5: the cameras, origins and spacings of the stations come from card.json too; a view part is any
-// boundary of the fluid region, Derived Part or region named in the card. When the case macro has
-// written summary.json in the session directory, the exporter writes no scalar of its own: it checks
-// that every card.references[].key is in that file and copies it to the point directory with the
-// environment block added. Without it, summary.json of work/<alias>/ is used as before.
-//
-// Signatures come from run_macro.java and manifest_writer.java (same repository, compiled against
-// 2606), from TrimReportForAI.java of the public simulation-capsule repository (plain Java only), or
-// from the calls recorded in the 2606 GUI on 29.09 (displayer parts, legend lookup table) and on 30.09
-// (legend label format). SPEC 3.3: the scene prints the field alone and CapsulePlate adds
-// the title and colorbar bands with java.awt; the title annotations are gone. Anything else is marked
-// TODO(unverified signature) with the reason.
+// output_exporter.java -- Simcenter STAR-CCM+ 2606 macro, run on a solved .sim.
+// Reads card.json (session directory, else the .sim directory) and summary.json; resolves every
+// object by name and saves nothing.
+// Writes under work/<card.body.alias>/: planes/*.csv and plane_<stem>.png per station, views/*.png,
+// render.json, card.json, setup.txt, staleness.json, and summary.json with its environment block.
+// SPEC 0.20: 3.3, 3.6, 4.1, 4.2, 4.2.1.
 
 import java.awt.Color;
 import java.awt.Font;
@@ -51,8 +25,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,6 +40,7 @@ import javax.imageio.ImageIO;
 
 import star.base.neo.DoubleVector;
 import star.base.neo.NamedObject;
+import star.base.report.MaxReport;
 import star.base.report.Report;
 import star.common.FieldFunction;
 import star.common.Region;
@@ -73,93 +50,63 @@ import star.common.SimulationSummaryReporter;
 import star.common.StarMacro;
 import star.common.XyzInternalTable;
 import star.vis.AnnotationProp;
-import star.vis.AutoRangeMode; // TODO(unverified signature): same import as run_macro.java
+import star.vis.Light;
+import star.vis.AutoRangeMode;
 import star.vis.BackgroundColorMode;
 import star.vis.ClipMode;
 import star.vis.Legend;
 import star.vis.LookupTableManager;
 import star.vis.ParallelScale;
 import star.vis.PartDisplayer;
+import star.vis.PointPart;
 import star.vis.LookupTable;
 import star.vis.ScalarDisplayer;
 import star.vis.ScalarFillMode;
 import star.vis.Scene;
 import star.vis.SolidBackgroundColor;
-import star.vis.UserLookupTable; // TODO(unverified signature): class from the 2606 GUI recording, which imports star.vis.* (package inferred)
-import star.vis.VisProjectionMode; // TODO(unverified signature): same import as run_macro.java
-// TODO(unverified signature): package of the next one, imported in t7/output_exporter.java; star.vis is
-// the inferred one. If javac rejects it, the class is in star.common or star.base.neo.
+import star.vis.UserLookupTable;
+import star.vis.VisProjectionMode;
 import star.vis.DisplayerVisibilityOverride;
 
 public class output_exporter extends StarMacro {
 
-    // ---------------------------------------------------------------- constants
-    // card.json is looked up like run_macro.java looked up its properties file: session directory
-    // first, then the directory of the .sim. The point directory is work/<card.body.alias>/.
     private static final String CARD_NAME = "card.json";
     private static final String LOG_PREFIX = "exporter: ";
     private static final String WORK_DIR = "work";
     private static final Object JSON_NULL = new Object();
 
-    // Coordinate columns of every raw plane CSV, before the fields of its station. Since v12 the
-    // tables hold field functions under these same names, so the header is taken as exported.
     private static final String[] COORD_COLUMNS = { "x_D", "y_D", "z_D" };
-    // Coordinates closer than this (in D) are the same lattice value; also the slack on the body test.
     private static final double COORD_TOL = 1.0e-6;
 
-    // Views and plane images (SPEC 3.3): the scene prints the field band only, at the size in pixels the
-    // plate gives it, and the plate (CapsulePlate) adds the title above and the colorbar below or beside.
-    // A view keeps the aspect of the former 1024 x 739 print, so the card's camera frames it as before;
-    // a plane takes the aspect of its grid.
     private static final int VIEW_MAGNIFICATION = 1;
     private static final double VIEW_ASPECT = 1024.0 / 739.0;
-    // Scene background behind the field: CapsulePlate.BACKGROUND, as fractions for the scene.
     private static final double[] SCENE_BACKGROUND = { 0xf2 / 255.0, 0xf2 / 255.0, 0xf2 / 255.0 };
-    // card.body.colormap when the card does not give one (SPEC 3.3 C).
+    private static final double[] DISPLAYER_LIGHTING = { 1.0, 0.0, 0.0, 0.0 };
     private static final String DEFAULT_COLORMAP = "viridis";
 
-    // A summary report older than the start of this macro (minus file-time granularity) is stale.
     private static final long FRESHNESS_SLACK_MS = 2000L;
 
-    // Plane images (contract v10): one scene, pointed at section_<stem> and rendered once per station.
-    // One scene per image field, named after the field function (v12: label and function name are the same).
     private static final String PLANE_SCENE = "LLM_plane_";
+    private static final String AXIS_PROBE = "LLM_probe_axis_x2D";
+    private static final double[] AXIS_PROBE_D = { 2.0, 0.0, 0.0 };
     private static final String PLANE_DISP = "LLM_disp_plane_";
     private static final String PLANE_BODY = "LLM_body_plane_";
-    // Every camera (card.stations[].camera, card.views[].camera) is in the lab frame in metres with
-    // D in metres, read in requireUnitD and used to scale the cameras (card.body.length.parameter names
-    // another parameter, or none: cameras in metres).
 
-    // summary.json: written by the case macro in the session directory (H5) or, before, by run mode in
-    // the point directory.
     private static final String SUMMARY_NAME = "summary.json";
 
-    // Scene created for a view whose scene the .sim lacks (as t7/output_exporter.java, spec 3.1,
-    // signature 12): createScalarScene gives the displayers "Scalar 1" and "Outline 1"; the first is
-    // renamed disp_<s>, the second is hidden and keeps its name.
     private static final String NEW_SCALAR = "Scalar 1";
     private static final String NEW_OUTLINE = "Outline 1";
-    // Tick values of the colorbar drawn by CapsulePlate, the label format of run_macro.java.
     private static final String COLOR_BAR_LABEL_FORMAT = "%.2f";
 
-    // card.body.colormap values imported from colormaps/<name>.colormap (next to the macro, else in the
-    // session directory) when the .sim has no table of that name (H12c). Any other value must be a table
-    // of the .sim already; grayscale is the predefined one.
     private static final Set<String> IMPORTABLE_COLORMAPS = new HashSet<String>(Arrays.asList(
         "viridis", "cividis", "inferno", "magma"));
     private static final String COLORMAP_DIR = "colormaps";
 
-    // environment of summary.json (SPEC 0.4, 4.2.1): its five keys, the Version: line field each one
-    // is copied from (null: solver, which is not on that line), the product name SPEC 4.2.1 fixes for
-    // solver, and the placeholder run_macro.java writes.
     private static final String[] ENVIRONMENT_KEYS = { "solver", "version", "build", "platform", "precision" };
     private static final String[] ENVIRONMENT_FIELDS = { null, "PresentationVersion", "ReleaseNumber", "BuildArch", "BuildEnv" };
     private static final String ENVIRONMENT_SOLVER = "Simcenter STAR-CCM+";
     private static final String ENVIRONMENT_PLACEHOLDER = "environment_placeholder";
 
-    // ---------------------------------------------------------------- TrimReportForAI configuration
-    // Ported from TrimReportForAI.java (simulation-capsule, adapters/starccm/): top-level sections kept, and
-    // property keys stripped even from kept sections.
     private static final Set<String> KEEP_SECTIONS = new HashSet<String>(Arrays.asList(
         "Continua",
         "Regions",
@@ -191,13 +138,10 @@ public class output_exporter extends StarMacro {
         "Synchronize Function Name", "Inverse Distance Weight"
     ));
 
-    // Header keys whose value names a machine or a person. Not in TrimReportForAI: added because the
-    // macro may not write user names or external identifiers.
     private static final Set<String> REDACT_KEYS = new HashSet<String>(Arrays.asList(
         "Hosts", "Host", "Hostname", "User", "User Name"
     ));
 
-    // ---------------------------------------------------------------- session state
     private Simulation sim;
     private long startMillis;
     private File sessionBase;
@@ -207,40 +151,33 @@ public class output_exporter extends StarMacro {
     private String nnnn;
     private long reTarget;
 
-    // From card.json.
     private String alias;
     private String groupSymbol;
     private String fluidRegion;
     private String colormap;
-    private boolean colormapImported; // the table was imported by this run (not saved)
-    private String colormapFrom; // "macro_directory" or "session_directory" when imported; null otherwise
-    // 2D region (same test as station_builder): no grid_<stem> nor section_<stem>; the stations are the
-    // line probes grid_<stem>_rNN and what would paint section_<stem> paints the fluid region instead.
+    private boolean colormapImported;
+    private String colormapFrom;
     private boolean twoD;
-    private Double halfWidth; // card.body.half_width; null: no missing node is excused
-    private String unitParameter = "D"; // card.body.length.parameter; absent: "D"; null: none checked
-    private double cameraScale = 1.0;    // SI value of unitParameter: card cameras are in units of it
+    private Double halfWidth;
+    private String unitParameter = "D";
+    private double cameraScale = 1.0;
     private boolean cameraScaleResolved;
-    private String formationFields; // card.body.formation.fields, in the titles of the images
-    private String regimeKind; // card.body.regime.kind, in the titles of the views; null: absent
-    private final List<String> bodyBoundaries = new ArrayList<String>(); // card.body.body_boundaries.names
-    private final Map<String, Boolean> planeCreate = new LinkedHashMap<String, Boolean>(); // image field -> scene absent
-    private final List<String> referenceKeys = new ArrayList<String>(); // card.references[].key
+    private String formationFields;
+    private String regimeKind;
+    private final List<String> bodyBoundaries = new ArrayList<String>();
+    private final Map<String, Boolean> planeCreate = new LinkedHashMap<String, Boolean>();
+    private final List<String> referenceKeys = new ArrayList<String>();
     private final List<Station> stations = new ArrayList<Station>();
     private final List<View> views = new ArrayList<View>();
 
-    // summary.json of the case macro in the session directory; null: run mode's, in the point directory.
     private File caseSummary;
 
-    // From summary.json of run mode, for the titles (not read from the case macro's).
     private String status;
     private long iterations;
 
-    // One entry of card.stations. axes: the two in-plane coordinate columns, then the constant one;
-    // grid and origin follow the order of the two in-plane ones.
     private static final class Station {
         String stem;
-        String imageField; // stations[].image_field, else fields[0]
+        String imageField;
         double value;
         int[] grid;
         double[] origin;
@@ -250,34 +187,31 @@ public class output_exporter extends StarMacro {
         String[] columns;
         int rowsWritten;
         int missingInBody;
-        boolean lines; // 2D: grid_<stem> is the grid[1] LineParts grid_<stem>_rNN
-        boolean vertexData; // LLM_table_<stem> "Data on Vertices" as read after the export (SPEC 0.19, 3.6)
+        boolean lines;
+        boolean vertexData;
         Camera camera;
     }
 
-    // One entry of card.views. Scene and displayer are named after the file: view_<s>.png is
-    // shown by scene view_<s> and displayer disp_<s>.
     private static final class View {
         String file;
         String scene;
         String displayer;
         String field;
-        String parts; // as render.json writes it: the card's text, or its array joined by ", "
+        String parts;
         String[] partNames;
         double[] range;
         Camera camera;
-        boolean create; // scene view_<s> absent from the .sim: createViewScene builds it before the print
-        String stem; // file without view_ and .png, in the title
-        String rangeText; // the two range numbers as the card writes them, "<lo> to <hi>"
-        String orientation; // views[].orientation; null: left out of the title
-        String question; // views[].question; null: not written to render.json
-        Integer levels; // views[].levels (2..512); null: legend levels untouched
-        boolean fillNode; // views[].fill is "node"
-        String formation; // views[].formation (SPEC 3.3 v2); null: body.formation.fields in the title
-        Boolean axes; // views[].axes; null: axes visibility untouched
+        boolean create;
+        String stem;
+        String rangeText;
+        String orientation;
+        String question;
+        Integer levels;
+        boolean fillNode;
+        String formation;
+        Boolean axes;
     }
 
-    // A camera of the card; projection, when given, must be 1 (parallel).
     private static final class Camera {
         double[] focal;
         double[] position;
@@ -285,7 +219,6 @@ public class output_exporter extends StarMacro {
         double scale;
     }
 
-    // ================================================================= entry point
     public void execute() {
         sim = getActiveSimulation();
         startMillis = System.currentTimeMillis();
@@ -315,9 +248,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // ================================================================= card.json / point directory
-    // Same lookup order as run_macro.loadProperties: session directory first, then the directory
-    // returned by Simulation.getSessionDirFile(). Returns the parsed root object.
     private Map<String, Object> loadCard() {
         String sessionDir = null;
         try {
@@ -358,8 +288,6 @@ public class output_exporter extends StarMacro {
         return asObject(parseJson(text, CARD_NAME), CARD_NAME + " root");
     }
 
-    // card.body, card.stations and card.views into the session state; anything missing or of the
-    // wrong type throws with its dotted path.
     private void readCard(Map<String, Object> card) {
         long version = requireLong(card, CARD_NAME, "card_version");
         if (version != 0L) {
@@ -373,7 +301,6 @@ public class output_exporter extends StarMacro {
         reTarget = requireLong(card, CARD_NAME, "body", "group", "value");
         fluidRegion = requireString(card, CARD_NAME, "body", "fluid_region", "name");
         Map<String, Object> body = asObject(member(card, CARD_NAME, "body"), CARD_NAME + " body");
-        // Absent or null: viridis, imported from colormaps/ (SPEC 3.3 C); any other value is a name.
         Object cm = body.get("colormap");
         if (cm == null || cm == JSON_NULL) {
             colormap = DEFAULT_COLORMAP;
@@ -381,8 +308,6 @@ public class output_exporter extends StarMacro {
         } else {
             colormap = requireString(card, CARD_NAME, "body", "colormap");
         }
-        // half_width is a number or, like the other entries of body, an object {"value": <number>,
-        // "source": ...}; null, absent or a null value means no missing node is excused.
         Object hw = body.get("half_width");
         if (hw instanceof Map) {
             Object hv = ((Map<?, ?>) hw).get("value");
@@ -393,8 +318,6 @@ public class output_exporter extends StarMacro {
         } else {
             halfWidth = Double.valueOf(requireDouble(card, CARD_NAME, "body", "half_width"));
         }
-        // length.parameter names the global parameter that must read 1 m. Absent means "D", as in the
-        // cube cards; null means the cameras are declared in metres and no parameter is checked.
         Object len = body.get("length");
         if (len instanceof Map && ((Map<?, ?>) len).containsKey("parameter")) {
             Object lp = ((Map<?, ?>) len).get("parameter");
@@ -406,7 +329,6 @@ public class output_exporter extends StarMacro {
                 throw new RuntimeException("output_exporter: " + CARD_NAME + " body.length.parameter is neither a name nor null.");
             }
         }
-        // Goes into the title of every image, so a line break cannot be copied.
         formationFields = requireString(card, CARD_NAME, "body", "formation", "fields");
         if (formationFields.indexOf('\n') >= 0 || formationFields.indexOf('\r') >= 0) {
             throw new RuntimeException("output_exporter: " + CARD_NAME + " body.formation.fields holds a line break.");
@@ -419,7 +341,6 @@ public class output_exporter extends StarMacro {
             }
             regimeKind = (String) kind;
         }
-        // The body outline of a plane scene created in memory shows these boundaries; optional otherwise.
         Object bb = body.get("body_boundaries");
         if (bb instanceof Map && ((Map<?, ?>) bb).get("names") instanceof List) {
             List<?> names = (List<?>) ((Map<?, ?>) bb).get("names");
@@ -439,7 +360,6 @@ public class output_exporter extends StarMacro {
         }
 
         List<Object> st = requireList(card, CARD_NAME, "stations");
-        // An empty list is valid (a card with no planes): nothing of planes/ is required or exported.
         Set<String> stems = new HashSet<String>();
         for (int i = 0; i < st.size(); i++) {
             String where = "stations[" + i + "]";
@@ -515,7 +435,6 @@ public class output_exporter extends StarMacro {
             v.scene = "view_" + s;
             v.displayer = "disp_" + s;
             v.field = requireString(m, where, "field");
-            // parts: one text of names separated by commas, or an array of names.
             Object parts = member(m, where, "parts");
             String[] names;
             if (parts instanceof String) {
@@ -575,7 +494,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // An optional text member of a view; absent gives null, anything but a one-line string throws.
     private static String optionalLine(Map<String, Object> m, String where, String key) {
         if (!m.containsKey(key)) {
             return null;
@@ -587,8 +505,6 @@ public class output_exporter extends StarMacro {
         return (String) o;
     }
 
-    // camera of a station or a view: focal_point, position, view_up, parallel_scale and, if given,
-    // projection, which must be 1: only setProjectionMode(PARALLEL) is in the macros of this chain.
     private static Camera readCamera(Map<String, Object> m, String where, String label) {
         Camera c = new Camera();
         c.focal = doubles(requireList(m, where, "camera", "focal_point"), 3, label + " camera.focal_point");
@@ -605,9 +521,6 @@ public class output_exporter extends StarMacro {
         return c;
     }
 
-    // summary.json numbers the titles carry, read once; sweep.value must be card.body.group.value.
-    // The case macro's summary.json is only checked: every card.references[].key must be a key of it,
-    // at any depth; the first one missing stops the macro with its name.
     private void readSummary() {
         if (caseSummary != null) {
             Object root = parseJson(readText(caseSummary), SUMMARY_NAME);
@@ -631,7 +544,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // A key of an object anywhere in the parsed document.
     private static boolean hasKey(Object node, String key) {
         if (node instanceof Map) {
             Map<?, ?> m = (Map<?, ?>) node;
@@ -653,7 +565,6 @@ public class output_exporter extends StarMacro {
         return false;
     }
 
-    // card.json as read goes into the point directory, byte for byte.
     private void copyCard() {
         File out = new File(pointDir, CARD_NAME);
         try {
@@ -664,10 +575,6 @@ public class output_exporter extends StarMacro {
         log(rel(out) + " copied bytes=" + out.length());
     }
 
-    // Same base as run_macro.sessionRelativeDir. With summary.json of the case macro in the session
-    // directory, the point directory and its run_log.txt are created if missing. Without it, the point
-    // directory is not created here: run mode must already have written it. Only planes/ and views/
-    // are created, inside it.
     private void resolvePointDir() {
         String sessionDir = sim.getSessionDir();
         if (sessionDir != null && sessionDir.length() > 0) {
@@ -684,7 +591,7 @@ public class output_exporter extends StarMacro {
                 throw new RuntimeException("output_exporter: could not create directory '" + relative + "'.");
             }
             pointDir = dir;
-            runLog = new File(dir, "run_log.txt"); // appendLine creates it
+            runLog = new File(dir, "run_log.txt");
             return;
         }
         if (!dir.isDirectory()) {
@@ -709,8 +616,7 @@ public class output_exporter extends StarMacro {
         return d;
     }
 
-    // ================================================================= lookups (fail loudly)
-    // Same calls as run_macro.java. RegionManager.getObject: try/catch covers a throw or a null return.
+    // RegionManager.getObject may throw or return null on a missing name; both count as absent.
     private Region region(String name) {
         Object o;
         try {
@@ -738,9 +644,7 @@ public class output_exporter extends StarMacro {
         return (FieldFunction) o;
     }
 
-    // Measured on 2606 (30.09): FieldFunctionManager.getFunction(name) for a name that does not exist
-    // returns an object of class NullFieldFunction, neither null nor an exception. That class is matched
-    // by its simple name, not imported; every field function this file reads goes through this test.
+    // getFunction returns a NullFieldFunction, not null, for a name that does not exist.
     private static boolean isMissingFieldFunction(Object ff) {
         return ff == null || ff.getClass().getSimpleName().equals("NullFieldFunction");
     }
@@ -753,8 +657,6 @@ public class output_exporter extends StarMacro {
         return p;
     }
 
-    // A part of card.views[].parts by its name: a boundary of card.body.fluid_region, else a Derived
-    // Part, else a region, first found in that order. None of them stops the macro with the name.
     private NamedObject viewPart(Region fluid, String name) {
         Object o;
         try {
@@ -809,8 +711,6 @@ public class output_exporter extends StarMacro {
         return sc;
     }
 
-    // grid_<stem> and section_<stem> (3D) or the grid[1] line probes grid_<stem>_rNN of a 2D case
-    // (station_builder); object_audit checks their classes and resolutions.
     private void gridParts(Station st) {
         st.lines = twoD;
         if (!twoD) {
@@ -823,8 +723,7 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // In 2D, section_<stem> of a station is painted as the fluid region (a section of a 2D region holds
-    // no data, as a PlaneProbePart extracts none); any other name, and every name in 3D, as it is.
+    // A section of a 2D region holds no data, so in 2D the fluid region itself is painted.
     private String paintedPart(String name) {
         if (twoD) {
             for (int i = 0; i < stations.size(); i++) {
@@ -838,7 +737,6 @@ public class output_exporter extends StarMacro {
 
     private static final String SUBSTITUTION_REASON = "2D region: section_<stem> holds no data";
 
-    // render.json entry of the parts painted in place of the card's, or "" when none is.
     private String substitutedJson(String[] names) {
         StringBuilder sb = new StringBuilder();
         for (int k = 0; k < names.length; k++) {
@@ -851,8 +749,6 @@ public class output_exporter extends StarMacro {
         return sb.length() == 0 ? "" : "\"part_substituted\": [" + sb + "]";
     }
 
-    // Region.getPhysicsContinuum() and PhysicsContinuum.getModelManager(): TODO(unverified signature),
-    // as in station_builder; the Two Dimensional space model matched by its simple class name.
     private boolean isTwoDimensional(Region fluid) {
         if (fluid.getPhysicsContinuum() == null) {
             throw new RuntimeException("output_exporter: region '" + fluidRegion + "' has no physics continuum.");
@@ -869,21 +765,17 @@ public class output_exporter extends StarMacro {
         return "grid_" + st.stem + "_r" + (j < 10 ? "0" : "") + j;
     }
 
-    // Every object the exporter touches, before anything is written. A station or a view whose object
-    // the .sim does not have stops the macro with the station or the view named.
     private void checkObjects() {
         Region fluid = region(fluidRegion);
         twoD = isTwoDimensional(fluid);
         log("region '" + fluidRegion + "' is " + (twoD ? "2D: line probes grid_<stem>_rNN, section_<stem> painted as the region"
             : "3D"));
         if (!stations.isEmpty()) {
-            // The coordinate columns belong to the plane CSVs only.
             for (int i = 0; i < COORD_COLUMNS.length; i++) {
                 fieldFunction(COORD_COLUMNS[i]);
             }
         }
         if (caseSummary == null) {
-            // Read by the freshness check of run mode only.
             report("cd");
             report("LLM_cell_count");
         }
@@ -960,7 +852,6 @@ public class output_exporter extends StarMacro {
             + " scenes to create)");
     }
 
-    // The same failure with the card entry it belongs to in front.
     private static RuntimeException named(String kind, String name, RuntimeException e) {
         String m = String.valueOf(e.getMessage());
         if (m.startsWith("output_exporter: ")) {
@@ -969,7 +860,6 @@ public class output_exporter extends StarMacro {
         return new RuntimeException("output_exporter: " + kind + " '" + name + "': " + m);
     }
 
-    // ================================================================= step 1: planes
     private void exportPlanes() {
         if (stations.isEmpty()) {
             return;
@@ -981,7 +871,6 @@ public class output_exporter extends StarMacro {
             String name = "LLM_table_" + plane;
             XyzInternalTable t = table(name);
 
-            // Same two settings run_macro's prepare mode gives the table; re-applied, not created.
             t.setRepresentation(sim.getRepresentationManager().getDefaultFvRepresentation());
             if (!t.getExtractVertexData()) {
                 t.setExtractVertexData(true);
@@ -990,18 +879,13 @@ public class output_exporter extends StarMacro {
 
             File out = new File(planesDir, "plane_" + plane + "_raw.csv");
             try {
-                // XyzInternalTable.extract(): signature verified by javac 2606.
                 t.extract();
-                // XyzInternalTable.export(String path, String separator): signature verified by javac 2606.
                 t.export(out.getAbsolutePath(), ",");
             } catch (RuntimeException e) {
                 throw new RuntimeException("output_exporter: station '" + plane + "': export of '" + name + "' failed: "
                     + e.getMessage());
             }
-            // How the values were taken at the nodes (SPEC 0.19, 3.6), read back after the export:
-            // "Data on Vertices" on evaluates the table at the vertices of the grid part, the nodes.
-            // TODO(unverified behaviour): on a point set the "vertices" are taken to be the grid nodes, so
-            // that on means interpolated to the nodes and off the value of the cell holding each node.
+            // TODO(unverified behaviour): Data on Vertices on = interpolated to nodes, off = value of the cell holding each node.
             st.vertexData = t.getExtractVertexData();
             st.rowsWritten = normalisePlaneCsv(out, name, st.columns);
             if (!st.lines) {
@@ -1013,11 +897,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // Rebuilds the lattice from the CSV just written (its comment lines skipped): the unique values of
-    // the two in-plane coordinates must be grid[0] and grid[1] in number, origin + i * spacing of the
-    // card, and the constant coordinate must be the station's value. A node absent from the CSV is tolerated
-    // only inside the body (all three coordinates within card.body.half_width, the plane's constant one
-    // included); with no half_width no node is excused. Returns the number of absent nodes inside the body.
     private int checkLattice(File f, Station st) {
         String plane = st.stem;
         int a = st.axes[0];
@@ -1097,10 +976,6 @@ public class output_exporter extends StarMacro {
         return missingInBody;
     }
 
-    // 2D: the grid[0] x grid[1] lattice is the card's (origin + i * spacing), and every row of the CSV must
-    // sit on one of its nodes, once, at the station's value. A node absent from the CSV (a line probe drops
-    // the points inside the body) is tolerated only inside the body, with the test of the 3D lattice;
-    // outside it fails with its coordinates. Returns the number of absent nodes inside the body.
     private int checkLineLattice(File f, Station st) {
         String plane = st.stem;
         int a = st.axes[0];
@@ -1161,7 +1036,6 @@ public class output_exporter extends StarMacro {
         return missingInBody;
     }
 
-    // The sorted unique values of one in-plane coordinate against origin + i * spacing of the card.
     private static void requireCardLattice(String plane, String column, Map<Long, Double> values, double origin,
             double spacing) {
         int i = 0;
@@ -1175,11 +1049,7 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // With a length parameter other than 1 m (D = 7.2 mm in a card proposed from a probe), the probe's node
-    // noise is divided by D in x_D = Position/D and can split one lattice value at COORD_TOL. Then each
-    // in-plane coordinate within SNAP_FRACTION * spacing of its card node, and the constant one within it of
-    // the station value, is written as that node; anything farther is left for checkLattice to reject.
-    // With D = 1 m the CSV is left as exported.
+    // With D other than 1 m, probe node noise divided by D can split one lattice value at COORD_TOL.
     private static final double SNAP_FRACTION = 1.0e-3;
 
     private void snapToLattice(File f, Station st) {
@@ -1248,13 +1118,6 @@ public class output_exporter extends StarMacro {
         return true;
     }
 
-    // Rewrites the solver's CSV in place with the station's columns (x_D, y_D, z_D, then its fields) as
-    // header and order; values are copied verbatim, with no comment line (the assembler writes the
-    // formation header from card.json). Returns the number of data rows.
-    // TODO(unverified behaviour): the header text XyzInternalTable.export writes is not documented in
-    // either source. A column is matched when its header, stripped of quotes and of any unit suffix
-    // in "(...)" or "[...]", equals the field function name. No match or two matches throws with the
-    // header found, so the first real run shows the format.
     private int normalisePlaneCsv(File f, String tableName, String[] csvColumns) {
         List<String> lines = readLines(f);
         int h = 0;
@@ -1335,11 +1198,6 @@ public class output_exporter extends StarMacro {
         return s.substring(0, cut).trim();
     }
 
-    // ================================================================= step 2: views
-    // One image per card.views entry, views/<file>. The camera of the card is set, the plate title gets the
-    // numbers of summary.json; the displayer is set to the card's parts, range and colormap, read back
-    // and the macro stops naming the view if any of them does not take.
-    // Returns the "views" array of render.json.
     private String exportViews() {
         File viewsDir = subDir(pointDir, "views");
         StringBuilder viewsJson = new StringBuilder();
@@ -1399,9 +1257,6 @@ public class output_exporter extends StarMacro {
         return viewsJson.toString();
     }
 
-    // The optional keys of a card view, applied when present. Levels are read back; the fill mode is
-    // logged (its getter returns an int); axes has no verified getter and is written as asked. Calls recorded in 2606: Legend.setLevels(int),
-    // ScalarDisplayer.setFillMode(ScalarFillMode.NODE_FILLED), Scene.setAxesVisible(boolean).
     private void applyViewOptions(Scene sc, ScalarDisplayer sd, View v) {
         if (v.levels != null) {
             Legend legend = sd.getLegend();
@@ -1414,17 +1269,14 @@ public class output_exporter extends StarMacro {
         }
         if (v.fillNode) {
             sd.setFillMode(ScalarFillMode.NODE_FILLED);
-            // getFillMode() returns an int in 2606, not the enum, so the value is logged, not compared.
+            // getFillMode() returns an int in 2606, not the enum.
             log("view " + v.file + ": fill mode set to NODE_FILLED, reads back " + sd.getFillMode());
         }
         if (v.axes != null && v.axes.booleanValue()) {
-            // SPEC 3.3: nothing is drawn over the field; prepareFieldScene hides the triad anyway.
             log("view " + v.file + ": card asks axes true, not drawn (SPEC 3.3: the orientation goes in the title)");
         }
     }
 
-    // Title of a view (SPEC 3.3 B), one group per line: case, regime and camera with its orientation;
-    // field; range; how the values were formed. An absent orientation or regime kind is left out.
     private List<String> viewTitleGroups(View v) {
         List<String> g = new ArrayList<String>();
         g.add(caseGroup() + ", view " + v.stem + (v.orientation != null ? ", " + v.orientation : ""));
@@ -1434,8 +1286,6 @@ public class output_exporter extends StarMacro {
         return g;
     }
 
-    // SPEC 3.3 v2: a field image carries no grey bar. Planes and views use card.body.colormap, so a
-    // grayscale one stops the macro before anything is drawn.
     private void requireNoGrayscaleField() {
         if ((!stations.isEmpty() || !views.isEmpty()) && CapsulePlate.GRAYSCALE.equals(colormap)) {
             throw new RuntimeException("output_exporter: card.body.colormap is '" + colormap + "' and the card has "
@@ -1444,8 +1294,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // Title of a plane image (SPEC 3.3 B): as a view, with the plane, the side it is seen from and the
-    // orientation read off the fitted camera, and the range as the displayer reads it.
     private List<String> planeTitleGroups(Station st, String f, String seen, double lo, double hi) {
         List<String> g = new ArrayList<String>();
         g.add(caseGroup() + ", plane " + st.stem + " " + seen);
@@ -1455,23 +1303,14 @@ public class output_exporter extends StarMacro {
         return g;
     }
 
-    // capsule_<alias> first, as the folder of the capsule is named, then the regime: SPEC 3.3 B (case, regime,
-    // plane or camera and orientation). The group value is in summary.json, and in most aliases.
     private String caseGroup() {
         return "capsule_" + alias + (regimeKind != null ? ", " + regimeKind : "");
     }
 
-    // With run mode's summary.json: its status and iteration. With the case macro's:
-    // card.body.formation.fields, as written.
     private String formationGroup() {
         return caseSummary != null ? formationFields : status + ", snapshot at iteration " + iterations;
     }
 
-    // A view whose scene the .sim lacks, built as t7/output_exporter.exportBodyView does: createScalarScene
-    // as a statement, the new scene found by comparing scene names before and after, renamed view_<s>;
-    // "Scalar 1" renamed disp_<s>, shown field, fill mode and clip; "Outline 1" hidden.
-    // Parts, range, colormap, camera and
-    // field-only scene are then applied by exportViews like for a scene that was there. Not saved.
     private void createViewScene(View v) {
         Set<String> before = sceneNames();
         sim.getSceneManager().createScalarScene("Scalar Scene", "Outline", "Scalar", null);
@@ -1493,8 +1332,8 @@ public class output_exporter extends StarMacro {
 
         ScalarDisplayer sd = scalarDisplayer(sc, v.scene, NEW_SCALAR);
         sd.setPresentationName(v.displayer);
-        sd.setFillMode(ScalarFillMode.NODE_FILLED); // Smooth Filled
-        // The function goes first: changing it resets a manual range.
+        sd.setFillMode(ScalarFillMode.NODE_FILLED);
+        // Setting the function resets a manual range, so it goes first.
         sd.getScalarDisplayQuantity().setFieldFunction(fieldFunction(v.field));
         sd.getScalarDisplayQuantity().setClip(ClipMode.NONE);
         requireShownField(sd, v.displayer, v.field);
@@ -1526,12 +1365,6 @@ public class output_exporter extends StarMacro {
             + "), composed to " + plate.width + "x" + plate.height + " by CapsulePlate.render";
     }
 
-    // Range (if the card gives one) and colormap of the card on a displayer, each written only if the
-    // value read differs and then read back, with the calls of run_macro.fixDisplayRange and
-    // run_macro.applyLegendDeclared: the automatic range is switched off before the range is set.
-    // Set before every print and never saved, like the field-only scene.
-    // TODO(unverified signature): ScalarDisplayQuantity.getAutoRange()/setAutoRange(AutoRangeMode),
-    // getRange()/setRange(DoubleVector), as marked in run_macro.java.
     private void applyCardColorbar(ScalarDisplayer sd, String where, double[] range) {
         if (range != null) {
             Object auto = sd.getScalarDisplayQuantity().getAutoRange();
@@ -1551,7 +1384,7 @@ public class output_exporter extends StarMacro {
         }
         Legend legend = sd.getLegend();
         LookupTable lut = lookupTable(colormap);
-        if (!lut.equals(legend.getLookupTable())) { // getter of a recorded setter
+        if (!lut.equals(legend.getLookupTable())) {
             legend.setLookupTable(lut);
         }
         Object map = colormapRead(legend);
@@ -1562,11 +1395,7 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // card.body.colormap as a lookup table of the .sim. viridis, cividis, inferno and magma, when no table
-    // has that name, are imported from colormaps/<name>.colormap with the calls recorded in the 2606 GUI
-    // (importLookupTables(resolvePath(..)), the new table cast to UserLookupTable, setPresentationName).
-    // The import may name the table "<name> 2", so the new one is found by comparing the names before and
-    // after and renamed <name>. Like the scenes created here, it is never saved.
+    // importLookupTables may name the new table "<name> 2".
     private void ensureColormap() {
         LookupTableManager mgr = sim.get(LookupTableManager.class);
         Set<String> before = lookupTableNames(mgr);
@@ -1576,8 +1405,6 @@ public class output_exporter extends StarMacro {
             return;
         }
         String rel = COLORMAP_DIR + "/" + colormap + ".colormap";
-        // TODO(unverified signature): StarMacro.resolvePath(String) returning String (the recording passes
-        // its result straight to importLookupTables); a relative path resolves against the macro's directory.
         String path = resolvePath(rel);
         String from = "macro_directory";
         if (path == null || !new File(path).isFile()) {
@@ -1591,7 +1418,6 @@ public class output_exporter extends StarMacro {
         }
         mgr.importLookupTables(path);
         UserLookupTable created = null;
-        // TODO(unverified signature): LookupTableManager.getObjects(), as lookupTableNames.
         for (Object o : mgr.getObjects()) {
             if (o instanceof NamedObject && !before.contains(((NamedObject) o).getPresentationName())) {
                 if (created != null || !(o instanceof UserLookupTable)) {
@@ -1619,8 +1445,6 @@ public class output_exporter extends StarMacro {
             + (colormap.equals(importedAs) ? "" : " as '" + importedAs + "', renamed '" + colormap + "'") + " (not saved)");
     }
 
-    // TODO(unverified signature): LookupTableManager.getObjects() -- the managers of scenes and models are
-    // iterated the same way in this file; this one is not in a compiled source.
     private Set<String> lookupTableNames(LookupTableManager mgr) {
         Set<String> names = new HashSet<String>();
         for (Object o : mgr.getObjects()) {
@@ -1631,14 +1455,11 @@ public class output_exporter extends StarMacro {
         return names;
     }
 
-    // render.json entry of the table applied to every displayer.
     private String colormapJson() {
         return "{\"table\": " + str(colormap) + ", \"imported\": " + colormapImported + ", \"from\": "
             + (colormapFrom == null ? "null" : str(colormapFrom)) + "}";
     }
 
-    // The predefined table by its name, looked up as run_macro.colorBarLookupTable does; absent throws
-    // with the name.
     private LookupTable lookupTable(String name) {
         Object o = sim.get(LookupTableManager.class).getObject(name);
         if (!(o instanceof LookupTable)) {
@@ -1648,12 +1469,6 @@ public class output_exporter extends StarMacro {
         return (LookupTable) o;
     }
 
-    // ================================================================= step 3: plane images
-    // One image per station in card order, showing the station's image field: LLM_disp_plane_<f> of
-    // scene LLM_plane_<f> is pointed at section_<stem>, the camera is fitted to the grid (fitPlane), the
-    // plate is printed to planes/plane_<stem>.png (printPlate). A scene the .sim lacks is created
-    // first (createPlaneScene). The camera is read back after each render; the cameras, the colorbar,
-    // the titles, the field and the scene of each plane and the views go to render.json for session C.
     private void exportPlaneImages(String viewsJson) {
         File planesDir = stations.isEmpty() ? null : subDir(pointDir, "planes");
         Set<String> ready = new HashSet<String>();
@@ -1684,13 +1499,20 @@ public class output_exporter extends StarMacro {
                 range[0], range[1], out, true);
 
             String camera = cameraJson(sc, sceneName + " " + plane);
-            // SPEC 0.19: how the values of planes/ were taken, from "Data on Vertices" of the table as read.
             String values = st.vertexData ? "interpolated" : "cell";
             String valuesText = st.vertexData ? "values interpolated to the nodes" : "values of the cell holding each node";
             planesJson.append("    ").append(str(plane)).append(": {\"file\": ").append(str("planes/plane_" + plane + ".png"))
               .append(", \"part\": ").append(str("section_" + plane)).append(", \"scene\": ").append(str(sceneName))
               .append(", \"displayer\": ").append(str(PLANE_DISP + f)).append(", \"field\": ").append(str(f)).append(",\n");
             planesJson.append("      \"values\": ").append(str(values)).append(", \"values_text\": ").append(str(valuesText)).append(",\n");
+            planesJson.append("      \"sampling\": {\"mode\": ").append(str(values))
+              .append(", \"interpolation\": ").append(str(st.vertexData ? "cell values interpolated to the lattice nodes by the solver"
+                  : "none: value of the cell holding each lattice node"))
+              .append(", \"grid\": [").append(st.grid[0]).append(", ").append(st.grid[1]).append("]")
+              .append(", \"origin_D\": [").append(num(st.origin[0])).append(", ").append(num(st.origin[1])).append("]")
+              .append(", \"spacing_D\": ").append(num(st.spacing))
+              .append(", \"axis\": ").append(str(COORD_COLUMNS[st.axes[2]].substring(0, 1))).append(", \"value_D\": ").append(num(st.value))
+              .append(", \"resolution\": [").append(plate.fieldWidth).append(", ").append(plate.fieldHeight).append("]},\n");
             planesJson.append("      \"camera\": ").append(camera).append(",\n");
             planesJson.append("      \"colorbar\": ").append(colorbarJson(sd, PLANE_DISP + f))
               .append(", \"background\": ").append(str(CapsulePlate.BACKGROUND_HEX)).append(",\n");
@@ -1711,6 +1533,7 @@ public class output_exporter extends StarMacro {
         sb.append("  \"colormap\": ").append(colormapJson()).append(",\n");
         sb.append("  \"planes\": {\n").append(planesJson).append("  },\n");
         sb.append("  \"views\": [\n").append(viewsJson).append("  ],\n");
+        sb.append("  \"probes\": {").append(probesJson()).append("},\n");
         sb.append("  \"half_width\": ").append(halfWidth == null ? "null" : num(halfWidth.doubleValue())).append(",\n");
         sb.append("  \"written_by\": \"output_exporter\"\n");
         sb.append("}\n");
@@ -1719,12 +1542,72 @@ public class output_exporter extends StarMacro {
         log(rel(render) + " written");
     }
 
-    // A plane scene the .sim lacks, built like createViewScene: createScalarScene as a statement, the new
-    // scene found by comparing scene names before and after, renamed LLM_plane_<f>; "Scalar 1" renamed
-    // LLM_disp_plane_<f> with the field shown; "Outline 1" renamed LLM_body_plane_<f> and pointed at
-    // card.body.body_boundaries.
-    // Parts of the section, camera, colormap and field-only scene are applied by exportPlaneImages.
-    // Not saved.
+    // A point probe takes the value of the cell containing the point; cell_centre_D is that cell's centroid.
+    private String probesJson() {
+        StringBuilder pj = new StringBuilder();
+        int n = 0;
+        for (Object o : sim.getPartManager().getObjects()) {
+            if (!(o instanceof PointPart)) {
+                continue;
+            }
+            PointPart probe = (PointPart) o;
+            String name = probe.getPresentationName();
+            if (!name.startsWith("LLM_probe_")) {
+                continue;
+            }
+            DoubleVector pt = probe.getPoint();
+            if (pt == null || pt.size() < 3) {
+                throw new RuntimeException("output_exporter: probe '" + name + "' has no 3-component point.");
+            }
+            if (!cameraScaleResolved) {
+                requireUnitD();
+            }
+            double[] p = { pt.get(0) / cameraScale, pt.get(1) / cameraScale, pt.get(2) / cameraScale };
+            if (name.equals(AXIS_PROBE) && !nearTol(p, AXIS_PROBE_D, 1.0e-6)) {
+                throw new RuntimeException("output_exporter: probe '" + name + "' reads " + Arrays.toString(p)
+                    + " D, not " + Arrays.toString(AXIS_PROBE_D) + " D.");
+            }
+            double[] c = cellCentreD(probe, name);
+            pj.append(n == 0 ? "\n" : ",\n").append("    ").append(str(name.substring("LLM_probe_".length())))
+              .append(": {\"part\": ").append(str(name))
+              .append(", \"x_D\": ").append(num(p[0])).append(", \"y_D\": ").append(num(p[1]))
+              .append(", \"z_D\": ").append(num(p[2]))
+              .append(", \"sampling\": \"cell\", \"cell_centre_D\": [").append(num(c[0])).append(", ")
+              .append(num(c[1])).append(", ").append(num(c[2])).append("]}");
+            n++;
+            log("probe " + name + " at " + Arrays.toString(p) + " D, sampling cell, cell centre "
+                + Arrays.toString(c) + " D");
+        }
+        return n == 0 ? "" : pj.append("\n  ").toString();
+    }
+
+    private double[] cellCentreD(PointPart probe, String name) {
+        FieldFunction f = fieldFunction("Centroid");
+        String tmp = "xtr_tmp_centroid_" + name;
+        if (sim.getReportManager().hasObject(tmp) != null) {
+            throw new RuntimeException("output_exporter: temporary report '" + tmp + "' already in the simulation.");
+        }
+        MaxReport r = sim.getReportManager().createReport(MaxReport.class);
+        double[] c = new double[3];
+        try {
+            r.setPresentationName(tmp);
+            r.getParts().addPart((NamedObject) probe);
+            for (int i = 0; i < 3; i++) {
+                r.setFieldFunction(f.getComponentFunction(i));
+                c[i] = r.monitoredValue() / cameraScale;
+                if (Double.isNaN(c[i]) || Double.isInfinite(c[i])) {
+                    throw new RuntimeException("output_exporter: Centroid[" + i + "] over '" + name + "' reads " + c[i] + ".");
+                }
+            }
+        } finally {
+            sim.getReportManager().removeObjects(Collections.singletonList(r));
+        }
+        if (sim.getReportManager().hasObject(tmp) != null) {
+            throw new RuntimeException("output_exporter: temporary report '" + tmp + "' still in the simulation after removal.");
+        }
+        return c;
+    }
+
     private void createPlaneScene(String f) {
         String sceneName = PLANE_SCENE + f;
         Set<String> before = sceneNames();
@@ -1747,8 +1630,8 @@ public class output_exporter extends StarMacro {
 
         ScalarDisplayer sd = scalarDisplayer(sc, sceneName, NEW_SCALAR);
         sd.setPresentationName(PLANE_DISP + f);
-        sd.setFillMode(ScalarFillMode.NODE_FILLED); // Smooth Filled
-        // The function goes first: changing it resets a manual range.
+        sd.setFillMode(ScalarFillMode.NODE_FILLED);
+        // Setting the function resets a manual range, so it goes first.
         sd.getScalarDisplayQuantity().setFieldFunction(fieldFunction(f));
         sd.getScalarDisplayQuantity().setClip(ClipMode.NONE);
         requireShownField(sd, PLANE_DISP + f, f);
@@ -1768,8 +1651,6 @@ public class output_exporter extends StarMacro {
         for (int k = 0; k < parts.length; k++) {
             parts[k] = viewPart(fluid, bodyBoundaries.get(k));
         }
-        // TODO(unverified signature): PartDisplayer.getInputParts() with setQuery(null) and setObjects(NamedObject[]),
-        // the same pair as on ScalarDisplayer.
         body.getInputParts().setQuery(null);
         body.getInputParts().setObjects(parts);
         log("image field '" + f + "': transient scene " + sceneName + " created (not saved)");
@@ -1782,7 +1663,7 @@ public class output_exporter extends StarMacro {
     }
 
     private void requireShownField(ScalarDisplayer sd, String dispName, String field) {
-        Object ff = sd.getScalarDisplayQuantity().getFieldFunction(); // getter of a verified setter
+        Object ff = sd.getScalarDisplayQuantity().getFieldFunction();
         if (isMissingFieldFunction(ff)) {
             throw new RuntimeException("output_exporter: error: displayer '" + dispName
                 + "' shows a missing field function, expected '" + field + "'.");
@@ -1806,21 +1687,11 @@ public class output_exporter extends StarMacro {
         return (ScalarDisplayer) d;
     }
 
-    // ---- SPEC 3.3: the scene prints the field alone (no title, no legend, no axis triad, background
-    // #f2f2f2); title band and colorbar band are composed around it by CapsulePlate.
-
-    // Camera of a plane image fitted to the station's grid. The card's camera gives the side the plane
-    // is seen from (sign of position - focal along the normal) and which in-plane axis is up (the one
-    // with the larger |view_up| component, with its sign); the focal point goes to the grid centre, the
-    // camera onto the normal at the card's distance, and the parallel scale to half the vertical extent,
-    // so the field band fills the grid and its pixel size follows the field.
-    // ParallelScale is half the viewport height in model units (seen on 2606, 05.12.2026: Sandia D
-    // and NACA 0012 printed with clean edges). A wrong convention leaves a background frame round the field;
-    // printPlate checks the edges and throws.
+    // ParallelScale is half the viewport height in model units.
     private static final class PlaneFit {
         Camera camera;
-        double aspect; // horizontal extent / vertical extent
-        String seen; // "seen from +z, x right, y up"
+        double aspect;
+        String seen;
     }
 
     private static final String[] AXIS = { "x", "y", "z" };
@@ -1865,7 +1736,6 @@ public class output_exporter extends StarMacro {
         fit.viewUp = new double[3];
         fit.viewUp[v] = Math.signum(c.viewUp[v]);
         fit.scale = extV / 2.0;
-        // right = forward x up, forward = -side along n.
         double[] fwd = new double[3];
         fwd[n] = -side;
         double[] right = {
@@ -1880,7 +1750,6 @@ public class output_exporter extends StarMacro {
         return pf;
     }
 
-    // Range the displayer shows, as read; anything but two doubles throws.
     private static double[] displayedRange(ScalarDisplayer sd, String dispName) {
         Object r = vector(sd.getScalarDisplayQuantity().getRange(), 2);
         if (!(r instanceof double[])) {
@@ -1890,18 +1759,13 @@ public class output_exporter extends StarMacro {
         return (double[]) r;
     }
 
-    // Solid #f2f2f2 background, no axis triad, no legend, every annotation of the scene hidden (title,
-    // logo, any other): the print is the field band only. Written before every print, never saved.
-    // Signatures accepted by javac 2606 (2026-12-04): Scene.setBackgroundColorMode(BackgroundColorMode),
-    // Scene.getSolidBackgroundColor().setColor(DoubleVector), Legend.setVisible(boolean),
-    // AnnotationPropManager.getObjects(). SOLID shows exactly this colour in the print
-    // (#f2f2f2 read back at the corners, 05.12.2026); printPlate's edge test reads it (tolerance 3) as background.
+    // A SOLID background prints exactly SCENE_BACKGROUND.
     private void prepareFieldScene(Scene sc, String sceneName, ScalarDisplayer sd) {
         sc.setBackgroundColorMode(BackgroundColorMode.SOLID);
         SolidBackgroundColor bg = sc.getSolidBackgroundColor();
         bg.setColor(new DoubleVector(SCENE_BACKGROUND));
         sc.setAxesVisible(false);
-        sd.getLegend().setVisible(false); // Legend.setVisible(boolean), "Display color bar in scene" (get_doc 2606)
+        sd.getLegend().setVisible(false);
         int hidden = 0;
         for (Object o : sc.getAnnotationPropManager().getObjects()) {
             if (o instanceof AnnotationProp) {
@@ -1909,18 +1773,29 @@ public class output_exporter extends StarMacro {
                 hidden++;
             }
         }
+        // Lights off leave the ambient term; lighting [1,0,0,0] gives the exact colormap colour.
+        int unlit = 0;
+        for (Light light : sc.getLightManager().getObjects()) {
+            light.setEnabled(false);
+            unlit++;
+        }
+        sd.setLighting(new DoubleVector(DISPLAYER_LIGHTING));
+        Object lit = vector(sd.getLighting(), DISPLAYER_LIGHTING.length);
+        if (!(lit instanceof double[]) || !Arrays.equals((double[]) lit, DISPLAYER_LIGHTING)) {
+            throw new RuntimeException("output_exporter: scene " + sceneName + ": displayer lighting read back as "
+                + (lit instanceof double[] ? Arrays.toString((double[]) lit) : lit) + " after setting "
+                + Arrays.toString(DISPLAYER_LIGHTING) + " (ambient, diffuse, specular, specular power).");
+        }
         log("scene " + sceneName + ": background " + CapsulePlate.BACKGROUND_HEX + ", axes off, legend off, "
-            + hidden + " annotation(s) hidden");
+            + hidden + " annotation(s) hidden, " + unlit + " light(s) off, displayer lighting "
+            + Arrays.toString(DISPLAYER_LIGHTING));
     }
 
-    // Lays out the plate, prints the field band at its exact size to <out>.field.png, composes the three
-    // bands into <out> and deletes the field print. checkFit: a plane, whose field must reach the frame.
     private CapsulePlate printPlate(Scene sc, String sceneName, String where, double aspect, List<String> groups,
                                     String key, double lo, double hi, File out, boolean checkFit) {
         CapsulePlate plate = CapsulePlate.layout(aspect, groups, key, lo, hi);
         File field = new File(out.getParentFile(), out.getName() + ".field.png");
         try {
-            // Scene.printAndWait(String, int, int, int), verified by javac 2606.
             sc.printAndWait(field.getAbsolutePath(), VIEW_MAGNIFICATION, plate.fieldWidth, plate.fieldHeight);
         } catch (RuntimeException e) {
             throw new RuntimeException("output_exporter: " + where + ": print of '" + sceneName + "' failed: " + e.getMessage());
@@ -1948,8 +1823,6 @@ public class output_exporter extends StarMacro {
         return plate;
     }
 
-    // colormaps/<name>.colormap, looked up as ensureColormap does: next to the macro, else in the session
-    // directory. "grayscale" needs no file (null); any other table without one throws.
     private File colormapFile() {
         String rel = COLORMAP_DIR + "/" + colormap + ".colormap";
         String path = resolvePath(rel);
@@ -1973,7 +1846,6 @@ public class output_exporter extends StarMacro {
             + str(p.barRight ? "right" : "bottom") + ", \"title_lines\": " + p.titleLines.size() + "}";
     }
 
-    // render.json "layout": the constants of template B, the same for every image.
     private String layoutJson() {
         return "{\"template\": \"B\", \"long_edge\": " + CapsulePlate.LONG_EDGE + ", \"margin\": " + CapsulePlate.MARGIN
             + ", \"gap\": " + CapsulePlate.GAP + ", \"font\": " + str(CapsulePlate.FONT) + ", \"title_px\": "
@@ -1984,15 +1856,6 @@ public class output_exporter extends StarMacro {
             + ", \"table\": " + str(colormap) + "}}";
     }
 
-    // ================================================================= capsule plate (template B)
-    // SPEC 3.3 image template in plain Java (java.awt, headless; no star.* type), so that other macros
-    // (t9g, RenderXyzTable.java) can reuse it. Three bands separated by GAP px, MARGIN px at all four edges:
-    //   title    top, one line per group, TITLE_PX, broken at ", " then at spaces, never shrunk, at most
-    //            MAX_TITLE_LINES lines;
-    //   field    full width less MARGIN px on each side;
-    //   colorbar below, labelled with the CSV key of the layer, tick labels at LABEL_PX.
-    // A field taller than wide gets the colorbar on its right. The long edge is LONG_EDGE px; the slack
-    // left by rounding goes into the field band, the field centred in it. No text under MIN_TEXT_PX.
     public static final class CapsulePlate {
         public static final int LONG_EDGE = 1024;
         public static final int MARGIN = 20;
@@ -2061,8 +1924,6 @@ public class output_exporter extends StarMacro {
             return String.format(Locale.ROOT, TICK_FORMAT, v);
         }
 
-        // aspect: field width / field height. groups: the title groups in order. key, lo, hi: the CSV key
-        // and range of the layer, measured for the colorbar band.
         public static CapsulePlate layout(double aspect, List<String> groups, String key, double lo, double hi) {
             if (!(aspect > 0.0) || Double.isInfinite(aspect)) {
                 throw new IllegalArgumentException("CapsulePlate: field aspect " + aspect + " is not a positive number.");
@@ -2119,8 +1980,6 @@ public class output_exporter extends StarMacro {
                     padY = slack;
                     p.height += slack;
                 }
-                // A plate narrower than its title (a tall field) is widened to the title, up to LONG_EDGE,
-                // with field and colorbar centred: the title is never shrunk.
                 int need = Math.min(LONG_EDGE, widest(lines, tm) + 2 * MARGIN);
                 if (p.width < need) {
                     padX += need - p.width;
@@ -2145,8 +2004,6 @@ public class output_exporter extends StarMacro {
             return w;
         }
 
-        // One line per group at least; a group too wide is broken after ", " (the comma stays), then at
-        // spaces. A word wider than the line, or more than MAX_TITLE_LINES lines, throws: never shrunk.
         public static List<String> wrap(List<String> groups, FontMetrics fm, int maxW) {
             List<String> out = new ArrayList<String>();
             for (String g : groups) {
@@ -2188,8 +2045,6 @@ public class output_exporter extends StarMacro {
             return out;
         }
 
-        // ColorValues of a ParaView-style .colormap ([pos, r, g, b, ...], all 0..1) as rows {pos, r, g, b}.
-        // file null: the grayscale ramp, only for "grayscale".
         public static float[][] readColormap(java.io.File file, String name) throws java.io.IOException {
             if (file == null) {
                 if (!GRAYSCALE.equals(name)) {
@@ -2221,7 +2076,6 @@ public class output_exporter extends StarMacro {
             return t;
         }
 
-        // Linear in RGB between the two rows around t (0..1, clamped).
         public static Color colorAt(float[][] t, double x) {
             double s = Math.max(0.0, Math.min(1.0, x));
             int i = 0;
@@ -2237,8 +2091,6 @@ public class output_exporter extends StarMacro {
             return new Color(c[0], c[1], c[2]);
         }
 
-        // True when the field covers more than half of at least one edge of its print: a field framed by
-        // background on all four sides was not fitted.
         public static boolean fillsFrame(BufferedImage f) {
             int w = f.getWidth();
             int h = f.getHeight();
@@ -2261,7 +2113,6 @@ public class output_exporter extends StarMacro {
             return Math.abs(r - 0xf2) <= 3 && Math.abs(g - 0xf2) <= 3 && Math.abs(b - 0xf2) <= 3;
         }
 
-        // Composes title, field and colorbar into out (PNG). The field must be fieldWidth x fieldHeight.
         public static void render(CapsulePlate p, BufferedImage field, String key, double lo, double hi,
                                   float[][] table, java.io.File out) throws java.io.IOException {
             if (field.getWidth() != p.fieldWidth || field.getHeight() != p.fieldHeight) {
@@ -2337,9 +2188,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // The cameras (card.stations and card.views) are declared in metres for D = 1 m.
-    // With a length parameter, the cameras are declared in units of it and scaled here to metres, so a case
-    // whose length is not 1 m (a card proposed from a probe of an unprepared .sim) needs no rescaled mesh.
     private void requireUnitD() {
         cameraScaleResolved = true;
         if (unitParameter == null) {
@@ -2368,8 +2216,6 @@ public class output_exporter extends StarMacro {
         return r;
     }
 
-    // Leaves section_<plane> as the only part the plane displayer shows, with the two calls recorded in
-    // the 2606 GUI on 29.09: the query is cleared, then the part list is set to that one section.
     private void showOnlySection(ScalarDisplayer sd, String plane) {
         if (twoD) {
             log("plane " + plane + ": section_" + plane + " painted as region '" + fluidRegion + "' (" + SUBSTITUTION_REASON + ")");
@@ -2381,17 +2227,10 @@ public class output_exporter extends StarMacro {
         if (!(target instanceof NamedObject)) {
             throw new RuntimeException("output_exporter: derived part 'section_" + plane + "' is not a NamedObject.");
         }
-        // TODO(unverified signature): the recording passes a variable of the part's own class; NamedObject
-        // is the type addPart takes in run_macro.java. If javac rejects it, cast to that class instead.
         sd.getInputParts().setQuery(null);
         sd.getInputParts().setObjects((NamedObject) target);
     }
 
-    // Leaves the parts of card.views.parts (boundaries of card.body.fluid_region, Derived Parts or
-    // regions, see viewPart) as the only parts the view displayer shows: the query is cleared, then the
-    // part list is set to that array, as run_macro.provisionPrismOffControl does with its part surfaces.
-    // TODO(unverified signature): setObjects with a NamedObject[] (the parts may be of mixed classes);
-    // run_macro.java passes a PartSurface[].
     private void showOnlyParts(ScalarDisplayer sd, View v) {
         Region fluid = region(fluidRegion);
         NamedObject[] parts = new NamedObject[v.partNames.length];
@@ -2406,7 +2245,6 @@ public class output_exporter extends StarMacro {
         sd.getInputParts().setObjects(parts);
     }
 
-    // Each setter is written only if the value read differs, as in run_macro.fixCamera; same calls.
     private void setCamera(Scene sc, String sceneName, Camera c) {
         if (!cameraScaleResolved) {
             requireUnitD();
@@ -2415,8 +2253,6 @@ public class output_exporter extends StarMacro {
         double[] position = scaled(c.position, cameraScale);
         double[] viewUp = c.viewUp;
         double scale = c.scale * cameraScale;
-        // TODO(unverified signature): CurrentView.getProjectionMode() (deprecated on 2606, kept) and
-        // setProjectionMode(VisProjectionMode.PARALLEL), same calls as run_macro.java.
         Object mode = sc.getCurrentView().getProjectionMode();
         if (!isParallel(mode)) {
             sc.getCurrentView().setProjectionMode(VisProjectionMode.PARALLEL);
@@ -2430,8 +2266,6 @@ public class output_exporter extends StarMacro {
         if (!near(vec3(sc.getCurrentView().getViewUp()), viewUp)) {
             sc.getCurrentView().setViewUp(new DoubleVector(viewUp));
         }
-        // TODO(unverified signature): ParallelScale.getValue()/setValue(double), deprecated on 2606 and
-        // kept: no replacement is in any source this chain may use.
         ParallelScale ps = (ParallelScale) sc.getCurrentView().getParallelScale();
         if (ps == null) {
             throw new RuntimeException("output_exporter: '" + sceneName + "' has no parallel scale.");
@@ -2441,16 +2275,27 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // Measured on 2606 (run_macro.java): after setProjectionMode(PARALLEL) the getter returns Integer 1.
+    // After setProjectionMode(PARALLEL) the getter returns Integer 1.
     private static boolean isParallel(Object mode) {
         return Integer.valueOf(1).equals(mode) || VisProjectionMode.PARALLEL.equals(mode)
             || (mode != null && "PARALLEL".equalsIgnoreCase(mode.toString()));
     }
 
-    // A camera vector for the "differs" test; anything but three doubles is null and forces the write.
     private static double[] vec3(Object o) {
         Object v = vector(o, 3);
         return v instanceof double[] ? (double[]) v : null;
+    }
+
+    private static boolean nearTol(double[] a, double[] b, double tol) {
+        if (a == null || a.length != b.length) {
+            return false;
+        }
+        for (int i = 0; i < a.length; i++) {
+            if (Math.abs(a[i] - b[i]) > tol * Math.max(1.0, Math.abs(b[i]))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean near(double[] a, double[] b) {
@@ -2465,8 +2310,6 @@ public class output_exporter extends StarMacro {
         return true;
     }
 
-    // ---- camera and colorbar as read, same getters and same JSON shape as manifest_writer.java: a value
-    // of an unexpected type is written as null with a "<key>_read_as" sibling and logged.
     private String cameraJson(Scene sc, String where) {
         Object focal = vector(sc.getCurrentView().getFocalPoint(), 3);
         Object position = vector(sc.getCurrentView().getPosition(), 3);
@@ -2479,7 +2322,6 @@ public class output_exporter extends StarMacro {
             + ", " + slot("projection", projection, where) + "}";
     }
 
-    // An integer is written as read (1 is parallel, measured on 2606); anything else as lower-case text.
     private Object projectionRead(Object o, String where) {
         if (o instanceof Number) {
             return Long.valueOf(((Number) o).longValue());
@@ -2490,19 +2332,17 @@ public class output_exporter extends StarMacro {
         return String.valueOf(o).toLowerCase(Locale.ROOT);
     }
 
-    // TODO(unverified signature): ScalarDisplayQuantity.getRange() (deprecated on 2606, kept); same call
-    // as manifest_writer.java.
     private String colorbarJson(ScalarDisplayer sd, String dispName) {
         Object range = vector(sd.getScalarDisplayQuantity().getRange(), 2);
         Legend legend = sd.getLegend();
-        Object levels = integerOrUnexpected(legend.getLevels()); // getter of a verified setter
-        Object labels = integerOrUnexpected(legend.getNumberOfLabels()); // getter of a recorded setter
-        Object format = legend.getLabelFormat(); // getter of a recorded setter
+        Object levels = integerOrUnexpected(legend.getLevels());
+        Object labels = integerOrUnexpected(legend.getNumberOfLabels());
+        Object format = legend.getLabelFormat();
         if (format != null && !(format instanceof String)) {
             format = new Unexpected(format);
         }
-        Object clip = sd.getScalarDisplayQuantity().getClip(); // getter of a verified setter
-        Object fill = sd.getFillMode(); // getter of a verified setter
+        Object clip = sd.getScalarDisplayQuantity().getClip();
+        Object fill = sd.getFillMode();
         String clipText = ClipMode.NONE.equals(clip) ? "CLIP_NONE" : String.valueOf(clip);
         String fillText = ScalarFillMode.NODE_FILLED.equals(fill) ? "smooth_filled" : String.valueOf(fill);
         return "{" + slot("range", range, dispName) + ", " + slot("levels", levels, dispName)
@@ -2511,10 +2351,8 @@ public class output_exporter extends StarMacro {
             + ", " + slot("colormap", colormapRead(legend), dispName) + "}";
     }
 
-    // The legend's lookup table, written as its presentation name. Anything but a named object is
-    // written as null with a "colormap_read_as" sibling.
     private static Object colormapRead(Legend legend) {
-        Object t = legend.getLookupTable(); // getter of a recorded setter
+        Object t = legend.getLookupTable();
         if (t instanceof NamedObject) {
             return ((NamedObject) t).getPresentationName();
         }
@@ -2528,7 +2366,6 @@ public class output_exporter extends StarMacro {
         return new Unexpected(o);
     }
 
-    // What a getter read when its type was not the one expected: "<simple class name>: <toString()>".
     private static final class Unexpected {
         final String text;
 
@@ -2543,8 +2380,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // A DoubleVector or a double[] of n components; anything else, or another length, is Unexpected.
-    // TODO(unverified signature): DoubleVector.toDoubleArray(); used by run_macro.java.
     private static Object vector(Object o, int n) {
         double[] a = null;
         if (o instanceof DoubleVector) {
@@ -2584,7 +2419,6 @@ public class output_exporter extends StarMacro {
         return str(key) + ": " + json;
     }
 
-    // Same escaping as run_macro.str.
     private static String str(String s) {
         if (s == null) {
             return "null";
@@ -2611,7 +2445,6 @@ public class output_exporter extends StarMacro {
         return sb.toString();
     }
 
-    // ================================================================= step 4: setup.txt
     private File writeSetupTxt() {
         File html = new File(pointDir, "summary_" + alias + ".html");
         exportSummaryReportHtml(html);
@@ -2631,14 +2464,11 @@ public class output_exporter extends StarMacro {
         return setup;
     }
 
-    // Summary Report to HTML; the call is executed code from the owner's own macro. The freshness
-    // check in writeSetupTxt runs right after it.
     private void exportSummaryReportHtml(File html) {
         new SimulationSummaryReporter().report(sim, html.getAbsolutePath());
     }
 
-    // ---- TrimReportForAI port: processReport, parseSimpleTable, parseTreeTable and helpers. Logic
-    // unchanged; rewritten to this file's style only (explicit generics, braces, indexed loops).
+    // Port of TrimReportForAI (SPEC 0.20, 4.1): same output on the same HTML except the redaction.
     private String processReport(List<String> lines) {
         StringBuilder sb = new StringBuilder();
 
@@ -2685,19 +2515,24 @@ public class output_exporter extends StarMacro {
                 omitted.add(names.get(i));
             }
         }
-        sb.append(trimBlock(omitted));
-        log("setup.txt omitted sections=" + omitted.size() + " " + omitted);
-
-        sb.append("\n============================================================\n");
-        sb.append("SIMULATION PROPERTIES\n");
-        sb.append("============================================================\n");
+        List<String> collapsed = new ArrayList<String>();
+        StringBuilder props = new StringBuilder();
         for (int i = 0; i < names.size(); i++) {
             if (!KEEP_SECTIONS.contains(names.get(i))) {
                 continue;
             }
-            sb.append("\n--- ").append(names.get(i)).append(" ---\n");
-            sb.append(parseTreeTable(lines, ranges.get(i)[0], ranges.get(i)[1]));
+            props.append("\n--- ").append(names.get(i)).append(" ---\n");
+            props.append(collapseTables(parseTreeTable(lines, ranges.get(i)[0], ranges.get(i)[1]),
+                                        collapsed));
         }
+        sb.append(trimBlock(omitted, collapsed));
+        log("setup.txt omitted sections=" + omitted.size() + " " + omitted);
+        log("setup.txt collapsed tables=" + collapsed.size() + " " + collapsed);
+
+        sb.append("\n============================================================\n");
+        sb.append("SIMULATION PROPERTIES\n");
+        sb.append("============================================================\n");
+        sb.append(props);
 
         if (solutionLine > 0) {
             sb.append("\n============================================================\n");
@@ -2708,12 +2543,8 @@ public class output_exporter extends StarMacro {
         return sb.toString();
     }
 
-    // Not in TrimReportForAI as published. The top-level sections of the report that are not in
-    // KEEP_SECTIONS, in report order, named in a [Trim] block after the hardware summary, so that a
-    // reader knows what the trim left out before reading the properties: a section the list does not
-    // know (a new physics model, a renamed node) would otherwise vanish without a trace. "[]" when
-    // nothing is left out.
-    private String trimBlock(List<String> omitted) {
+    // The top-level sections left out, in report order ("[]" when none), and the nodes collapsed by collapseTables.
+    private String trimBlock(List<String> omitted, List<String> collapsed) {
         StringBuilder sb = new StringBuilder();
         sb.append("\n[Trim]\n");
         sb.append("  Omitted Sections: [");
@@ -2724,7 +2555,161 @@ public class output_exporter extends StarMacro {
             sb.append(omitted.get(i));
         }
         sb.append("]\n");
+        if (!collapsed.isEmpty()) {
+            sb.append("  Collapsed Nodes: [");
+            for (int i = 0; i < collapsed.size(); i++) {
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                sb.append(collapsed.get(i));
+            }
+            sb.append("]\n");
+        }
         return sb.toString();
+    }
+
+    // Input tables: a node with at least TABLE_MIN_ROWS children, TABLE_MIN_CHARS characters and one field
+    // present in TABLE_MIN_SHARE of the children keeps its line and properties; its rows become their count,
+    // their fields and the sha256 of the rows as this trim would have written them (UTF-8, newline ended).
+    private static final boolean COLLAPSE_TABLES = true;
+    private static final int TABLE_MIN_ROWS = 50;
+    private static final int TABLE_MIN_CHARS = 20000;
+    private static final double TABLE_MIN_SHARE = 0.9;
+
+    private static int indentOf(String ln) {
+        int k = 0;
+        while (k < ln.length() && ln.charAt(k) == ' ') {
+            k++;
+        }
+        return k;
+    }
+
+    // Property lines have an indent of two at any depth.
+    private static boolean isProperty(String ln) {
+        return indentOf(ln) == 2 && ln.contains(": ");
+    }
+
+    private static boolean isNode(String ln) {
+        return ln.trim().length() > 0 && !isProperty(ln);
+    }
+
+    private static String propertyKey(String ln) {
+        return ln.substring(0, ln.indexOf(": ")).trim();
+    }
+
+    private String collapseTables(String tree, List<String> collapsed) {
+        if (!COLLAPSE_TABLES) {
+            return tree;
+        }
+        boolean trailingNewline = tree.endsWith("\n");
+        String body = trailingNewline ? tree.substring(0, tree.length() - 1) : tree;
+        String[] ln = body.split("\n", -1);
+        List<String> out = new ArrayList<String>();
+        int i = 0;
+        while (i < ln.length) {
+            String cur = ln[i];
+            if (!isNode(cur)) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            int d = indentOf(cur);
+            int e = i + 1;
+            while (e < ln.length && !(isNode(ln[e]) && indentOf(ln[e]) <= d)) {
+                e++;
+            }
+            List<Integer> rows = new ArrayList<Integer>();
+            int chars = 0;
+            for (int k = i + 1; k < e; k++) {
+                chars += ln[k].length() + 1;
+                if (isNode(ln[k]) && indentOf(ln[k]) == d + 2) {
+                    rows.add(k);
+                }
+            }
+            if (rows.size() < TABLE_MIN_ROWS || chars < TABLE_MIN_CHARS) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            Map<String, Integer> fieldRows = new LinkedHashMap<String, Integer>();
+            for (int r = 0; r < rows.size(); r++) {
+                int a = rows.get(r);
+                int b = (r + 1 < rows.size()) ? rows.get(r + 1) : e;
+                Set<String> seen = new LinkedHashSet<String>();
+                boolean own = true;
+                for (int k = a + 1; k < b; k++) {
+                    if (isNode(ln[k])) {
+                        own = false;
+                        if (indentOf(ln[k]) == d + 4) {
+                            seen.add(ln[k].trim());
+                        }
+                    } else if (own && isProperty(ln[k])) {
+                        seen.add(propertyKey(ln[k]));
+                    }
+                }
+                for (String f : seen) {
+                    Integer c = fieldRows.get(f);
+                    fieldRows.put(f, c == null ? 1 : c + 1);
+                }
+            }
+            int common = 0;
+            for (Integer c : fieldRows.values()) {
+                common = Math.max(common, c);
+            }
+            if (common < TABLE_MIN_SHARE * rows.size()) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            out.add(cur);
+            for (int k = i + 1; k < rows.get(0); k++) {
+                out.add(ln[k]);
+            }
+            StringBuilder fields = new StringBuilder();
+            for (Map.Entry<String, Integer> f : fieldRows.entrySet()) {
+                if (fields.length() > 0) {
+                    fields.append(", ");
+                }
+                fields.append(f.getKey());
+                if (f.getValue() < rows.size()) {
+                    fields.append(" (").append(f.getValue()).append(")");
+                }
+            }
+            StringBuilder raw = new StringBuilder();
+            for (int k = rows.get(0); k < e; k++) {
+                raw.append(ln[k]).append('\n');
+            }
+            out.add("  Collapsed Children: " + rows.size());
+            out.add("  Row Fields: [" + fields + "]");
+            out.add("  Rows Sha256: " + sha256Hex(raw.toString()));
+            collapsed.add(cur.trim() + " (" + rows.size() + ")");
+            i = e;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < out.size(); k++) {
+            if (k > 0) {
+                sb.append('\n');
+            }
+            sb.append(out.get(k));
+        }
+        if (trailingNewline) {
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String sha256Hex(String s) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : h) {
+                sb.append(String.format("%02x", x & 0xff));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new RuntimeException(ex);
+        }
     }
 
     private String parseSimpleTable(List<String> lines, int start, int end) {
@@ -2732,7 +2717,6 @@ public class output_exporter extends StarMacro {
         Pattern boldPat = Pattern.compile("<b>([^<]+)</b>");
         Pattern tdPat = Pattern.compile("<td[^>]*>(.*?)</td>");
 
-        // Key and value <td> may sit on separate lines: join each <tr> first.
         List<String> trBlocks = new ArrayList<String>();
         StringBuilder currentTr = null;
         for (int i = start; i < end && i < lines.size(); i++) {
@@ -2790,8 +2774,7 @@ public class output_exporter extends StarMacro {
     private String parseTreeTable(List<String> lines, int start, int end) {
         StringBuilder sb = new StringBuilder();
         Pattern ttPat = Pattern.compile("<tt>(.*?)</tt>");
-        // Lazy up to the closing </td>, not [^<]+: reversible reactions arrive unescaped
-        // ("<b>2O+M<=>O2+M</b>") and the old class cut the name at "<".
+        List<Integer> cols = new ArrayList<Integer>();
         Pattern namePat = Pattern.compile("</tt>(?:<b>)?(.+?)(?:</b>)?</td>");
         Pattern keyPat = Pattern.compile("(?:first-)?prop-key\">([^<]+)</td>");
         Pattern valPat = Pattern.compile("(?:first-)?prop-value\">(?:<IT>)?([^<]+)(?:</IT>)?</td>");
@@ -2825,11 +2808,11 @@ public class output_exporter extends StarMacro {
             int depth = 0;
             Matcher ttm = ttPat.matcher(ln);
             if (ttm.find()) {
-                depth = computeDepth(ttm.group(1));
                 Matcher nm = namePat.matcher(ln);
                 if (nm.find()) {
                     nodeName = nm.group(1).trim();
                 }
+                depth = (nodeName != null) ? nodeDepth(ttm.group(1), cols) : computeDepth(ttm.group(1));
             }
 
             String indent = spaces(depth * 2);
@@ -2845,7 +2828,24 @@ public class output_exporter extends StarMacro {
         return sb.toString();
     }
 
-    // Tree depth from the <tt> content: "|" is a parent level, "+-" or "`-" adds one.
+    // Depth from the connector column: counting "|" alone loses a level under a last-child ancestor.
+    private static int nodeDepth(String ttContent, List<Integer> cols) {
+        String s = ttContent.replace("&nbsp;", " ");
+        int c = s.indexOf("+-");
+        int c2 = s.indexOf("`-");
+        if (c < 0 || (c2 >= 0 && c2 < c)) {
+            c = c2;
+        }
+        if (c < 0) {
+            return computeDepth(ttContent);
+        }
+        while (!cols.isEmpty() && cols.get(cols.size() - 1).intValue() >= c) {
+            cols.remove(cols.size() - 1);
+        }
+        cols.add(Integer.valueOf(c));
+        return cols.size();
+    }
+
     private static int computeDepth(String ttContent) {
         String s = ttContent.replace("&nbsp;", " ");
         int d = 0;
@@ -2870,12 +2870,7 @@ public class output_exporter extends StarMacro {
         return new String(arr);
     }
 
-    // Not in TrimReportForAI. The report header carries the .sim location ("Simulation: <path>") and
-    // host names. A value that looks like an absolute path is cut to its last component; a value under
-    // a REDACT_KEYS key is replaced. Applies to every line, not only the header.
-    // After that, every line is searched for the same things where they are not the whole value of a
-    // key: an absolute path inside a longer value is cut to its last component, and an IPv4 address,
-    // a licence server written port@host and an e-mail address are replaced.
+    // Not in TrimReportForAI: paths, host names, IPv4 addresses, port@host and e-mail addresses are redacted.
     private static final Pattern PATH_TOKEN = Pattern.compile(
         "(?<![\\w\\\\/.:-])(?:[A-Za-z]:[\\\\/]|\\\\\\\\)[^\\s|,;\"'<>()\\[\\]]*"
         + "|(?<![^\\s\\[(\"'=,])/[\\w.~+-]+(?:/[\\w.~+@%-]*)+");
@@ -2919,8 +2914,6 @@ public class output_exporter extends StarMacro {
         return sb.toString();
     }
 
-    // One line, with every path, address and licence server inside it replaced. count[0] is raised
-    // by the number of replacements.
     private static String redactTokens(String ln, int[] count) {
         Matcher m = PATH_TOKEN.matcher(ln);
         StringBuffer out = new StringBuffer();
@@ -2971,14 +2964,6 @@ public class output_exporter extends StarMacro {
         return cut >= 0 ? v.substring(cut + 1) : v;
     }
 
-    // ================================================================= step 5: freshness
-    // Three anchors, each read from setup.txt, summary.json and the live session. cells and iterations
-    // are enforced: all three must be equal (contract v10; run mode now saves at the iteration
-    // summary.json reports, with no extra iteration). cd is recorded only, never a gate: forces.cd is
-    // a pooled window mean for stationary / no_steady_state. The live iteration is the one of
-    // SimulationIterator.getCurrentIteration(), the call run_macro.java reads it with.
-    // With the case macro's summary.json there is no run-mode anchor to compare: staleness.json records
-    // the setup.txt and live iterations, the setup.txt cells and the planes, and enforces nothing.
     private void checkStaleness(File setup) {
         if (caseSummary != null) {
             checkStalenessCase(setup);
@@ -2987,7 +2972,8 @@ public class output_exporter extends StarMacro {
         List<String> s = readLines(setup);
         String json = readText(new File(pointDir, SUMMARY_NAME));
 
-        Long setupIterations = setupIterations(s);
+        SetupIterations iterationsRead = setupIterations(s);
+        Long setupIterations = iterationsRead.value;
         Long setupCells = setupCells(s);
         Double setupCd = setupCd(s);
 
@@ -3009,6 +2995,7 @@ public class output_exporter extends StarMacro {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         sb.append("  \"iterations\": {\"setup_txt\": ").append(setupIterations == null ? "null" : setupIterations.toString())
+          .append(", \"setup_txt_source\": ").append(str(iterationsRead.source))
           .append(", \"summary_json\": ").append(jsonIterations)
           .append(", \"sim_report\": ").append(simIterations).append("},\n");
         sb.append("  \"cd\": {\"setup_txt\": ").append(setupCd == null ? "null" : num(setupCd.doubleValue()))
@@ -3025,14 +3012,14 @@ public class output_exporter extends StarMacro {
         sb.append("}\n");
         File out = new File(pointDir, "staleness.json");
         writeTextFile(out, sb.toString());
-        log(rel(out) + " iterations " + setupIterations + "/" + jsonIterations + "/" + simIterations
+        log(rel(out) + " iterations [" + iterationsRead.source + "] " + setupIterations + "/" + jsonIterations + "/" + simIterations
             + " cd " + setupCd + "/" + num(jsonCd) + " cells " + setupCells + "/" + jsonCells + "/"
             + (simCellsWhole ? Long.toString(simCells) : "null"));
 
         if (!cellsOk || !iterationsOk) {
             String detail = "cells setup_txt=" + setupCells + " summary_json=" + jsonCells
                 + " sim_report=" + (simCellsWhole ? Long.toString(simCells) : num(simCellsD))
-                + ", iterations setup_txt=" + setupIterations + " summary_json=" + jsonIterations
+                + ", iterations setup_txt=" + setupIterations + " (" + iterationsRead.source + ") summary_json=" + jsonIterations
                 + " sim_report=" + simIterations;
             log("staleness: FAIL " + detail);
             throw new RuntimeException("output_exporter: staleness check failed, " + detail + ".");
@@ -3042,12 +3029,14 @@ public class output_exporter extends StarMacro {
 
     private void checkStalenessCase(File setup) {
         List<String> s = readLines(setup);
-        Long setupIterations = setupIterations(s);
+        SetupIterations iterationsRead = setupIterations(s);
+        Long setupIterations = iterationsRead.value;
         Long setupCells = setupCells(s);
         long simIterations = sim.getSimulationIterator().getCurrentIteration();
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         sb.append("  \"iterations\": {\"setup_txt\": ").append(setupIterations == null ? "null" : setupIterations.toString())
+          .append(", \"setup_txt_source\": ").append(str(iterationsRead.source))
           .append(", \"summary_json\": null, \"sim_report\": ").append(simIterations).append("},\n");
         sb.append("  \"cells\": {\"setup_txt\": ").append(setupCells == null ? "null" : setupCells.toString())
           .append(", \"summary_json\": null, \"sim_report\": null},\n");
@@ -3058,7 +3047,7 @@ public class output_exporter extends StarMacro {
         sb.append("}\n");
         File out = new File(pointDir, "staleness.json");
         writeTextFile(out, sb.toString());
-        log(rel(out) + " iterations " + setupIterations + "/" + simIterations + " cells " + setupCells
+        log(rel(out) + " iterations [" + iterationsRead.source + "] " + setupIterations + "/" + simIterations + " cells " + setupCells
             + " (summary.json of the case macro: nothing enforced)");
     }
 
@@ -3076,16 +3065,6 @@ public class output_exporter extends StarMacro {
         return sb.toString();
     }
 
-    // ================================================================= step 5: environment
-    // SPEC 0.4, 4.2.1 (simulation-capsule, SPEC.md and tools/check_capsule.py): environment { solver,
-    // version, build, platform, precision }, the last four copied from the Version: line of setup.txt
-    // (PresentationVersion, ReleaseNumber, BuildArch; precision from BuildEnv, "-r8" at its end is
-    // double, without it mixed). A value that is not on that line is written null and logged. solver
-    // is not on it: it is the product name SPEC 4.2.1 fixes (ghb-spec04). No renders block: the images come from the same build as the run. The block takes
-    // the place of environment_placeholder (or of the environment a previous session B wrote); every
-    // other byte of summary.json is kept, so its number formatting is the one run_macro wrote.
-    // With the case macro's summary.json, that file is read and left as it is; the copy written to the
-    // point directory gets the block in place of either key or, with neither, as the last root key.
     private void writeEnvironment(File setup) {
         String line = null;
         int versionLines = 0;
@@ -3124,8 +3103,10 @@ public class output_exporter extends StarMacro {
         for (int k = 0; k < ENVIRONMENT_KEYS.length; k++) {
             String field = ENVIRONMENT_FIELDS[k];
             String v = field == null ? ENVIRONMENT_SOLVER : fields.get(field);
-            if (v != null && "precision".equals(ENVIRONMENT_KEYS[k])) {
-                v = v.endsWith("-r8") ? "double" : "mixed";
+            if ("precision".equals(ENVIRONMENT_KEYS[k])) {
+                // precision comes from SystemInformation.isDoublePrecision(), not from the ending of BuildEnv.
+                log("environment: BuildEnv on the Version: line = " + v);
+                v = sim.getSystemInformation().isDoublePrecision() ? "double" : "mixed";
             }
             if (v == null) {
                 log("environment." + ENVIRONMENT_KEYS[k] + " null: " + field + " not on the Version: line");
@@ -3180,7 +3161,6 @@ public class output_exporter extends StarMacro {
             + (caseSummary != null ? ", from " + SUMMARY_NAME + " of the case macro" : ""));
     }
 
-    // Index of the '}' closing the object that opens at 'open', strings skipped, or -1.
     private static int matchingBrace(String s, int open) {
         int depth = 0;
         boolean inStr = false;
@@ -3206,23 +3186,67 @@ public class output_exporter extends StarMacro {
         return -1;
     }
 
-    // "Iterations: N" in the SOLUTION block the trim writes last.
-    private static Long setupIterations(List<String> s) {
-        int start = indexOfLine(s, "SOLUTION", 0);
-        if (start < 0) {
-            return null;
+    // An unsteady run's setup.txt has no "Iterations:"; Continuum Iteration is read instead.
+    private static final class SetupIterations {
+        final Long value;
+        final String source;
+
+        SetupIterations(Long value, String source) {
+            this.value = value;
+            this.source = source;
         }
-        for (int i = start + 1; i < s.size(); i++) {
-            String t = s.get(i).trim();
-            if (t.startsWith("Iterations:")) {
-                return parseLongOrNull(firstToken(t.substring("Iterations:".length())));
-            }
-        }
-        return null;
     }
 
-    // "Cells: N" of the region node card.body.fluid_region.name inside the "--- Representations ---" section. The trim
-    // writes the region's properties right after its node line. Missing is a hard failure.
+    private static SetupIterations setupIterations(List<String> s) {
+        int start = indexOfLine(s, "SOLUTION", 0);
+        Long solution = null;
+        boolean solutionLine = false;
+        if (start >= 0) {
+            for (int i = start + 1; i < s.size(); i++) {
+                String t = s.get(i).trim();
+                if (t.startsWith("Iterations:")) {
+                    solutionLine = true;
+                    solution = parseLongOrNull(firstToken(t.substring("Iterations:".length())));
+                    break;
+                }
+            }
+        }
+        Set<Long> continuum = new java.util.TreeSet<Long>();
+        int continuumLines = 0;
+        int end = start < 0 ? s.size() : start;
+        for (int i = 0; i < end; i++) {
+            String t = s.get(i).trim();
+            if (t.startsWith("Continuum Iteration:")) {
+                continuumLines++;
+                Long v = parseLongOrNull(firstToken(t.substring("Continuum Iteration:".length())));
+                if (v == null) {
+                    return new SetupIterations(null, "unreadable Continuum Iteration line: " + t);
+                }
+                continuum.add(v);
+            }
+        }
+        if (continuum.size() > 1) {
+            return new SetupIterations(null, continuumLines + " Continuum Iteration lines with values " + continuum);
+        }
+        Long cont = continuum.isEmpty() ? null : continuum.iterator().next();
+        if (solutionLine && solution == null) {
+            return new SetupIterations(null, "unreadable SOLUTION Iterations line");
+        }
+        if (solution != null && cont != null) {
+            return solution.longValue() == cont.longValue()
+                ? new SetupIterations(solution, "SOLUTION Iterations = Continuum Iteration")
+                : new SetupIterations(null, "SOLUTION Iterations " + solution + " != Continuum Iteration " + cont);
+        }
+        if (solution != null) {
+            return new SetupIterations(solution, "SOLUTION Iterations (no Continuum Iteration line)");
+        }
+        if (cont != null) {
+            return new SetupIterations(cont, "Continuum Iteration (SOLUTION has no Iterations line: unsteady)");
+        }
+        return new SetupIterations(null, start < 0 ? "no SOLUTION block and no Continuum Iteration line"
+            : "neither SOLUTION Iterations nor Continuum Iteration");
+    }
+
     private Long setupCells(List<String> s) {
         int start = indexOfLine(s, "--- Representations ---", 0);
         if (start < 0) {
@@ -3250,9 +3274,6 @@ public class output_exporter extends StarMacro {
             + "' in 'Representations'.");
     }
 
-    // A "Value: <number>" property under the report node "cd" in "--- Reports ---". The published
-    // trims seen so far list report definitions and no value, so null is the expected result; it is
-    // recorded, not enforced.
     private static Double setupCd(List<String> s) {
         int start = indexOfLine(s, "--- Reports ---", 0);
         if (start < 0) {
@@ -3307,8 +3328,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // ---- summary.json: a scalar at depth one of a top-level block. Enough for the file run_macro
-    // writes; not a general JSON parser.
     private long jsonLong(String json, String block, String key) {
         String raw = jsonScalar(json, block, key);
         try {
@@ -3332,7 +3351,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // A string scalar with no escapes in it (convergence.status is one word of an enum).
     private String jsonString(String json, String block, String key) {
         String raw = jsonScalar(json, block, key);
         if (raw.length() < 2 || raw.charAt(0) != '"' || raw.charAt(raw.length() - 1) != '"'
@@ -3363,7 +3381,6 @@ public class output_exporter extends StarMacro {
         return json.substring(v, e).trim();
     }
 
-    // Index just past the ':' of "key" at depth one of the object opening at 'open', or -1.
     private static int keyValueStart(String s, int open, String key) {
         int depth = 0;
         boolean inStr = false;
@@ -3402,10 +3419,6 @@ public class output_exporter extends StarMacro {
         return -1;
     }
 
-    // ================================================================= generic JSON read
-    // Copied from manifest_writer.java (JsonReader family), used here for card.json: objects become
-    // LinkedHashMap (key order kept), arrays ArrayList, strings String, numbers JsonNumber (raw text
-    // kept, so an integer stays an integer), true/false Boolean, null JSON_NULL. Anything malformed throws with the file name and offset.
     private static final class JsonNumber {
         final String raw;
 
@@ -3607,7 +3620,6 @@ public class output_exporter extends StarMacro {
         return (Map<String, Object>) o;
     }
 
-    // Member at a path of object keys; missing throws with the dotted path.
     private static Object member(Map<String, Object> root, String file, String... path) {
         Object cur = root;
         String dotted = "";
@@ -3666,7 +3678,6 @@ public class output_exporter extends StarMacro {
             try {
                 return Long.parseLong(((JsonNumber) v).raw);
             } catch (NumberFormatException e) {
-                // falls through to the throw
             }
         }
         throw new RuntimeException("output_exporter: " + CARD_NAME + " " + what + " is not an integer.");
@@ -3687,7 +3698,6 @@ public class output_exporter extends StarMacro {
         return a;
     }
 
-    // ================================================================= logging / files
     private void log(String s) {
         sim.println("output_exporter: " + s);
         if (runLog != null) {
@@ -3695,8 +3705,6 @@ public class output_exporter extends StarMacro {
         }
     }
 
-    // One FAIL line per run; the exception is rethrown by the caller. Before the point is resolved
-    // there is no run_log.txt to write to, so the reason goes to the output window only.
     private void fail(RuntimeException e) {
         String reason = scrub(String.valueOf(e.getMessage())).replace('\n', ' ').replace('\r', ' ');
         sim.println("output_exporter: FAIL " + reason);
@@ -3704,12 +3712,10 @@ public class output_exporter extends StarMacro {
             try {
                 appendLine(runLog, LOG_PREFIX + "FAIL " + reason);
             } catch (RuntimeException ignored) {
-                // the original failure is the one to report
             }
         }
     }
 
-    // Replaces the session directory's absolute path with "." so no absolute path reaches the log.
     private String scrub(String s) {
         if (sessionBase == null || s == null) {
             return s;
@@ -3718,7 +3724,6 @@ public class output_exporter extends StarMacro {
         return abs.length() == 0 ? s : s.replace(abs, ".");
     }
 
-    // Path relative to the point directory when inside it, else to the session directory.
     private String rel(File f) {
         String abs = f.getAbsolutePath();
         if (pointDir != null) {
@@ -3767,14 +3772,12 @@ public class output_exporter extends StarMacro {
                 try {
                     r.close();
                 } catch (Exception ignored) {
-                    // nothing to do
                 }
             }
         }
         return out;
     }
 
-    // The file as bytes, line endings untouched (summary.json is rewritten byte for byte but one block).
     private byte[] readBytes(File f) {
         FileInputStream in = null;
         try {
@@ -3793,7 +3796,6 @@ public class output_exporter extends StarMacro {
                 try {
                     in.close();
                 } catch (Exception ignored) {
-                    // nothing to do
                 }
             }
         }
@@ -3820,7 +3822,6 @@ public class output_exporter extends StarMacro {
                 try {
                     w.close();
                 } catch (Exception ignored) {
-                    // nothing to do
                 }
             }
         }
@@ -3839,7 +3840,6 @@ public class output_exporter extends StarMacro {
                 try {
                     w.close();
                 } catch (Exception ignored) {
-                    // nothing to do
                 }
             }
         }

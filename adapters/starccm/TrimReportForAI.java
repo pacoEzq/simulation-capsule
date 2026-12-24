@@ -215,17 +215,20 @@ public class TrimReportForAI extends StarMacro {
         for (int i = 0; i < names.size(); i++) {
             if (!KEEP_SECTIONS.contains(names.get(i))) omittedSections.add(names.get(i));
         }
-        sb.append(trimBlock(omittedSections));
+        List<String> collapsedNodes = new ArrayList<>();
+        StringBuilder props = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (!KEEP_SECTIONS.contains(names.get(i))) continue;
+            props.append("\n--- ").append(names.get(i)).append(" ---\n");
+            props.append(collapseTables(parseTreeTable(lines, ranges.get(i)[0], ranges.get(i)[1]),
+                                        collapsedNodes));
+        }
+        sb.append(trimBlock(omittedSections, collapsedNodes));
 
         sb.append("\n============================================================\n");
         sb.append("SIMULATION PROPERTIES\n");
         sb.append("============================================================\n");
-        
-        for (int i = 0; i < names.size(); i++) {
-            if (!KEEP_SECTIONS.contains(names.get(i))) continue;
-            sb.append("\n--- ").append(names.get(i)).append(" ---\n");
-            sb.append(parseTreeTable(lines, ranges.get(i)[0], ranges.get(i)[1]));
-        }
+        sb.append(props);
         
         // 5. Solution block
         if (solutionLine > 0) {
@@ -248,7 +251,7 @@ public class TrimReportForAI extends StarMacro {
     // model, a renamed node) would otherwise vanish without a trace. "[]" when nothing is left out.
     private final List<String> omittedSections = new ArrayList<>();
 
-    private String trimBlock(List<String> omitted) {
+    private String trimBlock(List<String> omitted, List<String> collapsed) {
         StringBuilder sb = new StringBuilder();
         sb.append("\n[Trim]\n");
         sb.append("  Omitted Sections: [");
@@ -257,8 +260,177 @@ public class TrimReportForAI extends StarMacro {
             sb.append(omitted.get(i));
         }
         sb.append("]\n");
+        // Only when a table was collapsed, so that a report without one trims as before.
+        if (!collapsed.isEmpty()) {
+            sb.append("  Collapsed Nodes: [");
+            for (int i = 0; i < collapsed.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(collapsed.get(i));
+            }
+            sb.append("]\n");
+        }
         return sb.toString();
     }
+
+    // ================================================================
+    // INPUT TABLES: a long list of like rows that the solver reads (the
+    // reactions of a chemistry mechanism, a property table) is collapsed
+    // ================================================================
+
+    // A node with at least TABLE_MIN_ROWS child nodes, whose subtree takes at
+    // least TABLE_MIN_CHARS characters, and with at least one field (a property
+    // key or a child node name) present in TABLE_MIN_SHARE of its children, is
+    // an input table. It keeps its node line and its own properties, and gets
+    // three lines instead of its rows: Collapsed Children, the row count; Row
+    // Fields, what a row holds, with a count for a field that not every row
+    // has; and Rows Sha256, the sha256 of the rows exactly as this trim would
+    // have written them (UTF-8, each line ended by a newline). No row is kept:
+    // a sample fixed by rule answers no question. Its origin (mechanism,
+    // database, generator) is in the properties of the nodes above, which stay.
+    // The node is named, with its row count, in Collapsed Nodes of [Trim].
+    private static final boolean COLLAPSE_TABLES = true;
+    private static final int TABLE_MIN_ROWS = 50;
+    private static final int TABLE_MIN_CHARS = 20000;
+    private static final double TABLE_MIN_SHARE = 0.9;
+
+    private static int indentOf(String ln) {
+        int k = 0;
+        while (k < ln.length() && ln.charAt(k) == ' ') {
+            k++;
+        }
+        return k;
+    }
+
+    // Property lines sit at an indent of two whatever their depth; a node line
+    // carries the depth of its node.
+    private static boolean isProperty(String ln) {
+        return indentOf(ln) == 2 && ln.contains(": ");
+    }
+
+    private static boolean isNode(String ln) {
+        return ln.trim().length() > 0 && !isProperty(ln);
+    }
+
+    private static String propertyKey(String ln) {
+        return ln.substring(0, ln.indexOf(": ")).trim();
+    }
+
+    private String collapseTables(String tree, List<String> collapsed) {
+        if (!COLLAPSE_TABLES) {
+            return tree;
+        }
+        boolean trailingNewline = tree.endsWith("\n");
+        String body = trailingNewline ? tree.substring(0, tree.length() - 1) : tree;
+        String[] ln = body.split("\n", -1);
+        List<String> out = new ArrayList<>();
+        int i = 0;
+        while (i < ln.length) {
+            String cur = ln[i];
+            if (!isNode(cur)) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            int d = indentOf(cur);
+            int e = i + 1;
+            while (e < ln.length && !(isNode(ln[e]) && indentOf(ln[e]) <= d)) {
+                e++;
+            }
+            List<Integer> rows = new ArrayList<>();
+            int chars = 0;
+            for (int k = i + 1; k < e; k++) {
+                chars += ln[k].length() + 1;
+                if (isNode(ln[k]) && indentOf(ln[k]) == d + 2) {
+                    rows.add(k);
+                }
+            }
+            if (rows.size() < TABLE_MIN_ROWS || chars < TABLE_MIN_CHARS) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            // fields of each row: its own property keys and its child node names
+            Map<String, Integer> fieldRows = new LinkedHashMap<>();
+            for (int r = 0; r < rows.size(); r++) {
+                int a = rows.get(r);
+                int b = (r + 1 < rows.size()) ? rows.get(r + 1) : e;
+                Set<String> seen = new LinkedHashSet<>();
+                boolean own = true;
+                for (int k = a + 1; k < b; k++) {
+                    if (isNode(ln[k])) {
+                        own = false;
+                        if (indentOf(ln[k]) == d + 4) {
+                            seen.add(ln[k].trim());
+                        }
+                    } else if (own && isProperty(ln[k])) {
+                        seen.add(propertyKey(ln[k]));
+                    }
+                }
+                for (String f : seen) {
+                    Integer c = fieldRows.get(f);
+                    fieldRows.put(f, c == null ? 1 : c + 1);
+                }
+            }
+            int common = 0;
+            for (Integer c : fieldRows.values()) {
+                common = Math.max(common, c);
+            }
+            if (common < TABLE_MIN_SHARE * rows.size()) {
+                out.add(cur);
+                i++;
+                continue;
+            }
+            out.add(cur);
+            for (int k = i + 1; k < rows.get(0); k++) {
+                out.add(ln[k]);
+            }
+            StringBuilder fields = new StringBuilder();
+            for (Map.Entry<String, Integer> f : fieldRows.entrySet()) {
+                if (fields.length() > 0) {
+                    fields.append(", ");
+                }
+                fields.append(f.getKey());
+                if (f.getValue() < rows.size()) {
+                    fields.append(" (").append(f.getValue()).append(")");
+                }
+            }
+            StringBuilder raw = new StringBuilder();
+            for (int k = rows.get(0); k < e; k++) {
+                raw.append(ln[k]).append('\n');
+            }
+            out.add("  Collapsed Children: " + rows.size());
+            out.add("  Row Fields: [" + fields + "]");
+            out.add("  Rows Sha256: " + sha256Hex(raw.toString()));
+            collapsed.add(cur.trim() + " (" + rows.size() + ")");
+            i = e;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < out.size(); k++) {
+            if (k > 0) {
+                sb.append('\n');
+            }
+            sb.append(out.get(k));
+        }
+        if (trailingNewline) {
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String sha256Hex(String s) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : h) {
+                sb.append(String.format("%02x", x & 0xff));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
 
     private String parseSimpleTable(List<String> lines, int start, int end) {
         StringBuilder sb = new StringBuilder();

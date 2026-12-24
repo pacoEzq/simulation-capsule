@@ -6,6 +6,8 @@ name these. `TrimReportForAI.java` comes along, so the adapter is complete in on
 extraction card (`card.json`) next to it, it leaves a neutral package under `work/<alias>/`: plane
 tables and images, views, `render.json`, `object_audit.json` and `adapter.json`.
 `tools/extract_capsule.py` builds, checks and measures the capsule from that package.
+`star_card.py` writes `card.json` from the signed case specification, with the origin of each field, and
+`star_package.py` gathers the folder of a run into the package `pkg_<alias>` of SPEC 4.11.
 
 Order: `station_builder`, `output_exporter`, `object_audit`, `manifest_writer`, each as `starccm+ -batch <macro>.java <case>.sim`.
 `station_builder` creates from the card what the other three need and the case lacks (length parameter, `x_D`, `y_D`, `z_D`,
