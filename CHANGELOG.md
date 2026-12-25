@@ -2,7 +2,15 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.26 (on main)
+## 0.27 (2026-12-25)
+
+### What the manifest says about the values, checked
+
+The manifest says in words how the values of a capsule were formed, and until now nothing read whether that was so: a capsule built with the card of another run passed `--strict` with the span of that run in it. The new check `formation_agrees` reads `formation` and `regime` in the `body` of `manifest.json` against `summary.json`: the span of the scalars, the iteration of an instant, and the state of the run (3.6, 4.8). It counts in a capsule that declares 0.27 and reports as information below. `capsule_cylinder_re0100` is told that its manifest gives tU/D 100 to 300 where `summary.json` gives 105.521 to 299.886, and stays as it is.
+
+### Two rules the validator let through
+
+A `courant_definition` that begins `UNRESOLVED` is read as missing; `time_step` took any text that was not empty (4.2). The minimum of section 2 now names `manifest.json` for a capsule that declares 0.23 or later, as 4.8 has asked since then, and the title of `required_files` follows. `tools/README.md` lists `extract_capsule.py` and `propose_card.md`. `check_capsule.py` 1.28 declares SPEC 0.27 and runs forty checks; no capsule in `examples/` or `examples/as-published/` changes its result.
 
 ### `adapters/starccm/`: the card, the package, and the macro of the cube case (2026-12-24)
 

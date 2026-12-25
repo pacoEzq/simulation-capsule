@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.26. Draft.**
+**Version 0.27. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -46,9 +46,10 @@ spaces, no dates in filenames, no `_final_v2`.
 quantity is the same; a capsule may omit a key it has no value for, but must not
 rename it.
 
-**Minimum.** `setup.txt` and `summary.json`. Every other layer may be absent. A
-directory without those two is not a capsule, because nothing in it anchors the
-case and nothing in it can be checked.
+**Minimum.** `setup.txt`, `summary.json` and, in a capsule that declares 0.23
+or later, `manifest.json` (4.8). Every other layer may be absent. A directory
+without them is not a capsule, because nothing in it anchors the case,
+nothing in it can be checked and nothing says what built it.
 
 **Nothing else.** The capsule contains the artifacts defined in section 4 and no
 others. No file may be present that this specification does not name, no file may
@@ -401,6 +402,17 @@ scalars of a run judged by window statistics are window means, while its planes
 are a snapshot at the last iteration. That is not a defect. Leaving the reader
 to guess which is which is.
 
+**Said twice, the same.** Where the manifest says in words how the values
+were formed, in `formation` under `body` (4.8), it says what `summary.json`
+holds. A span of time given for the scalars is one of the spans
+`summary.json` declares, to the decimals written, and a span of iterations
+holds as many iterations as one of them (`_window_iterations`).
+`at iteration <n>` names the last iteration of the run. A field called
+instantaneous says at which iteration or time. A state of 4.2.3 named in
+`regime` is the `status` of `convergence`. A field may be a statistic over
+another span than the scalars, so the span of a field is not compared. From
+0.27 on.
+
 The digits of a value are the ones the chain computed, and they claim no
 accuracy. What a value is worth is said next to it: its `_sd` and its window,
 and the `discretization` block. A reader quotes a value to what those support.
@@ -588,7 +600,9 @@ and the volume mean, the two together because the largest is set by one
 cell, most often the smallest at a wall, and the mean says how the rest
 stands. `courant_statistic` says over which step or window they were taken
 (4.2.2). `courant_definition` names the field of the solver and its formula,
-always, because solvers form the number in different ways. A steady run
+always, because solvers form the number in different ways. A text that
+begins `UNRESOLVED`, the mark a chain leaves where it could not read the
+definition, is not one, and the key is read as missing. A steady run
 carries no `time_step`.
 
 **Sampling.** A derived quantity read off something coarser than the solver's
@@ -1537,6 +1551,12 @@ the manifest; a capsule that declares neither is read as built before 0.15,
 the first version to define the key. Where both declare one, they agree. A
 capsule that declares 0.23 or later carries a manifest.
 
+`body` repeats the `body` block of the case card (`card.json`, 4.11): the
+reference length, the velocity and the group of the case, and, in `regime`
+and `formation`, what the run was and how its values were formed. What
+`regime` and `formation` say is checked against `summary.json` (3.6). From
+0.27 on.
+
 Macros are idempotent, fail loudly on missing preconditions, and never invent object
 names. Each script or macro in the chain declares the solver build it was verified
 against.
@@ -1976,7 +1996,9 @@ carries (4.8), whether the drift of a period is gated on its size
 proposed says so and is signed (4.8), whether a transient run declares its
 time step (4.2), whether the modes say how the wavelength of a pair was
 taken (4.9.2), whether a run names its stopping criterion and shows the
-residuals it stopped on (4.2.3) and the rules of section 3. It does
+residuals it stopped on (4.2.3), whether what the manifest says about how
+the values were formed is what `summary.json` holds (3.6) and the rules of
+section 3. It does
 not read
 archives, so run it on the expanded directory.
 
@@ -2020,6 +2042,7 @@ case before anything is corrected.
 | 0.24 | A run solved by iterations writes `convergence`, converged or not (4.2.3); the `window` and `temporal` blocks of a periodic time-accurate run are named (4.2.2); the pack and the read receipt (4.12, provisional). |
 | 0.25 | The `tolerance` of a residual is the bound the solver compared it against, with the factor the solver applies (4.2.3). |
 | 0.26 | In `wall_topology`, `tau_over_max` is the mean over the mesh faces that meet at the point, and a count with cancelled pairs is read again (4.5.1). The `window` and `temporal` blocks of a periodic run state their span once (4.2.2). |
+| 0.27 | What the manifest says about how the values were formed is checked against `summary.json` (3.6, 4.8). A `courant_definition` that begins `UNRESOLVED` is read as missing (4.2). The minimum of section 2 names the manifest. |
 
 ### 0.3 → 0.4
 
@@ -2528,3 +2551,27 @@ case before anything is corrected.
 - Compatibility: no check changes, and no capsule in `examples/` or
   `examples/as-published/` carries `wall_topology`. `check_capsule.py` 1.27
   declares 0.26 and runs thirty-nine checks.
+
+### 0.26 → 0.27
+
+- 3.6, 4.8: new check `formation_agrees`. Where the manifest carries
+  `formation` in `body`, the span of time or of iterations it gives for the
+  scalars, the iteration it gives for an instant and the state its `regime`
+  names are those of `summary.json`, and a field called instantaneous says
+  when. `plane_formation` reads that a table says how its values were
+  formed; nothing read whether what the manifest said was so, and a capsule
+  built with the card of another run passed.
+- 4.2: a `courant_definition` that begins `UNRESOLVED` is read as missing.
+  `time_step` took any text that was not empty. It counts from 0.20, the
+  version of the rule.
+- 2: the minimum is `setup.txt`, `summary.json` and, in a capsule that
+  declares 0.23 or later, `manifest.json`. The text still gave the first
+  two, and the title of `required_files` with it; the check that reports a
+  missing manifest is still `manifest_integrity`.
+- Compatibility: `formation_agrees` counts where the declared version is
+  0.27 or later (4.8); below it the check reports as information.
+  `capsule_cylinder_re0100`, built to 0.7, is told that its manifest gives
+  the scalars over tU/D 100 to 300 and `summary.json` over 105.521 to
+  299.886, in `examples/` and in `examples/as-published/`; both stay as they
+  are. No capsule in either folder changes its result, with or without
+  `--strict`. `check_capsule.py` 1.28 declares 0.27 and runs forty checks.

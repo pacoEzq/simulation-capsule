@@ -16,6 +16,8 @@ These write files that go into a capsule.
 | `extract_features_delta.py` | `features.json` | [Part 5](../examples/capsule_delta65_a13p3_re1e6.md) |
 | `check_mirror.py` | mirror figures for a capsule (JSON on stdout) | XYZ table of cell centroids and volumes, after meshing |
 | `setup_v2.py` | `setup.txt` in the compact notation, and back | a plain `setup.txt` ([SPEC 4.1](../SPEC.md)) |
+| `extract_capsule.py` | a whole capsule, checked and measured | a neutral package `pkg_<alias>/` ([SPEC 4.11](../SPEC.md)) |
+| `propose_card.md` | an extraction card, for a person to sign | a prompt for a model, given `setup.txt` and, when there is one, a batch probe |
 
 `sample_capsule_volume.py` draws an importance-weighted sample of a volume export,
 without replacement, using the Efraimidis-Spirakis exponential-key method. The
@@ -45,11 +47,11 @@ These read a capsule and write nothing into it.
 
 | Script | Checks |
 |--------|--------|
-| `check_capsule.py` | a capsule against [SPEC.md](../SPEC.md), thirty-nine checks, each citing its section |
-| `test_check_capsule.py` | that every one of those thirty-nine checks fails on at least one fixture |
+| `check_capsule.py` | a capsule against [SPEC.md](../SPEC.md), forty checks, each citing its section |
+| `test_check_capsule.py` | that every one of those forty checks fails on at least one fixture |
 | `check_frozen.py` | that `examples/as-published/` still matches `examples/frozen.sha256` byte for byte |
 
-`check_capsule.py` 1.27 follows SPEC 0.26 and needs only the standard library. A
+`check_capsule.py` 1.28 follows SPEC 0.27 and needs only the standard library. A
 capsule runs the checks its layers call for: fifteen without plane sections or a
 comparison, seventeen with plane sections, eighteen with the `diff` extension and
 twenty with both, one more in each case when it carries `views/` and one more

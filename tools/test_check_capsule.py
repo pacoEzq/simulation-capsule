@@ -438,6 +438,38 @@ def put_nan(root):
         fh.write(text)
 
 
+def say_formation(regime=None, scalars=None, fields=None):
+    """Change what the manifest says about how the values were formed."""
+    def edit(root):
+        mpath = os.path.join(root, "manifest.json")
+        with open(mpath, encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        body = manifest["body"]
+        if regime is not None:
+            body["regime"]["value"] = regime
+        if scalars is not None:
+            body["formation"]["scalars"] = scalars
+        if fields is not None:
+            body["formation"]["fields"] = fields
+        with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(manifest, fh, indent=2)
+            fh.write("\n")
+    return edit
+
+
+def say_status(status):
+    """Change convergence/status in summary.json."""
+    def edit(root):
+        spath = os.path.join(root, "summary.json")
+        with open(spath, encoding="utf-8") as fh:
+            summary = json.load(fh)
+        summary["convergence"]["status"] = status
+        with open(spath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(summary, fh, indent=2)
+            fh.write("\n")
+    return edit
+
+
 def declare(version):
     def edit(root):
         mpath = os.path.join(root, "manifest.json")
@@ -1113,7 +1145,8 @@ def v019_results(root):
                               check_capsule.check_image_layout(root, entries))}
 
 
-def build_v020(root, bad=False, declared="0.20", crlf=False):
+def build_v020(root, bad=False, declared="0.20", crlf=False,
+               unresolved=False):
     """A capsule with what SPEC 0.20 adds: who wrote the card, its
     signature, and the time step of a transient run."""
     build_v019(root, declared=declared, crlf=crlf)
@@ -1147,7 +1180,10 @@ def build_v020(root, bad=False, declared="0.20", crlf=False):
                             "courant_mean": 0.3 if bad else 0.2,
                             "courant_statistic": "max and mean over the "
                                                  "last step"}
-        if not bad:
+        if unresolved:
+            doc["time_step"]["courant_definition"] = (
+                "UNRESOLVED: field and formula not declared by the adapter")
+        elif not bad:
             doc["time_step"]["courant_definition"] = (
                 "convective Courant number of the solver, |u| dt / dx per "
                 "cell")
@@ -1276,6 +1312,11 @@ def main():
         ver_split = os.path.join(workspace, "capsule_ver_split")
         ver_bare = os.path.join(workspace, "capsule_ver_bare")
         ver_quiet = os.path.join(workspace, "capsule_ver_quiet")
+        form_ok = os.path.join(workspace, "capsule_form_ok")
+        form_bad = os.path.join(workspace, "capsule_form_bad")
+        form_026 = os.path.join(workspace, "capsule_form_026")
+        form_time = os.path.join(workspace, "capsule_form_time")
+        form_not = os.path.join(workspace, "capsule_form_not")
         conv_024 = os.path.join(workspace, "capsule_conv_024")
         conv_023 = os.path.join(workspace, "capsule_conv_023")
         conv_time = os.path.join(workspace, "capsule_conv_time")
@@ -1374,7 +1415,8 @@ def main():
         for label, options in (
                 ("ok", {}), ("crlf", {"crlf": True}), ("bad", {"bad": True}),
                 ("bad_crlf", {"bad": True, "crlf": True}),
-                ("before", {"bad": True, "declared": "0.19"})):
+                ("before", {"bad": True, "declared": "0.19"}),
+                ("unresolved", {"unresolved": True})):
             v020[label] = os.path.join(workspace, "v020_" + label,
                                        "capsule_cylinder_re0100")
             build_v020(v020[label], **options)
@@ -1490,6 +1532,26 @@ def main():
                                          declare_summary("0.23")(root),
                                          set_profile(["thermal"])(root)))
         build_from_example(neff_ok, "capsule_jet_r2_re100", give_n_eff("43"))
+        other_run = say_formation(
+            regime="steady solver, converged",
+            scalars="window_mean over iterations 101-300",
+            fields="instantaneous")
+        build_from_example(form_ok, "capsule_cube_re0300_acu", declare("0.27"))
+        build_from_example(form_bad, "capsule_cube_re0300_acu",
+                           lambda root: (other_run(root),
+                                         declare("0.27")(root)))
+        build_from_example(form_026, "capsule_cube_re0300_acu",
+                           lambda root: (other_run(root),
+                                         declare("0.26")(root)))
+        build_from_example(form_time, "capsule_cylinder_re0100",
+                           declare("0.27"))
+        build_from_example(form_not, "capsule_cube_re0300_acu",
+                           lambda root: (
+                               say_formation(
+                                   regime="transient solver, flow not "
+                                          "stationary")(root),
+                               say_status("not_stationary")(root),
+                               declare("0.27")(root)))
         build_from_example(neff_bad, "capsule_jet_r2_re100", give_n_eff("50"))
         build_no_summary(anchorless)
         build_no_setup(blind)
@@ -1657,7 +1719,7 @@ def main():
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
                      v016_bad, v017_bad, v019_bad, v020_bad, v021_bad,
-                     v022_bad, wall_bad, integ_bad):
+                     v022_bad, wall_bad, integ_bad, form_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2728,6 +2790,53 @@ def main():
         else:
             print("PASS  a run by iterations without convergence warns at "
                   "0.24, not at 0.23; a time-accurate run is skipped")
+
+        # 4.2: a courant_definition that begins UNRESOLVED is none.
+        got = v020_results(v020["unresolved"])["time_step"]
+        if [f["severity"] for f in got.findings] != [check_capsule.WARN] \
+                or "begins UNRESOLVED" not in got.findings[0]["message"]:
+            failures.append("a courant_definition that begins UNRESOLVED "
+                            "should warn in time_step: %s" % got.findings)
+        else:
+            print("PASS  a courant_definition that begins UNRESOLVED warns "
+                  "in time_step")
+
+        # 3.6 since 0.27: what the manifest says about how the values were
+        # formed is what summary.json holds.
+        def formed(root):
+            return [(f["severity"], f["message"])
+                    for f in findings(root, "formation_agrees")]
+        words = ("iterations 101 to 300, 200 of them",
+                 "says instantaneous and gives no iteration",
+                 "names converged")
+        bad = formed(form_bad)
+        old = formed(form_026)
+        span = formed(form_time)
+        if formed(form_ok) \
+                or status_of(form_ok, "formation_agrees", True) != "PASS":
+            failures.append("a manifest that says what summary.json holds "
+                            "should pass formation_agrees: %s"
+                            % formed(form_ok))
+        elif [s for s, _ in bad] != [check_capsule.WARN] * 3 \
+                or [w for w in words if not any(w in m for _, m in bad)]:
+            failures.append("a manifest with the formation of another run "
+                            "should warn three times at 0.27: %s" % bad)
+        elif [s for s, _ in old] != [check_capsule.INFO] * 3 \
+                or status_of(form_026, "formation_agrees", True) != "PASS":
+            failures.append("the same manifest at 0.26 should be told, as "
+                            "information: %s" % old)
+        elif [s for s, _ in span] != [check_capsule.WARN] \
+                or "tU 100 to 300" not in span[0][1]:
+            failures.append("a span of time that is no span of summary.json "
+                            "should warn at 0.27: %s" % span)
+        elif formed(form_not):
+            failures.append("a regime that says not stationary should not "
+                            "name stationary: %s" % formed(form_not))
+        else:
+            print("PASS  formation_agrees: the formation of another run "
+                  "warns at 0.27 and is information at 0.26; a span of "
+                  "time that summary.json does not hold warns; a state "
+                  "after not is not named")
 
         # 4.4 since 0.23: n_eff is the one the weight column gives.
         good = [f for f in findings(neff_ok, "plane_formation")

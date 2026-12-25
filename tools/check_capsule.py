@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.26"
-TOOL_VERSION = "1.27"
+SPEC_VERSION = "0.27"
+TOOL_VERSION = "1.28"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -195,6 +195,7 @@ SINCE_0_21 = (0, 21)
 SINCE_0_22 = (0, 22)
 SINCE_0_23 = (0, 23)
 SINCE_0_24 = (0, 24)
+SINCE_0_27 = (0, 27)
 # 4.2: the profiles this validator knows; a capsule without the key is
 # read as ["fluids"].
 PROFILES = ("fluids",)
@@ -550,8 +551,9 @@ def check_declared_files(root, entries):
 
 def check_required_files(root, entries):
     check = Check("required_files",
-                  "The minimum capsule, setup.txt and summary.json, is present",
-                  "SPEC 2")
+                  "The minimum capsule is present: setup.txt and "
+                  "summary.json (manifest.json, from 0.23, in "
+                  "manifest_integrity)", "SPEC 2")
     names = {e.replace("\\", "/").split("/")[0] for e in entries}
     if "summary.json" not in names:
         check.error("summary.json is missing: the capsule has no anchor")
@@ -2613,6 +2615,108 @@ WALL_STATISTICS = ("iteration_mean", "window_min", "window_max",
 WALL_BASES = {"closed body, one piece, no holes": 2}
 
 
+# SPEC 3.6 since 0.27: what the manifest says in words about how the
+# values were formed is what summary.json holds.
+FORMED_NUMBER = r"(\d+(?:\.\d+)?)"
+FORMED_SPAN_TIME = re.compile(r"tU/\w+\s+%s\s+to\s+%s"
+                              % (FORMED_NUMBER, FORMED_NUMBER))
+FORMED_SPAN_ITERATIONS = re.compile(r"iterations\s+(\d+)\s*(?:to|-)\s*(\d+)")
+FORMED_AT_ITERATION = re.compile(r"\bat iteration\s+(\d+)")
+FORMED_AT_TIME = re.compile(r"\binstantaneous\b[^|]*?\btU/\w+\s+%s"
+                            % FORMED_NUMBER)
+# A state written after not, non or no is denied, not named: "flow not
+# stationary" is the prose of not_stationary.
+FORMED_NEGATED = re.compile(r"(?:^|\W)(?:not|non|no)[\s-]+$", re.IGNORECASE)
+
+
+def as_written(text, value):
+    """True when the text is the value at the decimals it was written
+    with: 104.7 is 104.698, and 100 is not 105.521."""
+    places = len(text.partition(".")[2])
+    return abs(float(text) - value) <= 0.5 * 10 ** -places + 1e-9
+
+
+def values_of_keys(node, suffix):
+    """Every value in a parsed JSON tree whose key ends in the suffix."""
+    found = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key.endswith(suffix):
+                found.append(value)
+            found += values_of_keys(value, suffix)
+    elif isinstance(node, list):
+        for value in node:
+            found += values_of_keys(value, suffix)
+    return found
+
+
+def check_formation_agrees(root, entries):
+    check = Check("formation_agrees", "What the manifest says about how "
+                  "the values were formed is what summary.json holds",
+                  "SPEC 3.6, 4.8")
+    names = {e.replace("\\", "/") for e in entries}
+    rel = "manifest.json"
+    manifest = load_json(root, rel) if rel in names else None
+    summary = load_json(root, "summary.json") \
+        if "summary.json" in names else None
+    body = manifest.get("body") if isinstance(manifest, dict) else None
+    formation = body.get("formation") if isinstance(body, dict) else None
+    if not isinstance(formation, dict) or not isinstance(summary, dict):
+        check.skip("no formation in the body of manifest.json")
+        return check
+    flag = since(check, root, SINCE_0_27)
+    scalars, fields = [value if isinstance(value, str) else ""
+                       for value in (formation.get("scalars"),
+                                     formation.get("fields"))]
+    spans = [span for span in values_of_keys(summary, "window_tU_over_L")
+             if isinstance(span, list) and len(span) == 2
+             and all(is_number(end) for end in span)]
+    for start, end in FORMED_SPAN_TIME.findall(scalars):
+        if spans and not any(as_written(start, span[0])
+                             and as_written(end, span[1]) for span in spans):
+            flag("body/formation/scalars gives tU %s to %s, and no span of "
+                 "summary.json is that one: %s" % (start, end, ", ".join(
+                     sorted({"%.6g to %.6g" % tuple(span)
+                             for span in spans}))), rel)
+    lengths = sorted({count for count
+                      in values_of_keys(summary, "_window_iterations")
+                      if isinstance(count, int)
+                      and not isinstance(count, bool)})
+    for start, end in FORMED_SPAN_ITERATIONS.findall(scalars):
+        covered = int(end) - int(start) + 1
+        if lengths and covered not in lengths:
+            flag("body/formation/scalars gives iterations %s to %s, %d of "
+                 "them, and the spans of summary.json hold %s"
+                 % (start, end, covered,
+                    ", ".join(str(count) for count in lengths)), rel)
+    block = summary.get("convergence")
+    block = block if isinstance(block, dict) else {}
+    last = block.get("iterations")
+    for name, text in (("scalars", scalars), ("fields", fields)):
+        for at in FORMED_AT_ITERATION.findall(text):
+            if isinstance(last, int) and not isinstance(last, bool) \
+                    and int(at) != last:
+                flag("body/formation/%s says iteration %s, and the run of "
+                     "summary.json stopped at %d" % (name, at, last), rel)
+    if "instantaneous" in fields and not (
+            FORMED_AT_ITERATION.search(fields)
+            or FORMED_AT_TIME.search(fields)):
+        flag("body/formation/fields says instantaneous and gives no "
+             "iteration and no time", rel)
+    regime = body.get("regime")
+    regime = regime.get("value") if isinstance(regime, dict) else regime
+    regime = regime if isinstance(regime, str) else ""
+    named = [status for status in CONVERGENCE_STATUSES
+             if any(not FORMED_NEGATED.search(regime[:match.start()])
+                    for match in re.finditer(r"(?<!\w)%s(?!\w)" % status,
+                                             regime))]
+    status = block.get("status")
+    if isinstance(status, str) and named and status not in named:
+        flag("body/regime names %s, and convergence/status in summary.json "
+             "is %s" % (" and ".join(named), status), rel)
+    return check
+
+
 def check_wall_topology(root, entries):
     check = Check("wall_topology", "The critical points of the wall friction "
                   "add up and are counted as the block says", "SPEC 4.5.1")
@@ -3229,6 +3333,10 @@ def check_published_card(root, entries):
     return check
 
 
+# SPEC 4.2: what a chain writes where it could not read a definition.
+UNRESOLVED = "UNRESOLVED"
+
+
 def check_time_step(root, entries):
     check = Check("time_step", "A transient run declares its time step "
                   "and how its Courant number is formed", "SPEC 4.2")
@@ -3252,6 +3360,11 @@ def check_time_step(root, entries):
     if not (isinstance(definition, str) and definition.strip()):
         flag("time_step without courant_definition, the field of the "
              "solver and its formula", where)
+    elif definition.lstrip().startswith(UNRESOLVED):
+        # The mark of a chain that could not read it is not a definition.
+        flag("time_step/courant_definition begins %s: it does not name the "
+             "field of the solver and its formula, and is read as missing"
+             % UNRESOLVED, where)
     high, mean = step.get("courant_max"), step.get("courant_mean")
     if is_number(high) and is_number(mean) and mean > high:
         flag("time_step/courant_mean %.6g is above courant_max %.6g"
@@ -3423,6 +3536,7 @@ CHECKS = [
     check_card_source,
     check_published_card,
     check_plane_formation,
+    check_formation_agrees,
     check_line_tables,
     check_point_values,
     check_window_consistency,
