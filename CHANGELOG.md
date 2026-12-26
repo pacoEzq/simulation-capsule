@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.27 (on main)
+
+### `adapters/acusolve/`: mesh families and transient decks (2026-12-26)
+
+`acu_mesh_cube.py` takes `--scale`, which refines or coarsens a preset into a family of meshes for a grid convergence study, and `--unsteady`, which writes a transient deck on the same mesh. Without them the mesh and the `.inp` are the ones of before, byte for byte. The packager of the folder still reads steady runs only. The two AcuSolve capsules name the earlier scripts by sha256, and `adapters/acusolve/README.md` gives the commit that holds them.
+
 ## 0.27 (2026-12-25)
 
 ### What the manifest says about the values, checked

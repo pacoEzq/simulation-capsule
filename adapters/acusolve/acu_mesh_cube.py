@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""acu_mesh_cube.py: block-structured hexahedral mesh and AcuSolve deck for a cube in a box.
+"""acu_mesh_cube.py v3: block-structured hexahedral mesh and AcuSolve deck for a cube in a box.
 
     python acu_mesh_cube.py --re 100 --preset trial --out <case_dir>
+    python acu_mesh_cube.py --re 100 --preset ref --scale 1.5 --out <case_dir>   (coarser family member)
+    python acu_mesh_cube.py --re 300 --preset ref --scale 1.5 --unsteady --dt 0.05 --steps 5200 --out <case_dir>
 
 Writes <case_dir>/MESH.DIR/cube.crd, cube.cnn, cube.<surface>.srf, <case_dir>/<name>.inp and
 <case_dir>/mesh.json, where <name> is the folder name of <case_dir>.
@@ -10,6 +12,15 @@ Nondimensional: cube side D = 1 centred at the origin, U = 1, rho = 1, mu = 1/Re
 Frame: x streamwise, inflow at x = -x_up, outflow at x = +x_down, symmetry planes at
 y = +/- half_width and z = +/- half_width. The grid is a tensor product of three 1D node
 distributions; the nodes and elements inside the cube are left out.
+--scale s (v2) multiplies every length of the preset (h0, hc, h_wake, h_far) by s and raises the
+growth ratio to r**s, so meshes of one preset at s = 1.5, 1, 1/1.5 form a family refined by about
+1.5 per direction, for a grid convergence index (GCI) study.
+--unsteady (v3) writes a transient deck instead of the steady one: ANALYSIS type = transient, a fixed
+time increment --dt, stagger iterations between --min-stagger and --max-stagger per step, the cube
+forces at every step (SURFACE_OUTPUT), TIME_AVERAGE_OUTPUT of order 2 every --tavg-frequency steps
+(cumulative from the first step: the mean over a later window is formed from two outputs), nodal
+output every --output-frequency steps and restart data every --restart-frequency steps. The mesh is
+the same as in the steady deck. Initial field: uniform, u = (1, 0, 0), p = 0.
 Python 3.10+, standard library only.
 """
 import argparse
@@ -243,10 +254,70 @@ def bc_body(s):
     return "".join("    %-29s = %s\n" % tuple(x.strip() for x in ln.split("=")) for ln in lines)
 
 
-def write_inp(path, name, re, names, steps, tol, relax, out):
-    text = INP_HEAD.format(name=name, re=re, mu=1.0 / re, steps=steps, tol=tol, relax=relax)
+INP_HEAD_UNSTEADY = """#==============================================================
+# {name}.inp: cube of side D in a uniform stream, Re = {re:g}, transient
+# Written by acu_mesh_cube.py v3. Nondimensional: D = 1, U = 1, rho = 1, mu = 1/Re.
+#==============================================================
+
+ANALYSIS {{
+    title                         = "Cube in a uniform stream"
+    sub_title                     = "Reynolds number = {re:g}, transient"
+    type                          = transient
+}}
+
+EQUATION {{
+    flow                          = navier_stokes
+}}
+
+AUTO_SOLUTION_STRATEGY {{
+    max_time_steps                = {steps}
+    final_time                    = {final!r}
+    initial_time_increment        = {dt!r}
+    auto_time_increment           = off
+    min_stagger_iterations        = {min_stg}
+    max_stagger_iterations        = {max_stg}
+}}
+"""
+
+INP_TAIL_UNSTEADY = """
+NODAL_INITIAL_CONDITION( velocity ) {{
+    default_values                = {{ 1, 0, 0 }}
+}}
+
+NODAL_INITIAL_CONDITION( pressure ) {{
+    default_value                 = 0
+}}
+
+NODAL_OUTPUT {{
+    output_frequency              = {out}
+}}
+
+TIME_AVERAGE_OUTPUT {{
+    order                         = 2
+    output_frequency              = {tavg}
+}}
+
+RESTART_OUTPUT {{
+    output_frequency              = {rst}
+    num_saved_states              = {rst_keep}
+}}
+"""
+
+
+def write_inp(path, name, re, names, steps, tol, relax, out, u=None):
+    if u:
+        head = INP_HEAD_UNSTEADY.format(name=name, re=re, steps=steps, final=round(steps * u["dt"], 12), dt=u["dt"],
+                                        min_stg=u["min_stagger"], max_stg=u["max_stagger"])
+        head += INP_HEAD[INP_HEAD.index("DENSITY_MODEL"):].format(mu=1.0 / re)
+    else:
+        head = INP_HEAD.format(name=name, re=re, mu=1.0 / re, steps=steps, tol=tol, relax=relax)
+    text = head
     text += "".join(BC.format(s=s, body=bc_body(s)) for s in names)
-    text += INP_TAIL.format(out=out)
+    if u:
+        text += INP_TAIL_UNSTEADY.format(out=out, tavg=u["tavg_frequency"], rst=u["restart_frequency"],
+                                         rst_keep=u["restart_keep"])
+    else:
+        text += INP_TAIL.format(out=out)
     text += "".join(SO.format(s=s) for s in names)
     text += "\nRUN\n"
     path.write_text(text, encoding="ascii", newline="\n")
@@ -264,9 +335,31 @@ def main(argv=None):
     ap.add_argument("--tol", type=float, default=1e-4)
     ap.add_argument("--relax", type=float, default=0.4)
     ap.add_argument("--output-frequency", type=int, default=10)
+    ap.add_argument("--scale", type=float, default=1.0,
+                    help="multiply the preset lengths by this and raise its growth ratio to this power (v2)")
+    ap.add_argument("--unsteady", action="store_true", help="transient deck (v3)")
+    ap.add_argument("--dt", type=float, default=0.05, help="fixed time increment in D/U (v3)")
+    ap.add_argument("--min-stagger", type=int, default=2, help="minimum stagger iterations per step (v3)")
+    ap.add_argument("--max-stagger", type=int, default=8, help="maximum stagger iterations per step (v3)")
+    ap.add_argument("--tavg-frequency", type=int, default=400, help="TIME_AVERAGE_OUTPUT every n steps (v3)")
+    ap.add_argument("--restart-frequency", type=int, default=400, help="RESTART_OUTPUT every n steps (v3)")
+    ap.add_argument("--restart-keep", type=int, default=2, help="restart states kept (v3)")
     a = ap.parse_args(argv)
+    if a.scale <= 0:
+        sys.exit("--scale must be positive")
+    u = None
+    if a.unsteady:
+        if a.dt <= 0 or a.min_stagger < 1 or a.max_stagger < a.min_stagger:
+            sys.exit("--dt must be positive and 1 <= --min-stagger <= --max-stagger")
+        u = {"dt": a.dt, "min_stagger": a.min_stagger, "max_stagger": a.max_stagger,
+             "tavg_frequency": a.tavg_frequency, "restart_frequency": a.restart_frequency,
+             "restart_keep": a.restart_keep}
 
-    p = PRESETS[a.preset]
+    p = dict(PRESETS[a.preset])
+    if a.scale != 1.0:
+        for k in ("h0", "hc", "h_wake", "h_far"):
+            p[k] *= a.scale
+        p["r"] = p["r"] ** a.scale
     m = build(p, a.x_up, a.x_down, a.half_width)
     c, elems, surfaces = m["coords"], m["elems"], m["surfaces"]
 
@@ -293,18 +386,23 @@ def main(argv=None):
         with open(mesh / ("cube.%s.srf" % s), "w", encoding="ascii", newline="\n") as f:
             for n, (e, q) in enumerate(qs, 1):
                 f.write("%d %d %d %d %d %d\n" % ((e, n) + q))
-    write_inp(a.out / (name + ".inp"), name, a.re, list(surfaces), a.steps, a.tol, a.relax, a.output_frequency)
+    write_inp(a.out / (name + ".inp"), name, a.re, list(surfaces), a.steps, a.tol, a.relax, a.output_frequency, u)
 
     spac = lambda v: [v[i + 1] - v[i] for i in range(len(v) - 1)]
     allsp = spac(m["X"]) + spac(m["Y"]) + spac(m["Z"])
     info = {
-        "written_by": "acu_mesh_cube.py", "name": name, "re": a.re, "preset": a.preset, "parameters": p,
+        "written_by": "acu_mesh_cube.py", "name": name, "re": a.re, "preset": a.preset, "scale": a.scale, "parameters": p,
         "domain_D": {"x": [-a.x_up, a.x_down], "y": [-a.half_width, a.half_width], "z": [-a.half_width, a.half_width]},
         "element": "eight_node_brick", "nodes": len(c), "elements": len(elems),
         "grid_nodes": [len(m["X"]), len(m["Y"]), len(m["Z"])], "cube_cells_per_side": m["cube_cells_per_side"],
         "spacing_min_D": min(allsp), "spacing_max_D": max(allsp),
         "volume_D3": volume, "surface_quads": {s: len(q) for s, q in surfaces.items()}, "checks_ok": ok,
     }
+    info["run"] = ({"type": "transient", "time_step_D_over_U": a.dt, "max_time_steps": a.steps,
+                    "final_time_D_over_U": round(a.steps * a.dt, 12), "initial_field": "uniform, u = (1, 0, 0), p = 0",
+                    **{k: v for k, v in u.items() if k != "dt"}, "output_frequency": a.output_frequency}
+                   if u else {"type": "steady", "max_time_steps": a.steps, "convergence_tolerance": a.tol,
+                              "relaxation_factor": a.relax, "output_frequency": a.output_frequency})
     (a.out / "mesh.json").write_text(json.dumps(info, indent=2) + "\n", encoding="ascii", newline="\n")
     print("%s: %d nodes, %d elements, grid %s, cube %d cells per side, spacing %.4f to %.4f D, checks %s"
           % (name, len(c), len(elems), "x".join(str(n) for n in info["grid_nodes"]), m["cube_cells_per_side"],

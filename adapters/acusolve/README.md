@@ -6,7 +6,7 @@ Solver adapter for Altair AcuSolve. It turns an AcuSolve case of a cube in a uni
 
 | Script | Reads | Writes |
 |---|---|---|
-| `acu_mesh_cube.py` | arguments (`--re`, `--preset`, `--steps`) | `MESH.DIR/` (coordinates, connectivity, surfaces), `<name>.inp`, `mesh.json` |
+| `acu_mesh_cube.py` | arguments (`--re`, `--preset`, `--steps`, `--scale`, `--unsteady`) | `MESH.DIR/` (coordinates, connectivity, surfaces), `<name>.inp`, `mesh.json` |
 | AcuSolve | `<name>.inp` | `ACUSIM.DIR/`, `<name>.<run>.Log` |
 | `acuTrans` (three calls, listed in `adapter.json`) | `ACUSIM.DIR/` | last-step EnSight `.case`, multi-step EnSight `.case` in `ens_all/`, surface integrals `<name>_srf<k>.osi` |
 | `acu_plane.py` | last-step `.case`, `card.json` | `pkg/planes/plane_<stem>_raw.csv`, `.png`, `render_planes.json` |
@@ -17,6 +17,15 @@ Solver adapter for Altair AcuSolve. It turns an AcuSolve case of a cube in a uni
 `acu_compare.py` is not part of the chain: it compares the `summary.json` of two capsules key by key.
 
 The folder name of the case is the AcuSolve problem name. `card.json` in the case folder is the card of the capsule (body, stations, ranges).
+
+## Mesh families and transient decks
+
+`acu_mesh_cube.py` v3 adds two options. Without them it writes the same mesh and the same `.inp` as the first version, byte for byte; only `mesh.json` gains the keys `scale` and `run`.
+
+- `--scale s` multiplies the lengths of the preset by `s` and raises its growth ratio to the power `s`. With 1.5, 1 and 1/1.5, the preset `ref` gives 171,953, 529,716 and 1,763,321 nodes, a family for a grid convergence study.
+- `--unsteady` writes a transient deck on the same mesh: a fixed time increment `--dt`, a minimum and a maximum of stagger iterations per step, the forces on the cube at every step, and cumulative time averages. `--tol` and `--relax` act on the steady deck only. The rest of the chain in this folder packages steady runs: `acu_package.py` stops on a transient deck.
+
+The capsules `capsule_cube_re0100_acu` and `capsule_cube_re0300_acu` name these scripts by path and sha256. The files with those hashes are the ones of commit `a26751a`.
 
 ## Dependencies
 
