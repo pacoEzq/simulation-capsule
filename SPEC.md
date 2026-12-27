@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.27. Draft.**
+**Version 0.28. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -576,7 +576,16 @@ named in the key of that scale (`length_scale_D_m`, `chord_m`). A sweep that
 varies it also carries `sweep.parameter` and `sweep.value`, which repeat it on
 purpose. Capsules published before 0.8 carry it as `reynolds_number`,
 `reynolds_L` or `re_cr`; they stay as published, and a reader meets the
-variants in `examples/README.md`.
+variants in `examples/README.md`. A capsule of the `fluids` profile that
+declares 0.28 or later and has no `re` in `reference` is reported. The other
+members a reader needs to form it have one name each: `velocity_m_per_s`,
+`density_kg_per_m3` and `dynamic_viscosity_pa_s`, with the length scale named
+above. A reference area and a moment reference are written when a published
+coefficient uses them.
+
+**Frame.** `frame` says what the axes are: `x`, `y` and `z`, one phrase each,
+`handedness`, `right` or `left`, and `origin`, the point of the body or of
+the domain where the coordinates are zero.
 
 **Domain.** `domain` gives the extent of the computational domain along
 each axis, in reference lengths, as pairs: `x_L: [-20, 80]`,
@@ -604,6 +613,26 @@ always, because solvers form the number in different ways. A text that
 begins `UNRESOLVED`, the mark a chain leaves where it could not read the
 definition, is not one, and the key is read as missing. A steady run
 carries no `time_step`.
+
+`steps` is the number of time steps the run took, and `end_tU_over_L` the
+time of the last of them, in reference times. It is the instant of every
+`instantaneous` value that names no other (4.2.2). A run that ends at a time
+set before it starts ends by design: `end_tU_over_L` is what it has to say
+of its stop, and it may leave `convergence` out (4.2.3).
+
+**Numerics.** What a run was solved with is in `setup.txt`, in the words of
+its solver. `summary.json` says it once more in words no solver owns, in
+`numerics { space_order, time_order, limiter, subgrid_viscosity_max,
+inner_iterations, inner_change_max, inner_change_key }`. `limiter` is `none`
+or one line naming what limits the gradients or the fluxes, whether the
+solver sets it by default or not. `subgrid_viscosity_max` is the largest
+viscosity a model added to that of the fluid at any step, in units of the
+fluid's, and is 0 in a run that resolves every scale. `inner_iterations` is
+the number of iterations inside a time step, and `inner_change_max` the
+largest change of the key named in `inner_change_key` over the last of
+them, at any step, as a fraction of the change of that key over the step.
+The name of a scheme shows none of these, and a reader who has only the
+name takes the run for another.
 
 **Sampling.** A derived quantity read off something coarser than the solver's
 own cells declares it: `"cell"` for a cell or face value, or
@@ -637,6 +666,25 @@ along the free stream. A chain that forms it otherwise, as the largest
 streamwise extent of the surface `u = 0` or the mean of the lengths of
 instantaneous fields, says so in `recirculation_length_D_definition`.
 
+**Expected values.** Where an accepted result exists for a scalar, the
+capsule may carry it beside the scalar as `<name>_expected { value, ref,
+difference }`, the form `regime_expected` has (4.2.3). `value` is the number
+as its source gives it, in the nondimensional form of the key. `ref` names
+the source so that a reader can find it, a DOI or the file it was read from
+with its sha256, and says in a few words what kind of result it is.
+`difference` is the scalar minus `value`. The chain that builds the capsule
+reads the number from the source; it is never written from memory. One
+number per key: a curve of reference is not carried, as the history it would
+be compared with is not (4.9).
+
+Where the accepted result is a history, the capsule carries no curve but
+its distance to it: `<name>_history_expected { ref, rms_difference,
+window_tU_over_L, samples }`. `rms_difference` is the root mean square of
+the difference between the history of the run and that of the source over
+the span, taken at `samples` instants. `ref` names the file that was read,
+with its sha256, or the capsule the other history came from. A reader
+cannot recompute this number: both histories stay outside.
+
 A single scalar that aggregates a worst case is an antipattern. Where a distribution
 matters, expose the distribution: a minimum cell quality alone says nothing useful
 without threshold counts at several levels.
@@ -652,6 +700,23 @@ A new stem, and the token of a station with no file of its own, is the axis
 held constant and its value in reference lengths, written by the number
 rules of 2.1: `x0p6` for 0.6, `xm1` for -1. A probe keeps the reference
 length in its place, `u_over_U_axis_x2D`, as above.
+
+**Instants.** A run that neither repeats nor settles is read at instants
+chosen before it runs, as a flow is read at stations chosen before it is
+cut. An instant is a station in time. Its token is `t` and the time in
+reference times, written by the number rules of 2.1: `t9` for tU/L = 9,
+`t12p5` for 12.5. A scalar read at an instant ends in that token,
+`enstrophy_t9`, with nothing between the quantity and the token. The token
+says what it is, the value at that instant: it needs no `_statistic`, and
+one that it carries is `instantaneous`. A table read at it carries the token
+last in its stem, `planes/plane_z0_t9.csv`, and its header says
+`instantaneous at tU/L 9` (3.6). `summary.json` lists them in `instants`,
+each with its `token`, with `tU_over_L`, the time of the step that was
+read, and with `reason`, one line saying why it was chosen. Instants are
+few and each has a reason of its own. Instants spaced evenly to follow the
+run are its history, and the history stays outside the capsule (4.9). A
+value read where another has its extreme carries no token: it carries its
+own `<name>_tU_over_L`, equal to that of the extreme.
 
 **Candidates.** A capsule may carry `candidates`: the scalars its author
 evaluated and did not publish, each with the reason. It answers a question
@@ -728,6 +793,11 @@ statistic without its window is a number nobody can check. Wherever
 | `<name>_statistic` | how the value was formed |
 | `<name>_sampling_interval` | optional: iterations or time steps between two samples, where they are not the `sampling_interval` of `convergence` |
 
+An iteration mean of a run that never settles is not a time mean. A
+component of a force that turns or changes sign can average to nearly zero
+while the force does not, so a small mean of such a component is read next
+to its `_sd` and to `time_mean_check` (4.2.3).
+
 A statistic is formed over the samples `convergence` takes, one every
 `sampling_interval`. A chain that forms it over others, every iteration
 where the windows take one in ten, says so in `<name>_sampling_interval`.
@@ -739,7 +809,9 @@ iterations, three describe an unsteady run judged over physical time:
 - `window_min`, `window_max`: the lowest or highest value reached at any sampled
   iteration of the span.
 - `window_min_max`: both, as a `[min, max]` pair.
-- `instantaneous`: the value at the last iteration, or at the last time step.
+- `instantaneous`: the value at the last iteration, or at the last time step;
+  in a key that ends in the token of an instant, the value at that instant;
+  in a key that carries its own `_tU_over_L`, the value at that time.
 - `time_mean`: mean over the sampled time steps of the span.
 - `time_rms`: root mean square of the fluctuation about `time_mean` over the
   same span; it is the spread of the signal, so a `time_rms` value carries no
@@ -758,6 +830,16 @@ The quintet of `cp_min` is therefore four keys:
 "cp_min_n_windows": 2,
 "cp_min_statistic": "window_min"
 ```
+
+An extreme says where it was read. `<name>_at` is its position in reference
+lengths (`{"x_D": ..., "y_D": ..., "z_D": ...}`), `<name>_sampling` how it was
+read (4.2, **Sampling**), and `<name>_singular` is `true` when that place is
+on a sharp edge or a corner, or in the first cell or node beside one. A
+singular extreme depends on the cell size there and is not compared between
+meshes. `cp_stagnation` is the pressure coefficient at the stagnation point,
+not the largest on the body; the largest, where it is published, is
+`cp_max`. In a capsule that declares a version before 0.28, `cp_stagnation`
+may be the largest on the body.
 
 `_window_iterations` counts the whole span, two windows of 2000 iterations give
 4000; `convergence.window_iterations` is the length of one window.
@@ -833,6 +915,28 @@ chain that forms it otherwise, as the mean over the samples of the ratio,
 says so in `mass_imbalance_definition`. No dimensional mass flow key appears
 anywhere in `mass`.
 
+**A box with no body.** The profile `fluids` names, in a block `energy`,
+the quantities such a run is read by, each a mean over the whole volume:
+`kinetic_energy`, half the square of the velocity, over U²; `enstrophy`,
+half the square of the vorticity, over (U/L)²; `dissipation_dkdt`, minus the
+rate of change of `kinetic_energy`, over U³/L, with the difference it was
+taken by in its `_definition`; `dissipation_resolved`, twice `enstrophy`
+over `re`, which is what the viscosity dissipates on the fields the mesh
+holds. `dissipation_numerical_fraction` is the share of `dissipation_dkdt`
+that `dissipation_resolved` does not account for, at one instant.
+`cell_over_kolmogorov` is the size of a cell over the Kolmogorov length,
+`mesh.cell_over_L` times `re` to the power 3/4 times the dissipation to the
+power 1/4, and says which dissipation it took. In `mass`, a box with no
+inlet carries `divergence_max` and `divergence_rms`, over U/L, and
+`velocity_mean`, the size of the mean velocity over U. That divergence is
+the one of the velocity held at the cell centres, not the balance of mass
+over the faces of a cell, and its `_definition` says so. A quantity that
+takes a derivative of a field says in its `_definition` how the derivative
+was formed: the same field gives another `enstrophy` with another gradient.
+
+`mesh.cell_over_L` is the size of a cell in reference lengths, in a mesh
+whose cells are all of one size.
+
 **Mesh.** `mesh.cells` is an integer. `mesh.designed_for_Re_range` is the pair of
 integers `[low, high]` the mesh was sized for, and replaces `designed_for_Re`.
 
@@ -846,6 +950,13 @@ differ wherever the mesh does not deliver it. Comparable key by key means
 the same quantity, not the same answer: two capsules that differ in mesh
 compare `cd_friction` or `cf` next to their `mesh.wall`. A key that names
 the mesher's own setting stays in `setup.txt`.
+
+`edge_layers`, optional in `mesh.wall`, says what the layers do at the sharp
+edges of the body, as the mesh has it: `wrapped` when the stack goes round
+the edge, `cut` when it ends before the edge, `mixed` when the body has both.
+It is left out where there are no layers or no sharp edge. Two meshes with
+the same `layers` and `layer_coverage` can differ in it, and the pressure and
+the friction next to an edge are read with it in mind.
 
 #### 4.2.3 `convergence`
 
@@ -883,6 +994,7 @@ which scalars owe their window. A time-accurate run, whose spans are in
 | `period_drift_tolerance` | a periodic run only: gate on `drift_over_mean` of the period |
 | `min_cycles` | fewest signal cycles a window must hold |
 | `uncertainty` | optional, `{ cd_relative, basis, source, note }`, below |
+| `time_mean_check` | optional, in a run solved by iterations whose `status` is not `converged`: `{ result, against, agrees, differs, basis }`. `result` is `not_tested` or `compared`; with `compared`, `against` names the time-accurate run, `agrees` and `differs` list the published means that do and do not reproduce its time means, and `basis` says in one sentence what counted as agreement |
 | `residuals` | one entry per residual the solver reports, keys below; required under `residual_tolerance`, optional otherwise |
 | `residual_basis` | with `residuals`: one sentence stating what the residuals are and how they are scaled |
 | `quantities` | one entry per gated quantity, keys below |
@@ -948,8 +1060,10 @@ and 3000-5000 (max drift/SE = 0.8749704041357005).`
 The entry of the period is named with the others, `period_tU_over_L`; the
 largest `drift_over_se` is taken over the entries that carry one.
 
-`stop_reason` for `no_steady_state`, with the quantity that failed the gate in the
-last two windows and the one clause, of the four in brackets, that failed:
+`stop_reason` for `no_steady_state` names every quantity that failed the gate
+in the last two windows, in the order of `quantities`, separated by `; `,
+each with the one clause, of the four in brackets, that failed. The part from
+`<q>` to the closing bracket is written once for each:
 
 ```
 Reached <max_iterations> iterations; <q> failed the stationarity gate in windows <a>-<b> and <c>-<d> (n = <n> cycles < <min_cycles> | drift/SE = <x> > <k_gate> | sd log ratio = <x> over tolerance | drift/mean = <x> > <period_drift_tolerance>).
@@ -1282,6 +1396,8 @@ cannot be counted.
   "counts": {"nodes": 6, "foci": 0, "saddles": 4, "on_edge": 4},
   "index_sum": 2,
   "cancelled_pairs": 0,
+  "tau_max_at": {"x_D": -0.5, "y_D": -0.489796, "z_D": -0.489796},
+  "tau_max_singular": true,
   "thresholds": {"merge_distance_D": 0.148155, "sharp_edge_deg": 30.0, "focus_swirl_min": 0.25},
   "edge_convention": "index by winding over the unfolded cone of faces at each vertex; on a sharp edge only nodes and saddles"
 }
@@ -1303,7 +1419,10 @@ cannot be counted.
   surface. On a body with sharp edges the largest sits at an edge and depends
   on the cell size there, so the ratio is not compared between meshes. A point
   on the first vertex in from a corner is read as at the corner: its distance
-  to it is the size of a cell, not a length of the flow.
+  to it is the size of a cell, not a length of the flow. `tau_max_at` is the
+  centre of the mesh face that holds the largest friction, the first of them
+  where several hold it, and `tau_max_singular` is `true` when that face
+  touches a sharp edge (4.2.2).
 - **What the block covers.** `surface` lists the wall boundaries by their
   names in `setup.txt`. `euler_characteristic` travels with `basis`, one line
   that says why it is that number: 2 for a closed body in one piece with no
@@ -1557,6 +1676,11 @@ and `formation`, what the run was and how its values were formed. What
 `regime` and `formation` say is checked against `summary.json` (3.6). From
 0.27 on.
 
+`cost { core_seconds, cores, core_seconds_per_cell_iteration }` says what
+the run took, so that a reader can tell what repeating it takes. The last is
+`core_seconds` over the cells, the time steps and the inner iterations of
+the run.
+
 Macros are idempotent, fail loudly on missing preconditions, and never invent object
 names. Each script or macro in the chain declares the solver build it was verified
 against.
@@ -1597,7 +1721,8 @@ sha256; and `corrections`, what a person changed, with `reviewed_by` and
 
 Transient layers. `signals/` holds time series and their spectra; `modes/` holds a
 modal decomposition with its own summary; `snapshots/` holds optional phase-locked
-renders under a fixed colorbar.
+renders under a fixed colorbar. `spectra/` holds the spectrum in space of a
+run in a periodic box (4.9.4).
 
 The shared principle is to factor time rather than sample it. A transient case
 becomes a small set of stationary derived fields plus the frequency content that
@@ -1858,6 +1983,25 @@ may render one instant, and its title says `instantaneous at tU/L <t>,
 phase <p> of <reference>`. Two phases half a period apart are, for a body
 with a symmetry axis, mirror images, and one of them suffices.
 
+#### 4.9.4 `spectra/`
+
+**A spectrum in space.** A run in a box periodic in its three directions may
+carry the energy spectrum at its instants (4.2), one table per instant,
+`spectra/energy_<token>.csv`: one row per shell of wavenumber, `wavenumber`
+in units of 1/L and `energy` in units of U²L. The header says, as 3.6 asks,
+the instant, the field and the grid the transform was taken on, the width of
+a shell, what the rows add up to and the share of the energy that lies
+outside them. A reader checks that sum against the kinetic energy at the
+same instant in `summary.json`. This is not `signals/spectrum.csv`, which is
+the spectrum in frequency of a periodic run (4.9.1).
+
+The header says them between bars, as the tables of 3.6 do, and in these
+words: `instantaneous at tU/L 9`, `shells of width 1`, `rows add up to
+kinetic_energy_t9`, with the key as `summary.json` has it, and `0.002 of
+the energy outside`. The validator adds the rows, times the width, and
+holds the sum to that key times one less the share outside, to one part in
+a hundred.
+
 ### 4.10 `disclosure.json` (provisional)
 
 The audit: which artifacts are present, what each exposes, and what is cleared to
@@ -1875,10 +2019,13 @@ leaving the same package, not by repeating the steps of another.
 
 The package holds:
 
-- `adapter.json`: the solver and its version, the command that started the
-  adapter, the inputs it read, each by path and sha256, the files it left,
-  and the sha of the adapter code that ran. A list of steps, each with its
-  order, input, output and command, is recommended, not required.
+- `adapter.json`: `solver` and `version`; `command`, the command that
+  started the adapter, as it was given, with its paths written from the run
+  folder; `inputs`, what it read, each with `path` and `sha256`; `files`,
+  what it left, each with `path` and `sha256`; and `code_sha256`, with
+  `chain`, the code files that ran, each with its own hash. A step whose
+  command was not kept says so and gives none. A list of `steps`, each with
+  its order, input, output and command, is recommended, not required.
 - `card.json`: the case card, with `card_source` (below).
 - `probe.txt`: the output of the batch probe, when the card was proposed
   from it. It is an input, like `setup.txt`, and does not enter the capsule.
@@ -1982,6 +2129,43 @@ review misses. The records in `probes/` cover Parts 1 to 6b and list fourteen
 defects found this way and not by the author, five of them in the Part 6b pair
 alone.
 
+**The questions.** The set is this one. The first ten are asked of any field
+solved on a mesh; a profile adds its own.
+
+1. By which version of this specification, and which profile, is it read?
+   (`spec_version`, `profile`)
+2. What was the solver told? (`setup.txt`)
+3. Which program, version and precision solved it? (`environment`)
+4. Which reference quantities make its numbers nondimensional? (`reference`)
+5. Did the run end, and by which criterion? (`convergence`, or
+   `time_step.end_tU_over_L` in a run that ends by design)
+6. Is each number a value or a statistic, over which span, and how was it
+   taken? (4.2.2, 3.6)
+7. How much does the result change with the mesh, the time step and the
+   domain? (`discretization`)
+8. Where is each thing: the axes, the origin and the positions? (`frame`,
+   the headers of the tables)
+9. What does each image show, and on what scale? (`views/`)
+10. What built the capsule, and are its files as they left it?
+    (`manifest.json`)
+
+The profile `fluids` adds six:
+
+11. At which Reynolds number, and which regime was expected? (`reference.re`,
+    `regime_expected`)
+12. Which force does the body take, and how is it split between pressure and
+    friction? (`forces`)
+13. Is mass conserved? (`mass`)
+14. How is the pressure on the body? (`pressure`)
+15. How is the wake? (`wake`, `planes/`)
+16. Where the flow changes in time: with which frequency, amplitude and time
+    step? (`temporal`, `signals/`, `time_step`)
+
+A rule of this specification serves one of these questions, and a rule that
+serves none does not belong in it. A capsule need not answer them all: one
+built to an earlier version answers those its version asked, and the
+validator holds no later rule against it.
+
 The capsule travels whole. Attaching part of it and describing the rest tests
 nothing.
 
@@ -1997,7 +2181,13 @@ proposed says so and is signed (4.8), whether a transient run declares its
 time step (4.2), whether the modes say how the wavelength of a pair was
 taken (4.9.2), whether a run names its stopping criterion and shows the
 residuals it stopped on (4.2.3), whether what the manifest says about how
-the values were formed is what `summary.json` holds (3.6) and the rules of
+the values were formed is what `summary.json` holds (3.6), whether
+`reference` carries the Reynolds number (4.2), whether the
+instants a capsule is read at are declared and its expected values are the
+differences they say (4.2), whether a spectrum in space adds up to the
+kinetic energy of its instant (4.9.4), whether the `energy` block agrees
+with itself, whether a transient run says when it ended, what it was solved
+with and what it cost (4.2, 4.8) and the rules of
 section 3. It does
 not read
 archives, so run it on the expanded directory.
@@ -2043,6 +2233,7 @@ case before anything is corrected.
 | 0.25 | The `tolerance` of a residual is the bound the solver compared it against, with the factor the solver applies (4.2.3). |
 | 0.26 | In `wall_topology`, `tau_over_max` is the mean over the mesh faces that meet at the point, and a count with cancelled pairs is read again (4.5.1). The `window` and `temporal` blocks of a periodic run state their span once (4.2.2). |
 | 0.27 | What the manifest says about how the values were formed is checked against `summary.json` (3.6, 4.8). A `courant_definition` that begins `UNRESOLVED` is read as missing (4.2). The minimum of section 2 names the manifest. |
+| 0.28 | A run is read at instants declared before it runs, a scalar may carry the value of a source beside it, and a box periodic in three directions may carry its spectrum in space (4.2, 4.9.4). The profile `fluids` names the quantities of a box with no body; a transient run says what it was solved with and what it cost (4.2, 4.8). A transient run without `signals/` is asked for `time_step`, and `time_step` says how many steps a run took and when it ended (4.2). The Reynolds number is `reference.re`; an extreme says where it was read; `mesh.wall.edge_layers` and `time_mean_check` (4.2). A `stop_reason` names every quantity that failed (4.2.3), and section 5 lists the questions a capsule answers. |
 
 ### 0.3 → 0.4
 
@@ -2575,3 +2766,58 @@ case before anything is corrected.
   299.886, in `examples/` and in `examples/as-published/`; both stay as they
   are. No capsule in either folder changes its result, with or without
   `--strict`. `check_capsule.py` 1.28 declares 0.27 and runs forty checks.
+
+### 0.27 → 0.28
+
+- 4.2: instants. A run that neither repeats nor settles is read at the
+  instants it lists in `instants`, and `instantaneous` in a key that ends
+  in the token of one is the value there. New check `instants`: every token
+  of a key, and of a table in `planes/`, `lines/` or `spectra/`, is listed;
+  the token is the `tU_over_L` it declares, to the decimals written; each
+  instant has its reason; a table says its instant in its header; and more
+  than four instants are reported.
+- 4.2: `<name>_expected` and `<name>_history_expected`. New check
+  `expected_values`: the block names its source, and `difference` is the
+  scalar minus `value`.
+- 4.9.4: `spectra/`, the energy spectrum at an instant of a run in a
+  periodic box. New check `spectra`: the rows, times the width of a shell,
+  add up to the key the header names, times one less the share it says lies
+  outside, to one part in a hundred. A column `wavenumber` in `signals/spectrum.csv`
+  is reported: that file is the spectrum in frequency.
+- 4.2: the block `energy` of the profile `fluids`, and the keys of `mass`
+  for a box with no inlet. New check `energy_block`: `dissipation_resolved`,
+  `dissipation_numerical_fraction` and `cell_over_kolmogorov` are formed
+  again from their terms, bare or at each instant, the first and the last
+  to five parts in a thousand and the share to five thousandths.
+- 4.2: `numerics`. 4.8: `cost`. New check `numerics_cost`: a transient run
+  carries `numerics`, with a `limiter` that is not empty, and
+  `core_seconds_per_cell_iteration` is `core_seconds` over `mesh.cells`,
+  `time_step.steps` and `numerics.inner_iterations`, to one part in a
+  hundred.
+- 4.2: `time_step` is asked of a transient run without `signals/`. The
+  check passed over it, though the rule asks it of every transient run. It
+  counts from 0.20, the version of the rule.
+- 4.2: `time_step.steps` and `time_step.end_tU_over_L`. No span of
+  `summary.json` ends after the run does, and a run that says when it ended
+  may leave `convergence` out. The rule 0.27 kept out of `formation_agrees`
+  comes back: an instant the manifest gives as a time is the end of the run
+  or one of its instants.
+- 4.2: a capsule of the `fluids` profile that declares 0.28 or later and
+  has no `reference.re`, or has one that is not a positive number, is
+  reported. `mesh.wall.edge_layers`, `time_mean_check` and the place of an
+  extreme are optional. `cp_stagnation` is the value at the stagnation
+  point from 0.28 on.
+- 4.2.3: `stop_reason` for `no_steady_state` names every quantity that
+  failed the gate, from 0.28 on. No check reads it, and the capsules
+  published before stay as they are.
+- 5: the sixteen questions a finished capsule answers. They ask for nothing
+  the specification did not ask already.
+- 4.11: the keys of `adapter.json`. No capsule changes: the package is
+  outside it.
+- Compatibility: what 0.28 adds counts where the declared version is 0.28
+  or later (4.8); below it the checks report as information. The cylinders
+  of `examples/` and `examples/as-published/` are told that they carry no
+  `numerics`, and the capsules without `reference.re` that it is missing.
+  No capsule in either folder changes its result, with or without
+  `--strict`. `check_capsule.py` 1.29 declares 0.28 and runs forty-five
+  checks.

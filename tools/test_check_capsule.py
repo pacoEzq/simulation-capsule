@@ -470,6 +470,16 @@ def say_status(status):
     return edit
 
 
+def edit_summary(root, change):
+    """Change summary.json in place, whatever version it declares."""
+    target = os.path.join(root, "summary.json")
+    with open(target, "rb") as handle:
+        doc = json.loads(handle.read().decode("utf-8"))
+    change(doc)
+    with open(target, "wb") as handle:
+        handle.write((json.dumps(doc, indent=1) + "\n").encode("utf-8"))
+
+
 def declare(version):
     def edit(root):
         mpath = os.path.join(root, "manifest.json")
@@ -1279,6 +1289,89 @@ def v022_results(root):
     return {check.id: check}
 
 
+def build_box(root, bad=False, declared="0.28", by_design=False,
+              fields=None):
+    """A box with no body read at one instant, on a copy of an example:
+    what SPEC 0.28 adds."""
+    shutil.copytree(os.path.join(EXAMPLES, "capsule_cube_re0300_acu"), root)
+    declare(declared)(root)
+    if fields is not None:
+        say_formation(fields=fields)(root)
+    reynolds, cells, steps, inner = 1600, 262144, 900, 10
+    kinetic, enstrophy, rate, source = 0.0623, 5.13, 0.0071, 0.0125
+    resolved = 2 * enstrophy / reynolds
+    rows = [0.03, 0.02, 0.0123]
+    spath = os.path.join(root, "summary.json")
+    with open(spath, encoding="utf-8") as fh:
+        summary = json.load(fh)
+    summary["reference"]["re"] = reynolds
+    summary["mesh"].update({"cells": cells, "cell_over_L": 0.05})
+    summary["instants"] = [{
+        "token": "t9", "tU_over_L": 9.0,
+        "reason": "where the source has the peak of its dissipation"}]
+    summary["energy"] = {
+        "kinetic_energy_t9": kinetic,
+        "enstrophy_t9": enstrophy,
+        "enstrophy_t9_statistic": "instantaneous",
+        "dissipation_dkdt_t9": rate,
+        "dissipation_dkdt_t9_expected": {
+            "value": source,
+            "ref": "reference_history.csv of the source, a spectral run "
+                   "on 512 points a side",
+            "difference": round(rate - source, 6)},
+        "dissipation_resolved_t9": round(resolved, 7),
+        "dissipation_numerical_fraction_t9":
+            round((rate - resolved) / rate, 4),
+        "cell_over_kolmogorov_t9":
+            round(0.05 * reynolds ** 0.75 * rate ** 0.25, 3)}
+    summary["numerics"] = {
+        "space_order": 2, "time_order": 2, "limiter": "none",
+        "subgrid_viscosity_max": 0, "inner_iterations": inner,
+        "inner_change_max": 0.01, "inner_change_key": "u"}
+    summary["time_step"] = {
+        "tU_over_L": 0.01, "courant_max": 0.5, "courant_mean": 0.2,
+        "courant_statistic": "max and mean over the last step",
+        "courant_definition": "convective Courant number of the solver, "
+                              "|u| dt / dx per cell",
+        "steps": steps, "end_tU_over_L": 9.0}
+    if by_design:
+        summary.pop("convergence", None)
+    each = 2.5e6 / (cells * steps * inner)
+    if bad:
+        summary["instants"][0]["tU_over_L"] = 7.0
+        summary["energy"]["enstrophy_t12"] = 4.0
+        summary["energy"]["dissipation_dkdt_t9_expected"]["difference"] = 0.5
+        summary["energy"]["dissipation_resolved_t9"] = 0.02
+        summary["numerics"]["limiter"] = ""
+        del summary["time_step"]
+        rows = [0.03, 0.02, 0.2]
+        each *= 3
+    with open(spath, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(summary, fh, indent=2)
+        fh.write("\n")
+    mpath = os.path.join(root, "manifest.json")
+    with open(mpath, encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    manifest["cost"] = {"core_seconds": 2.5e6, "cores": 64,
+                        "core_seconds_per_cell_iteration": each}
+    with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(manifest, fh, indent=2)
+        fh.write("\n")
+    os.makedirs(os.path.join(root, "spectra"))
+    with open(os.path.join(root, "spectra", "energy_t9.csv"), "w",
+              encoding="utf-8", newline="\n") as fh:
+        fh.write("# energy spectrum | instantaneous at tU/L 9 | velocity on "
+                 "the grid of 64 points a side | shells of width 1 | rows "
+                 "add up to kinetic_energy_t9 | 0 of the energy outside | "
+                 "nondimensional\nwavenumber,energy\n")
+        for shell, energy in enumerate(rows, 1):
+            fh.write("%d,%.4f\n" % (shell, energy))
+
+
+def by_id(root):
+    return {check.id: check for check in check_capsule.validate(root)}
+
+
 def status_of(root, check_id, strict=False):
     for check in check_capsule.validate(root):
         if check.id == check_id:
@@ -1317,6 +1410,11 @@ def main():
         form_026 = os.path.join(workspace, "capsule_form_026")
         form_time = os.path.join(workspace, "capsule_form_time")
         form_not = os.path.join(workspace, "capsule_form_not")
+        box_ok = os.path.join(workspace, "capsule_box_ok")
+        box_bad = os.path.join(workspace, "capsule_box_bad")
+        box_027 = os.path.join(workspace, "capsule_box_027")
+        box_design = os.path.join(workspace, "capsule_box_design")
+        box_end = os.path.join(workspace, "capsule_box_end")
         conv_024 = os.path.join(workspace, "capsule_conv_024")
         conv_023 = os.path.join(workspace, "capsule_conv_023")
         conv_time = os.path.join(workspace, "capsule_conv_time")
@@ -1552,6 +1650,11 @@ def main():
                                           "stationary")(root),
                                say_status("not_stationary")(root),
                                declare("0.27")(root)))
+        build_box(box_ok)
+        build_box(box_bad, bad=True)
+        build_box(box_027, bad=True, declared="0.27")
+        build_box(box_design, by_design=True)
+        build_box(box_end, fields="instantaneous at tU/L 7")
         build_from_example(neff_bad, "capsule_jet_r2_re100", give_n_eff("50"))
         build_no_summary(anchorless)
         build_no_setup(blind)
@@ -1719,7 +1822,8 @@ def main():
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
                      v016_bad, v017_bad, v019_bad, v020_bad, v021_bad,
-                     v022_bad, wall_bad, integ_bad, form_bad):
+                     v022_bad, wall_bad, integ_bad, form_bad,
+                     box_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -2837,6 +2941,108 @@ def main():
                   "warns at 0.27 and is information at 0.26; a span of "
                   "time that summary.json does not hold warns; a state "
                   "after not is not named")
+
+        # 4.2 since 0.28: the Reynolds number is reference.re, a positive
+        # number, in the profile fluids; mesh.wall/edge_layers is one of
+        # three words where it is there, and nothing is said where it is not.
+        def edited(name, version, change):
+            root = os.path.join(workspace, name)
+
+            def both(doc):
+                change(doc)
+                doc["spec_version"] = version
+            build_from_example(root, "capsule_cube_re0300_acu",
+                               lambda r: edit_summary(r, both))
+            return root
+
+        def said(root, check_id, word):
+            return [f["severity"] for f in findings(root, check_id)
+                    if word in f["message"]]
+
+        def re_is(value):
+            return lambda doc: doc["reference"].update({"re": value})
+
+        def layers_are(word):
+            def change(doc):
+                doc["reference"]["re"] = 300
+                doc["mesh"]["wall"] = {"layers": 8, "layer_coverage": 1.0,
+                                       "first_layer_D": 0.01}
+                if word is not None:
+                    doc["mesh"]["wall"]["edge_layers"] = word
+            return change
+        warn, info = [check_capsule.WARN], [check_capsule.INFO]
+        got = [said(edited("capsule_re_%d" % i, version, change),
+                    "reference_block", word)
+               for i, (version, change, word) in enumerate((
+                   ("0.28", re_is(300), "re"),
+                   ("0.28", lambda doc: None, "no re in reference"),
+                   ("0.28", re_is("300"), "reference/re is"),
+                   ("0.28", re_is(0), "reference/re is"),
+                   ("0.27", lambda doc: None, "no re in reference"),
+                   ("0.28", lambda doc: doc.update(
+                       {"profile": ["thermal"]}), "no re in reference")))]
+        if [g for i, g in enumerate(got) if i] != [warn, warn, warn, info, []] \
+                or [s for s in got[0] if s != check_capsule.INFO]:
+            failures.append("reference.re: absent, text and zero should warn "
+                            "at 0.28, absent be information at 0.27, and "
+                            "nothing be said outside fluids: %s" % got)
+        else:
+            print("PASS  reference.re: absent, text or zero warns at 0.28, "
+                  "absent is information at 0.27, another profile is not "
+                  "asked")
+        got = [said(edited("capsule_edge_%d" % i, "0.28", layers_are(word)),
+                    "summary_blocks", "edge_layers")
+               for i, word in enumerate(("wrapped", "cut", "mixed", None,
+                                         "folded"))]
+        if got != [[], [], [], [], warn]:
+            failures.append("mesh.wall/edge_layers: three words pass, none "
+                            "passes, another warns: %s" % got)
+        else:
+            print("PASS  mesh.wall/edge_layers: wrapped, cut, mixed or none "
+                  "passes, another word warns")
+
+        # 0.28: instants, expected values, the spectrum in space, the energy
+        # block, numerics and cost, on a box with no body read at an instant.
+        new = ("instants", "expected_values", "spectra", "energy_block",
+               "numerics_cost")
+        ok, bad, old = by_id(box_ok), by_id(box_bad), by_id(box_027)
+
+        def kinds(checks, name):
+            return {f["severity"] for f in checks[name].findings}
+        said = [f["message"] for f in by_id(box_end)["formation_agrees"]
+                .findings]
+        if [c for c in new + ("time_step",) if ok[c].findings] \
+                or [c for c in new if ok[c].status(True) != "PASS"]:
+            failures.append("a box that says what 0.28 asks should pass: %s"
+                            % {c: ok[c].findings for c in new
+                               + ("time_step",) if ok[c].findings})
+        elif [c for c in new + ("time_step",)
+              if check_capsule.WARN not in kinds(bad, c)]:
+            failures.append("a box that breaks what 0.28 asks should warn "
+                            "in each of its checks: %s"
+                            % {c: bad[c].findings for c in new})
+        elif "transient run without time_step" not in " ".join(
+                f["message"] for f in bad["time_step"].findings):
+            failures.append("a transient run without signals/ and without "
+                            "time_step should be told: %s"
+                            % bad["time_step"].findings)
+        elif [c for c in new if kinds(old, c) != {check_capsule.INFO}]:
+            failures.append("the same box at 0.27 should be told, as "
+                            "information: %s"
+                            % {c: old[c].findings for c in new})
+        elif by_id(box_design)["convergence_residuals"].findings:
+            failures.append("a run that says when it ended may leave "
+                            "convergence out: %s" % by_id(box_design)[
+                                "convergence_residuals"].findings)
+        elif not [m for m in said if "says tU 7" in m]:
+            failures.append("a field said to be read at tU 7 in a run that "
+                            "ends at 9 should warn: %s" % said)
+        else:
+            print("PASS  0.28: a box read at an instant passes its five "
+                  "checks; each warns when broken and is information at "
+                  "0.27; a transient run without signals/ is asked for "
+                  "time_step; a run that says when it ended may leave "
+                  "convergence out; an instant given as a time is checked")
 
         # 4.4 since 0.23: n_eff is the one the weight column gives.
         good = [f for f in findings(neff_ok, "plane_formation")

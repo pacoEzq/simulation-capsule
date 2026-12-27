@@ -22,5 +22,14 @@ the AcuSolve capsule's comparison.
 - Built to SPEC 0.18: what later versions add (the drift of a period, how a
   value was taken in space, the background of an image) is reported by the
   validator as information.
+- `planes/plane_y0.csv` keeps 11 nodes on the surface of the cube that SPEC
+  4.3 omits: its header counts 14 nodes in the body, and the rule gives 25, as
+  in the AcuSolve capsule. The rows are where |x| or |z| is 0.5 D and the other
+  no more than 0.5 D; a reader that compares planes drops them.
+- `convergence.stop_reason` names `cl` as the quantity that failed the gate in
+  the last two windows. `cy` failed it too, with a drift of 4.06 standard
+  errors against a gate of 2, as its entry in `quantities` says.
+- The files stay as the readers of the trial were given them, so neither is
+  corrected there.
 - No mesh-independence study for this case; the trial's report says how its
   questions dealt with that.

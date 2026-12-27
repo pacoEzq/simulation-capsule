@@ -14,7 +14,7 @@ and the run, taking the camera of each station and body.half_width from --camera
 specification does not give carries its origin. Without --spec, a card.json in work/<case> is copied.
 Either way the card must pass star_card.validate_card (camera per station, body.half_width).
 
-S2 (external audit): the repository tree that holds this script must be clean. Uncommitted changes
+The repository tree that holds this script must be clean. Uncommitted changes
 (tracked or untracked) stop the script with exit 3; with --allow-dirty the package is written and
 adapter.json says "dirty": true. In both cases every code file that ran is recorded with its git
 blob id (git hash-object) and its sha256, and whether that blob is in HEAD and under which path.

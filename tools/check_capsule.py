@@ -39,8 +39,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.27"
-TOOL_VERSION = "1.28"
+SPEC_VERSION = "0.28"
+TOOL_VERSION = "1.29"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -82,6 +82,9 @@ SUBDIRS = {
               r"^mode_\d{2,}_[A-Za-z0-9_]+\.png$"],
     # SPEC 4.9.3 since 0.14: snapshot_<field>_p<ff>.png, ff in hundredths.
     "snapshots": [r"^snapshot_[A-Za-z0-9_]+_p\d{2}\.png$"],
+    # SPEC 4.9.4 since 0.28: the energy spectrum at an instant of a run in
+    # a periodic box, energy_<token>.csv, and nothing else.
+    "spectra": [r"^energy_t\d+(p\d+)?\.csv$"],
 }
 
 TEXT_SUFFIXES = {".json", ".txt", ".csv", ".java", ".md"}
@@ -177,6 +180,9 @@ TRANSIENT_TOLERANCE = 0.001
 MODES_CUMULATIVE = 0.999
 # SPEC 4.2 since 0.14: what mesh.wall carries, besides first_layer_<L>.
 MESH_WALL_KEYS = ("layers", "layer_coverage")
+
+# SPEC 4.2 since 0.28: what the layers do at the sharp edges of the body.
+EDGE_LAYERS = ("wrapped", "cut", "mixed")
 # SPEC 3.3 since 0.14: a signed range is symmetric about zero to within this
 # fraction of its half width.
 SIGNED_TOLERANCE = 1e-6
@@ -196,6 +202,7 @@ SINCE_0_22 = (0, 22)
 SINCE_0_23 = (0, 23)
 SINCE_0_24 = (0, 24)
 SINCE_0_27 = (0, 27)
+SINCE_0_28 = (0, 28)
 # 4.2: the profiles this validator knows; a capsule without the key is
 # read as ["fluids"].
 PROFILES = ("fluids",)
@@ -610,7 +617,7 @@ def _reject_constant(name):
 # Top-level folders of a capsule: a manifest path under one of them names a
 # file that must be in the capsule.
 CAPSULE_FOLDERS = ("planes", "lines", "views", "modes", "snapshots",
-                   "signals", "diff", "diffsrc")
+                   "signals", "spectra", "diff", "diffsrc")
 COMMIT_FORM = re.compile(r"^[0-9a-f]{7,40}$")
 
 
@@ -965,7 +972,8 @@ def find_reference_block(node, trail=()):
 
 def check_reference_block(root, entries):
     check = Check("reference_block", "summary.json declares its reference "
-                  "quantities", "SPEC 3.1")
+                  "quantities, the Reynolds number among them",
+                  "SPEC 3.1, 4.2")
     if "summary.json" not in entries:
         check.skip("no summary.json")
         return check
@@ -976,6 +984,20 @@ def check_reference_block(root, entries):
     except (ValueError, OSError):
         check.skip("summary.json does not parse: see the json_parses check")
         return check
+    # 4.2 since 0.28: the Reynolds number is reference.re in the profile
+    # fluids, the one a capsule that declares none is read as.
+    profile = data.get("profile") if isinstance(data, dict) else None
+    if not isinstance(profile, list) or "fluids" in profile:
+        block = data.get(REFERENCE_BLOCK) if isinstance(data, dict) else None
+        block = block if isinstance(block, dict) else {}
+        if "re" not in block:
+            since(check, root, SINCE_0_28)(
+                "no re in reference: the Reynolds number has one place and "
+                "one name", "summary.json")
+        elif not (is_number(block["re"]) and block["re"] > 0):
+            since(check, root, SINCE_0_28)(
+                "reference/re is %r, not a positive number"
+                % (block["re"],), "summary.json")
     hits = find_reference_block(data)
     if not hits:
         check.error("no reference quantities found: coefficients without an "
@@ -2031,6 +2053,9 @@ def check_mesh_wall(check, rel, wall):
         if not (is_number(wall[key]) and wall[key] > 0):
             check.warn("mesh/wall/%s is %r, not a positive height"
                        % (key, wall[key]), rel)
+    if "edge_layers" in wall and wall["edge_layers"] not in EDGE_LAYERS:
+        check.warn("mesh/wall/edge_layers is %r, the SPEC allows %s"
+                   % (wall["edge_layers"], ", ".join(EDGE_LAYERS)), rel)
 
 
 def check_split_closure(check, rel, data):
@@ -2698,6 +2723,19 @@ def check_formation_agrees(root, entries):
                     and int(at) != last:
                 flag("body/formation/%s says iteration %s, and the run of "
                      "summary.json stopped at %d" % (name, at, last), rel)
+    # 4.2 since 0.28: an instant given as a time is the end of the run or
+    # one of the instants it declares.
+    step = summary.get("time_step")
+    finish = step.get("end_tU_over_L") if isinstance(step, dict) else None
+    times = [time for time in [finish]
+             + list(declared_instants(summary).values()) if is_number(time)]
+    for at in FORMED_AT_TIME.findall(fields):
+        if is_number(finish) and not any(as_written(at, time)
+                                         for time in times):
+            since(check, root, SINCE_0_28)(
+                "body/formation/fields says tU %s, and the run of "
+                "summary.json ends at %.6g and declares no instant there"
+                % (at, finish), rel)
     if "instantaneous" in fields and not (
             FORMED_AT_ITERATION.search(fields)
             or FORMED_AT_TIME.search(fields)):
@@ -2714,6 +2752,433 @@ def check_formation_agrees(root, entries):
     if isinstance(status, str) and named and status not in named:
         flag("body/regime names %s, and convergence/status in summary.json "
              "is %s" % (" and ".join(named), status), rel)
+    return check
+
+
+# SPEC 4.2 since 0.28: instants, the stations of a run in time.
+INSTANT_TOKEN = re.compile(r"^t(\d+(?:p\d+)?)$")
+INSTANT_IN_KEY = re.compile(r"_(t\d+(?:p\d+)?)(?=_|$)")
+INSTANT_IN_STEM = re.compile(r"_(t\d+(?:p\d+)?)$")
+INSTANT_IN_HEADER = re.compile(r"\binstantaneous at tU/L\s+%s" % FORMED_NUMBER)
+INSTANT_FOLDERS = ("planes", "lines", "spectra")
+# More instants than these follow the run, and its history stays outside.
+INSTANTS_MOST = 4
+
+
+def declared_instants(summary):
+    """The instants summary.json lists: token -> tU_over_L."""
+    listed = summary.get("instants") if isinstance(summary, dict) else None
+    found = {}
+    for entry in listed if isinstance(listed, list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("token"), str):
+            found[entry["token"]] = entry.get("tU_over_L")
+    return found
+
+
+def instant_keys(node, trail=()):
+    """Every key of summary.json that carries the token of an instant,
+    with where it sits and the statistic it declares, if any."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if not trail and key == "instants":
+                continue
+            match = INSTANT_IN_KEY.search(str(key))
+            if match:
+                ends = str(key).endswith(match.group(1))
+                yield (match.group(1), "/".join(trail + (str(key),)),
+                       node.get("%s_statistic" % key) if ends else None)
+            for found in instant_keys(value, trail + (str(key),)):
+                yield found
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            for found in instant_keys(value, trail + (str(i),)):
+                yield found
+
+
+def is_transient(root, summary):
+    """True when summary.json or the layers say the run marched in time."""
+    if not isinstance(summary, dict):
+        return False
+    return (isinstance(summary.get("time_step"), dict)
+            or isinstance(summary.get("instants"), list)
+            or time_accurate(summary)
+            or isinstance(load_json(root, "signals/signals.json"), dict))
+
+
+def ends_by_design(summary):
+    """True when the run says at what time it ended (4.2): it stopped at a
+    time set before it started, and may leave convergence out."""
+    step = summary.get("time_step") if isinstance(summary, dict) else None
+    return isinstance(step, dict) and is_number(step.get("end_tU_over_L"))
+
+
+def check_instants(root, entries):
+    check = Check("instants", "Every instant a capsule is read at is "
+                  "declared, and its tables say it", "SPEC 4.2")
+    rel = "summary.json"
+    names = sorted(e.replace("\\", "/") for e in entries)
+    summary = load_json(root, rel) if rel in names else None
+    if not isinstance(summary, dict):
+        check.skip("no summary.json")
+        return check
+    used = list(instant_keys(summary))
+    tables = []
+    for name in names:
+        folder, _, base = name.partition("/")
+        if folder in INSTANT_FOLDERS and base.endswith(".csv"):
+            match = INSTANT_IN_STEM.search(base[:-4])
+            if match:
+                tables.append((match.group(1), name))
+    listed = summary.get("instants")
+    if listed is None and not used and not tables:
+        check.skip("no instants")
+        return check
+    flag = since(check, root, SINCE_0_28)
+    if not isinstance(listed, list):
+        if listed is not None:
+            flag("instants is not a list of instants", rel)
+        listed = []
+    seen = set()
+    for i, entry in enumerate(listed):
+        token = entry.get("token") if isinstance(entry, dict) else None
+        match = INSTANT_TOKEN.match(token) if isinstance(token, str) else None
+        if not match:
+            flag("instants/%d has no token of the form t<time>: %r"
+                 % (i, token), rel)
+            continue
+        if token in seen:
+            flag("instants lists %s twice" % token, rel)
+        seen.add(token)
+        time = entry.get("tU_over_L")
+        if not is_number(time):
+            flag("instants/%d (%s) has no tU_over_L, the time of the step "
+                 "that was read" % (i, token), rel)
+        elif not as_written(match.group(1).replace("p", "."), time):
+            flag("instants/%d: the token %s is not its tU_over_L %.6g"
+                 % (i, token, time), rel)
+        reason = entry.get("reason")
+        if not (isinstance(reason, str) and reason.strip()):
+            flag("instants/%d (%s) has no reason: one line saying why the "
+                 "instant was chosen" % (i, token), rel)
+    if len(listed) > INSTANTS_MOST:
+        flag("%d instants: more than %d follow the run, and its history "
+             "stays outside the capsule (4.9)"
+             % (len(listed), INSTANTS_MOST), rel)
+    declared = declared_instants(summary)
+    missing = {}
+    for token, where, statistic in used:
+        if token not in declared:
+            missing.setdefault(token, where)
+        elif statistic is not None and statistic != "instantaneous":
+            flag("%s is read at an instant and its statistic is %r, not "
+                 "instantaneous" % (where, statistic), rel)
+    for token in sorted(missing):
+        flag("%s carries the token %s, and instants does not list it"
+             % (missing[token], token), rel)
+    for token, name in tables:
+        if token not in declared:
+            flag("the stem ends in %s, and instants does not list it"
+                 % token, name)
+            continue
+        try:
+            text, _ = read_text(os.path.join(root, name))
+        except (ValueError, OSError):
+            continue
+        said = INSTANT_IN_HEADER.search(" ".join(header_lines(text)))
+        if not said:
+            flag("the header does not say instantaneous at tU/L <time>",
+                 name)
+        elif is_number(declared[token]) \
+                and not as_written(said.group(1), declared[token]):
+            flag("the header says tU/L %s, and %s is read at %.6g"
+                 % (said.group(1), token, declared[token]), name)
+    return check
+
+
+def expected_blocks(node, trail=()):
+    """Every <name>_expected block of summary.json, with its parent."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, dict) and str(key).endswith("_expected"):
+                yield node, str(key), value, "/".join(trail + (str(key),))
+            for found in expected_blocks(value, trail + (str(key),)):
+                yield found
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            for found in expected_blocks(value, trail + (str(i),)):
+                yield found
+
+
+def check_expected_values(root, entries):
+    check = Check("expected_values", "The value of a source carried beside "
+                  "a scalar names its source, and the difference is the "
+                  "difference", "SPEC 4.2")
+    rel = "summary.json"
+    summary = load_json(root, rel) if rel in entries else None
+    flag = since(check, root, SINCE_0_28)
+    read = 0
+    for parent, key, block, where in expected_blocks(summary):
+        history = key.endswith("_history_expected")
+        scalar = parent.get(key[:-len("_expected")])
+        if not history and not (is_number(scalar)
+                                and not isinstance(scalar, bool)):
+            # regime_expected and its like hold a state, not a number: 4.2.3.
+            continue
+        read += 1
+        ref = block.get("ref")
+        if not (isinstance(ref, str) and ref.strip()):
+            flag("%s has no ref: the source, so that a reader can find it"
+                 % where, rel)
+        if history:
+            distance = block.get("rms_difference")
+            if not (is_number(distance) and distance >= 0):
+                flag("%s/rms_difference is %r, not a distance"
+                     % (where, distance), rel)
+            if not is_span(block.get("window_tU_over_L")):
+                flag("%s has no window_tU_over_L, the span the two "
+                     "histories were compared over" % where, rel)
+            samples = block.get("samples")
+            if not (is_integer(samples) and samples > 0):
+                flag("%s/samples is %r, not a count of instants"
+                     % (where, samples), rel)
+            continue
+        value, difference = block.get("value"), block.get("difference")
+        if not is_number(value):
+            flag("%s/value is %r, not the number of the source"
+                 % (where, value), rel)
+        elif not is_number(difference):
+            flag("%s has no difference, the scalar minus value" % where, rel)
+        elif abs(difference - (scalar - value)) > 1e-12 \
+                + TRANSIENT_TOLERANCE * max(abs(scalar), abs(value)):
+            flag("%s/difference is %.6g, and the scalar minus value is %.6g"
+                 % (where, difference, scalar - value), rel)
+    if not read:
+        check.skip("no expected values")
+    return check
+
+
+# SPEC 4.9.4 since 0.28: the spectrum in space of a run in a periodic box.
+SPECTRUM_NAME = re.compile(r"^spectra/energy_(t\d+(?:p\d+)?)\.csv$")
+SPECTRUM_COLUMNS = ["wavenumber", "energy"]
+SPECTRUM_SUM = re.compile(r"\brows add up to\s+([A-Za-z0-9_.]+)")
+SPECTRUM_WIDTH = re.compile(r"\bshells of width\s+%s" % FORMED_NUMBER)
+SPECTRUM_OUTSIDE = re.compile(r"%s of the energy outside" % FORMED_NUMBER)
+SPECTRUM_TOLERANCE = 0.01
+
+
+def table_of_numbers(text):
+    """The names and the rows of numbers of a capsule CSV, or None."""
+    lines = [line for line in text.splitlines()
+             if line.strip() and not line.startswith("#")]
+    if not lines:
+        return None
+    try:
+        return ([name.strip() for name in lines[0].split(",")],
+                [[float(cell) for cell in line.split(",")]
+                 for line in lines[1:]])
+    except ValueError:
+        return None
+
+
+def named_scalar(summary, name):
+    """The number a key names in summary.json: a dotted path from the root,
+    or a key that sits in one place only."""
+    if "." in name:
+        found = [resolve_key(summary, name)]
+    else:
+        found = values_of_exact_key(summary, name)
+    found = [v for v in found if is_number(v) and not isinstance(v, bool)]
+    return found[0] if len(found) == 1 else None
+
+
+def values_of_exact_key(node, name):
+    """Every value in a parsed JSON tree under a key of that name."""
+    found = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == name:
+                found.append(value)
+            found += values_of_exact_key(value, name)
+    elif isinstance(node, list):
+        for value in node:
+            found += values_of_exact_key(value, name)
+    return found
+
+
+def check_spectra(root, entries):
+    check = Check("spectra", "A spectrum in space adds up to the kinetic "
+                  "energy of its instant", "SPEC 4.9.4")
+    names = sorted(e.replace("\\", "/") for e in entries)
+    tables = [name for name in names if SPECTRUM_NAME.match(name)]
+    flag = since(check, root, SINCE_0_28)
+    other = "signals/spectrum.csv"
+    if other in names:
+        try:
+            table = table_of_numbers(read_text(os.path.join(root, other))[0])
+        except (ValueError, OSError):
+            table = None
+        if table and "wavenumber" in table[0]:
+            flag("a column wavenumber: this file is the spectrum in "
+                 "frequency of a periodic run (4.9.1), and a spectrum in "
+                 "space is spectra/energy_<token>.csv", other)
+        elif not tables:
+            check.skip("no spectra/")
+            return check
+    elif not tables:
+        check.skip("no spectra/")
+        return check
+    summary = load_json(root, "summary.json")
+    for name in tables:
+        try:
+            text, _ = read_text(os.path.join(root, name))
+        except (ValueError, OSError):
+            continue
+        table = table_of_numbers(text)
+        if not table or table[0] != SPECTRUM_COLUMNS:
+            flag("the columns are not %s, numbers in every row"
+                 % ",".join(SPECTRUM_COLUMNS), name)
+            continue
+        header = " ".join(header_lines(text))
+        key, width = SPECTRUM_SUM.search(header), SPECTRUM_WIDTH.search(header)
+        if not key or not width:
+            flag("the header does not say the width of a shell and the key "
+                 "the rows add up to: shells of width <number>, rows add "
+                 "up to <key>", name)
+            continue
+        target = named_scalar(summary, key.group(1).rstrip("."))
+        if target is None:
+            flag("the rows add up to %s, and summary.json holds no one "
+                 "number under that key" % key.group(1), name)
+            continue
+        outside = SPECTRUM_OUTSIDE.search(header)
+        inside = 1.0 - (float(outside.group(1)) if outside else 0.0)
+        total = sum(row[1] for row in table[1]) * float(width.group(1))
+        if abs(total - target * inside) > SPECTRUM_TOLERANCE * abs(target):
+            flag("the rows add up to %.6g, and %s less the share outside "
+                 "is %.6g" % (total, key.group(1), target * inside), name)
+    return check
+
+
+# SPEC 4.2 since 0.28: the block energy of a box with no body. Three of its
+# rows are formed from the others, and are formed again here.
+ENERGY_TOLERANCE = 0.005
+
+
+def near(value, target, tolerance=ENERGY_TOLERANCE):
+    return abs(value - target) <= 1e-12 + tolerance * abs(target)
+
+
+def check_energy_block(root, entries):
+    check = Check("energy_block", "The energy block of a box with no body "
+                  "agrees with itself", "SPEC 4.2")
+    rel = "summary.json"
+    summary = load_json(root, rel) if rel in entries else None
+    block = summary.get("energy") if isinstance(summary, dict) else None
+    if not isinstance(block, dict):
+        check.skip("no energy block")
+        return check
+    flag = since(check, root, SINCE_0_28)
+    reference, mesh = summary.get("reference"), summary.get("mesh")
+    reynolds = reference.get("re") if isinstance(reference, dict) else None
+    cell = mesh.get("cell_over_L") if isinstance(mesh, dict) else None
+    reynolds = reynolds if is_number(reynolds) and reynolds > 0 else None
+    cell = cell if is_number(cell) and cell > 0 else None
+
+    def number(name):
+        value = block.get(name)
+        return value if is_number(value) and not isinstance(value, bool) \
+            else None
+
+    suffixes = {""}
+    for key in block:
+        match = INSTANT_IN_STEM.search(str(key))
+        if match:
+            suffixes.add("_" + match.group(1))
+    for suffix in sorted(suffixes):
+        resolved = number("dissipation_resolved" + suffix)
+        rate = number("dissipation_dkdt" + suffix)
+        enstrophy = number("enstrophy" + suffix)
+        share = number("dissipation_numerical_fraction" + suffix)
+        size = number("cell_over_kolmogorov" + suffix)
+        if None not in (resolved, enstrophy, reynolds) \
+                and not near(resolved, 2 * enstrophy / reynolds):
+            flag("energy/dissipation_resolved%s is %.6g, and twice enstrophy"
+                 "%s over reference/re is %.6g"
+                 % (suffix, resolved, suffix, 2 * enstrophy / reynolds), rel)
+        if None not in (share, rate, resolved) and rate != 0 \
+                and abs(share - (rate - resolved) / rate) > ENERGY_TOLERANCE:
+            flag("energy/dissipation_numerical_fraction%s is %.6g, and the "
+                 "share of dissipation_dkdt%s that dissipation_resolved%s "
+                 "does not account for is %.6g"
+                 % (suffix, share, suffix, suffix, (rate - resolved) / rate),
+                 rel)
+        formed = [cell * reynolds ** 0.75 * taken ** 0.25
+                  for taken in (rate, resolved)
+                  if None not in (cell, reynolds, taken) and taken > 0]
+        if size is not None and formed \
+                and not any(near(size, value) for value in formed):
+            flag("energy/cell_over_kolmogorov%s is %.6g, and mesh/"
+                 "cell_over_L times re to the 3/4 times the dissipation to "
+                 "the 1/4 is %s" % (suffix, size, " or ".join(
+                     "%.6g" % value for value in formed)), rel)
+    return check
+
+
+# SPEC 4.2, 4.8 since 0.28: what a transient run was solved with, and what
+# it cost.
+COST_TOLERANCE = 0.01
+
+
+def check_numerics_cost(root, entries):
+    check = Check("numerics_cost", "A transient run says what it was "
+                  "solved with, and its cost is the cost it says",
+                  "SPEC 4.2, 4.8")
+    rel = "summary.json"
+    summary = load_json(root, rel) if rel in entries else None
+    manifest = load_json(root, "manifest.json") \
+        if "manifest.json" in entries else None
+    if not isinstance(summary, dict):
+        check.skip("no summary.json")
+        return check
+    numerics = summary.get("numerics")
+    cost = manifest.get("cost") if isinstance(manifest, dict) else None
+    if numerics is None and cost is None and not is_transient(root, summary):
+        check.skip("not a transient run")
+        return check
+    flag = since(check, root, SINCE_0_28)
+    if not isinstance(numerics, dict):
+        if is_transient(root, summary):
+            flag("a transient run without numerics: the orders, the limiter "
+                 "and the inner iterations it was solved with", rel)
+        numerics = {}
+    else:
+        limiter = numerics.get("limiter")
+        if not (isinstance(limiter, str) and limiter.strip()):
+            flag("numerics/limiter is empty: none, or one line naming what "
+                 "limits the gradients or the fluxes", rel)
+    if isinstance(cost, dict):
+        each = cost.get("core_seconds_per_cell_iteration")
+        mesh, step = summary.get("mesh"), summary.get("time_step")
+        terms = (("cost/core_seconds", cost.get("core_seconds")),
+                 ("mesh/cells", mesh.get("cells")
+                  if isinstance(mesh, dict) else None),
+                 ("time_step/steps", step.get("steps")
+                  if isinstance(step, dict) else None),
+                 ("numerics/inner_iterations",
+                  numerics.get("inner_iterations")))
+        missing = [name for name, value in terms
+                   if not (is_number(value) and value > 0)]
+        if is_number(each) and missing:
+            flag("cost/core_seconds_per_cell_iteration cannot be formed "
+                 "again: no %s" % ", ".join(missing), "manifest.json")
+        elif is_number(each):
+            total, cells, steps, inner = (value for _, value in terms)
+            formed = total / (cells * steps * inner)
+            if not near(each, formed, COST_TOLERANCE):
+                flag("cost/core_seconds_per_cell_iteration is %.6g, and "
+                     "core_seconds over the cells, the time steps and the "
+                     "inner iterations is %.6g" % (each, formed),
+                     "manifest.json")
     return check
 
 
@@ -3344,6 +3809,12 @@ def check_time_step(root, entries):
     step = summary.get("time_step") if isinstance(summary, dict) else None
     signals = load_json(root, "signals/signals.json")
     if step is None and not isinstance(signals, dict):
+        if is_transient(root, summary):
+            # 4.2 asks it of every transient run, with signals/ or without.
+            since(check, root, SINCE_0_20)(
+                "a transient run without time_step: the step in reference "
+                "times and the Courant number", "summary.json")
+            return check
         check.skip("no signals/ and no time_step")
         return check
     flag = since(check, root, SINCE_0_20)
@@ -3369,6 +3840,20 @@ def check_time_step(root, entries):
     if is_number(high) and is_number(mean) and mean > high:
         flag("time_step/courant_mean %.6g is above courant_max %.6g"
              % (mean, high), where)
+    # 4.2 since 0.28: how many steps the run took, and when it ended.
+    late = since(check, root, SINCE_0_28)
+    steps, end = step.get("steps"), step.get("end_tU_over_L")
+    if "steps" in step and not (is_integer(steps) and steps > 0):
+        late("time_step/steps is %r, not a count of time steps" % (steps,),
+             where)
+    if "end_tU_over_L" in step and not (is_number(end) and end > 0):
+        late("time_step/end_tU_over_L is %r, not the time the run ended at"
+             % (end,), where)
+    elif "end_tU_over_L" in step:
+        for (kind, span), place in spans(summary):
+            if kind == "tU_over_L" and span[1] > end + 1e-9 * abs(end):
+                late("%s ends at %.6g, after time_step/end_tU_over_L %.6g"
+                     % (place, span[1], end), where)
     return check
 
 
@@ -3463,7 +3948,8 @@ def check_convergence_residuals(root, entries):
     block = data.get("convergence") if isinstance(data, dict) else None
     if not isinstance(block, dict):
         # 4.2.3 since 0.24: a run solved by iterations writes the block.
-        if isinstance(data, dict) and not time_accurate(data):
+        if isinstance(data, dict) and not time_accurate(data) \
+                and not ends_by_design(data):
             since(check, root, SINCE_0_24)(
                 "no convergence block: a run solved by iterations writes it "
                 "(4.2.3); a time-accurate run declares its spans in tU/L", rel)
@@ -3542,6 +4028,11 @@ CHECKS = [
     check_window_consistency,
     check_period_drift,
     check_time_step,
+    check_instants,
+    check_expected_values,
+    check_spectra,
+    check_energy_block,
+    check_numerics_cost,
     check_candidates,
     check_transient_layers,
     check_mode_wavelength,

@@ -347,7 +347,8 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
     # so that it does not depend on how a polygon is cut into triangles.
     face_mag = np.linalg.norm(
         face_tau - np.sum(face_tau * poly_n, axis=1)[:, None] * poly_n, axis=1)
-    tmax = float(np.max(face_mag))
+    top = int(np.argmax(face_mag))  # the first, where several faces hold it
+    tmax = float(face_mag[top])
     if tmax == 0.0:
         raise ValueError("the wall shear stress is zero everywhere")
     edge_len = float(np.median([np.linalg.norm(mesh.v[i] - mesh.v[j]) for (i, j) in mesh.he]))
@@ -439,6 +440,9 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
     if degenerate:
         counts["degenerate"] = degenerate
     index_sum = int(sum(p["index"] for p in points))
+    # Where the friction that divides every tau_over_max was read: the centre
+    # of its face, and whether the face touches a sharp edge (SPEC 4.2.2).
+    top_at = (mesh.v[list(faces[top])].mean(axis=0) - np.asarray(origin)) / ref_length
     block = {
         "surface": list(surface) if surface else [],
         "field": "wall_shear_stress",
@@ -454,6 +458,9 @@ def wall_topology(vertices, faces, tau, *, ref_length=1.0, origin=(0.0, 0.0, 0.0
         "counts": counts,
         "index_sum": index_sum,
         "cancelled_pairs": cancelled,
+        "tau_max_at": {axis + "_" + length_suffix: round(float(c), 6) + 0.0
+                       for axis, c in zip("xyz", top_at)},
+        "tau_max_singular": bool(any(sharp[v] for v in faces[top])),
         "thresholds": {"merge_distance_" + length_suffix: round(merge_distance, 6),
                        "sharp_edge_deg": sharp_edge_deg,
                        "focus_swirl_min": focus_swirl_min},

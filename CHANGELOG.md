@@ -2,7 +2,23 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.27 (on main)
+## 0.28 (2026-12-27)
+
+### A run read at instants, against a source, in a box with no body
+
+A run that neither repeats nor settles had no place for what it is read by. It is now read at instants declared before it runs, `instants` in `summary.json`, each with a token such as `t9` that its scalars and its tables carry (4.2). A scalar may carry beside it the value of a source, `<name>_expected`, with the difference; where the source is a history, the distance to it and no curve. A box periodic in its three directions may carry its energy spectrum at an instant in `spectra/` (4.9.4). The profile `fluids` names the quantities of a box with no body in a block `energy`, and a transient run says what it was solved with in `numerics` and what it cost in `cost` (4.2, 4.8). Five new checks read them: `instants`, `expected_values`, `spectra`, `energy_block` and `numerics_cost`. They count in a capsule that declares 0.28 and report as information below.
+
+### What the vocabulary names
+
+The Reynolds number is `reference.re`, and a capsule of the `fluids` profile that declares 0.28 carries it. `frame` is a block of its own. An extreme may say where it was read, and `cp_stagnation` is the value at the stagnation point. `mesh.wall.edge_layers` says what the layers do at the sharp edges of the body, and `time_mean_check` and `tau_max_at` are named (4.2). 4.11 names the keys of `adapter.json`. A run that did not settle names in its `stop_reason` every quantity that failed, not the first alone (4.2.3).
+
+### The questions a capsule answers
+
+Section 5 says a capsule is finished when a model answers a fixed set of questions from it alone, and did not say which. It now lists them: ten for any field solved on a mesh and six for the profile `fluids`, each with the place that answers it.
+
+### A transient run without `signals/`
+
+`time_step` was not asked of a transient run that wrote no `signals/`, though 4.2 asks it of every transient run. It now is. `time_step` may say how many steps the run took and when it ended, `steps` and `end_tU_over_L`; a run that says when it ended may leave `convergence` out, and an instant the manifest gives as a time is checked against it (3.6). `check_capsule.py` 1.29 declares SPEC 0.28 and runs forty-five checks; no capsule in `examples/` or `examples/as-published/` changes its result.
 
 ### `adapters/acusolve/`: mesh families and transient decks (2026-12-26)
 

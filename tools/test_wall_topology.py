@@ -21,6 +21,8 @@ projected onto each face.
            the same on the points that the symmetry of the cube makes equal.
   warning  stderr says when two points of opposite sign are left closer than
            twice merge_distance, and says nothing when they are not.
+  largest  tau_max_at is the centre of the face with the largest friction, and
+           tau_max_singular says whether that face touches a sharp edge.
   noise    sphere and cube with 5 % random noise on every face vector: same
            points after the pairs that cancel are dropped.
   theorem  random fields on both meshes: the vertex indices always add to 2.
@@ -355,6 +357,20 @@ def main():
     check("warning: said above half the spacing, with nothing cancelled",
           text.startswith("wall_topology: warning:") and text.count("\n") == 1 and gone == 0)
     check("warning: silent at merge_distance 0", said(0.0) == ("", 0))
+
+    # Where the largest friction sits: at an edge, and away from any.
+    def put(v, f, field):
+        blk, _ = wt.wall_topology(v, f, field, merge_distance=0.0)
+        return blk["tau_max_at"], blk["tau_max_singular"]
+    side = [k for k in range(len(quads)) if abs(c[k][2] - c[:, 2].max()) < 1e-9]
+    far = max(side, key=lambda k: abs(c[k][0]) + abs(c[k][1]))
+    mid = min(side, key=lambda k: abs(c[k][0]) + abs(c[k][1]))
+    for name, k, singular in (("at an edge", far, True), ("away from edges", mid, False)):
+        peak = g.copy()
+        peak[k] = [10.0, 0.0, 0.0]
+        at, flag = put(v, quads, peak)
+        check("largest: %s" % name, flag is singular
+              and np.allclose([at["x_D"], at["y_D"], at["z_D"]], c[k], atol=1e-6))
 
     print("ALL PASS" if not FAILS else "%d FAIL: %s" % (len(FAILS), ", ".join(FAILS)))
     return 1 if FAILS else 0
