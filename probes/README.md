@@ -77,6 +77,12 @@ A second compares two solvers:
 [second-solver_cube_re0100_re0300.md](second-solver_cube_re0100_re0300.md), the
 cube at Re 100 and Re 300 from Simcenter STAR-CCM+ and from Altair AcuSolve,
 two readers.
+A third asks for no answer and looks for contradictions:
+[seeded-errors_twelve-capsules.md](seeded-errors_twelve-capsules.md), 153
+errors planted in copies of twelve capsules, what four readers point out and
+what `tools/check_capsule.py --strict` says of the same errors. The script, the
+seed, the rules and the code of the scoring are in
+[seeded-errors_twelve-capsules/](seeded-errors_twelve-capsules/).
 
 Records are named `part-<N>_<case>.md`, one file per part; a part that compares
 two cases names the pair in full, and a part that probes a sweep names its first
@@ -91,6 +97,7 @@ deterministic and runnable by anyone. Every transcript is linked for the same
 reason.
 The reader of the `setup.txt` notation probe shares that family too, and its
 transcripts are not linked: its raw answers are kept with the project records.
+The same holds for the four readers and the judges of the seeded errors.
 
 ## Defects the probes found
 
@@ -119,6 +126,12 @@ transcripts are not linked: its raw answers are kept with the project records.
 | 8a | `manifest.json` `body.formation.scalars` reads tU/D 100 to 300, while `summary.json` forms the scalars over the window, 105.521 to 299.886 | open; found while writing the record, not by a reader |
 | 8b | The window opens on a residual transient: the period falls from 6.0760 to 6.0734 over the first eight cycles, and the halves test lets it through | open; deducible only from `window.halves`, and `signals/signals.json` does not publish the period variation |
 | 8b | `cl_sd` is the spread at fixed phase and says nothing about a clock that drifts; one reader took it as the error at an instant | open; the capsule says how `cl_sd` was formed and not what it leaves out |
+| Seeded errors | `n_cycles_last` is 28 in `capsule_cube_re0600` and 24 in `capsule_cube_re3000`, and `drift_over_se` beside it comes out with 27 and 23 | open; the capsule gives no other count |
+| Seeded errors | The view of `u_over_U_rms` in `capsule_cylinder_re0100` has two camera positions in `manifest.json`, z = 20.0 in the view and z = 216.33 in its recipe | open |
+| Seeded errors | The title of `view_wake_topology.png` in `capsule_ahmed25_re1e6` says streamlines integrated in \|y\| < 0.1, and `wake_slab_y0` in `setup.txt` is 0.01 on each side | open |
+| Seeded errors | In `capsule_cube_re0300_spec018` the accumulated CPU time is eight times the elapsed time, on 4 partitions | open; the capsule does not say where the difference comes from |
+| Seeded errors | The manifest of `capsule_naca0012_aoa5_xtr` says the inlet velocity is rotated, and `setup.txt` gives it along x | open; found while preparing the copies, and pointed out by the readers |
+| Seeded errors | `solver_regime_mismatch` is false in three capsules of a steady solver whose expected regime is not steady | not a defect by SPEC 4.2.3; the capsule does not carry that meaning |
 
 None came from human review, with one qualification: the Part 7c trap was found
 in the solver before the probe was written, and the probe tested whether the

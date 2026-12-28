@@ -7,10 +7,9 @@ This license covers the documentation and data in this repository:
     SPEC.md
     README.md
     examples/
-    probes/
     assets/
     docs/ (except the .py scripts, which are MIT)
-    adapters/ and cases/ (except the code, which is MIT)
+    adapters/, cases/ and probes/ (except the code, which is MIT)
 
 You are free to share and adapt this material for any purpose, including
 commercially, provided you give appropriate credit, link to the license, and
@@ -24,7 +23,7 @@ Summary:
 
 Attribution for academic or technical use is described in CITATION.cff.
 
-The source code in tools/, macros/, adapters/ and cases/ is licensed
+The source code in tools/, macros/, adapters/, cases/ and probes/ is licensed
 separately under the MIT License. See LICENSE.
 
 This license applies to the contents of this repository. It does not apply to

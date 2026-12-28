@@ -1,0 +1,25 @@
+{
+ "taken_on": "2026-12-25",
+ "prices_page": "https://platform.claude.com/docs/en/about-claude/pricing",
+ "models_page": "https://platform.claude.com/docs/en/about-claude/models/overview",
+ "batch_page": "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+ "effort_page": "https://platform.claude.com/docs/en/build-with-claude/effort",
+ "vision_page": "https://platform.claude.com/docs/en/build-with-claude/vision",
+ "unit": "US dollars per million tokens, Message Batches API",
+ "note": "each tier applies to requests whose whole prompt has at most up_to_prompt_tokens tokens; null means no limit",
+ "models": {
+  "claude-haiku-5-5": [
+   {"up_to_prompt_tokens": 100000, "input": 0.05, "output": 0.25},
+   {"up_to_prompt_tokens": null, "input": 0.25, "output": 1.25}
+  ],
+  "claude-sonnet-5-5": [
+   {"up_to_prompt_tokens": null, "input": 1.0, "output": 5.0}
+  ],
+  "claude-opus-5-5": [
+   {"up_to_prompt_tokens": null, "input": 2.0, "output": 10.0}
+  ],
+  "claude-fable-5-2": [
+   {"up_to_prompt_tokens": null, "input": 4.0, "output": 20.0}
+  ]
+ }
+}

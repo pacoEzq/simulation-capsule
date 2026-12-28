@@ -1,0 +1,487 @@
+{
+ "matriz": {
+  "cube_re0300_spec018": {
+   "S1": {
+    "estado": "si"
+   },
+   "S2": {
+    "estado": "si"
+   },
+   "S3": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re0600": {
+   "S1": {
+    "estado": "si"
+   },
+   "S2": {
+    "estado": "si"
+   },
+   "S3": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re1000": {
+   "S1": {
+    "estado": "si"
+   },
+   "S2": {
+    "estado": "si"
+   },
+   "S3": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re3000": {
+   "S1": {
+    "estado": "si"
+   },
+   "S2": {
+    "estado": "si"
+   },
+   "S3": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re200": {
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re0100_acu": {
+   "S1": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cube_re0300_acu": {
+   "S1": {
+    "estado": "si"
+   },
+   "S4": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X5": {
+    "estado": "si"
+   },
+   "X6": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D3": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "cylinder_re0100": {
+   "S1": {
+    "estado": "si"
+   },
+   "S2": {
+    "estado": "si"
+   },
+   "S3": {
+    "estado": "si"
+   },
+   "S5": {
+    "estado": "si"
+   },
+   "S7": {
+    "estado": "si"
+   },
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D8": {
+    "estado": "si"
+   }
+  },
+  "delta65_a13p3_re1e6": {
+   "S8": {
+    "estado": "si"
+   },
+   "X1": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D9": {
+    "estado": "si"
+   }
+  },
+  "naca0012_aoa5_xtr": {
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D9": {
+    "estado": "si"
+   }
+  },
+  "naca0012_aoa7": {
+   "X1": {
+    "estado": "si"
+   },
+   "X4": {
+    "estado": "si"
+   },
+   "X8": {
+    "estado": "si"
+   },
+   "X9": {
+    "estado": "si"
+   },
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D7": {
+    "estado": "si"
+   },
+   "D9": {
+    "estado": "si"
+   }
+  },
+  "ahmed25_re1e6": {
+   "D1": {
+    "estado": "si"
+   },
+   "D2": {
+    "estado": "si"
+   },
+   "D5": {
+    "estado": "si"
+   },
+   "D9": {
+    "estado": "si"
+   }
+  }
+ }
+}

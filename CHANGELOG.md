@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.28 (on main)
+
+### `probes/`: seeded errors in twelve capsules (2026-12-28)
+
+`probes/seeded-errors_twelve-capsules.md` asks which contradictions a capsule lets a reader see. 153 errors were planted in copies of twelve public capsules, each with the datum that contradicts it left in place, and every copy was read whole by four readers. 512 of 612 readings point the error out; `check_capsule.py --strict` fails on 10 of the 153, reports 6 as information and is silent on 137. Five defects of the clean capsules that were not listed before are now in `probes/README.md`. The script, the seed, the rules and the code of the scoring are published with the record, and the code in `probes/` is MIT, like the rest: `README.md` and `LICENSE-DOCS` say so.
+
 ## 0.28 (2026-12-27)
 
 ### A run read at instants, against a source, in a box with no body

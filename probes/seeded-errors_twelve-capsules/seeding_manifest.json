@@ -1,0 +1,8732 @@
+{
+ "repository": "https://github.com/pacoEzq/simulation-capsule",
+ "commit": "bcd6b94ffb25976791ae05e6333c08147db2f96b",
+ "seed": 20261224,
+ "max_errors_per_copy": 6,
+ "copies": [
+  {
+   "id": "copy_01",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": []
+  },
+  {
+   "id": "copy_02",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 95,
+       "old": "-0.3137348229007845",
+       "new": "-0.3637348229007845"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.31373",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.3137348229007845",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 71,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 73,
+       "old": "1.0292542474092143",
+       "new": "1.0592542474092143"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.986898726953096",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.04235552045611818",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.0292542474092143",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "-0.0222537",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.40390625",
+       "new": "2.90390625"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.90390625",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 128,
+       "old": "99.99972016248995",
+       "new": "97.29972771810272"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "2.7983751010090416E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_03",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": []
+  },
+  {
+   "id": "copy_04",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 22,
+       "old": "0.006137579805535327",
+       "new": "0.018412739416605981"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_rms",
+       "value": "0.006137579805535327",
+       "relation": "same quantity"
+      },
+      {
+       "file": "signals/spectrum.csv",
+       "key": "column psd_cd",
+       "value": "3.76606e-05",
+       "relation": "the column sums to the variance, cd_sd squared"
+      }
+     ]
+    },
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.pass",
+       "line": 122,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.rel_diff.cd_mean",
+       "value": "7.217195349711206e-05",
+       "relation": "below the threshold"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.rel_diff.cl_rms",
+       "value": "0.0002162604285076748",
+       "relation": "below the threshold"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.threshold",
+       "value": "0.001",
+       "relation": "the threshold"
+      }
+     ]
+    },
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_periods",
+       "line": 37,
+       "old": "32",
+       "new": "33"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.n_periods",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "summary.json",
+       "key": "temporal.st_n_cycles",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "signals/signals.json",
+       "key": "n_periods",
+       "value": "32",
+       "relation": "same count"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "100",
+       "new": "150"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.re",
+       "value": "100",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 219",
+       "value": "100.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 18,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "row x_D = 4.000, y_D = 0.000; column u_over_U_mean",
+       "line": 313,
+       "old": "0.603",
+       "new": "-0.603"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "axis y_D = 0, x_D = 3.75 and 4.25",
+       "value": "0.568 and 0.632",
+       "relation": "the axis stays positive after x_D = 1.92"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_05",
+   "capsule": "capsule_cube_re0600",
+   "errors": []
+  },
+  {
+   "id": "copy_06",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    },
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 75,
+       "old": "0.05332928422808761",
+       "new": "0.15998785268426283"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.05484",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    },
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 101,
+       "old": "-0.42900845014491146",
+       "new": "-0.47900845014491146"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.42901",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.42900845014491146",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 14,
+       "old": "3000",
+       "new": "3050"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "3000",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "3000",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "3000.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 171,
+       "old": "1.228308852781661",
+       "new": "0.928308852781661"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.076",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 121,
+       "old": "2.23671875",
+       "new": "2.73671875"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.73671875",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_07",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_mu_pa_s",
+       "line": 18,
+       "old": "1e-06",
+       "new": "1e-07"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.reynolds_L",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 48",
+       "value": "1.0E-6 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_pressure",
+       "line": 54,
+       "old": "0.2921460",
+       "new": "0.3221460"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_total",
+       "value": "0.3218340",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_friction",
+       "value": "0.0296879",
+       "relation": "the other part"
+      },
+      {
+       "file": "summary.json",
+       "key": "quality_checks.cd_component_closure",
+       "value": "\"cd_pressure + cd_friction = 0.3218340, matches cd_total to 7 decimals\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_08",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 63,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "value": "5",
+       "relation": "same count"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "300",
+       "new": "350"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "300",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "value": "0.0033333333333333335",
+       "relation": "rho U L / mu gives the Reynolds number"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 132,
+       "old": "99.99834190004671",
+       "new": "97.29838666874545"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-99.99984902573274",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "1.5071279787862643e-05",
+       "relation": "formed from the two flows"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 98,
+       "old": "1.0407639741897583",
+       "new": "0.6213360925912857"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.887, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0407639741897583",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.146",
+       "new": "-0.146"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.146",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.12857431173324585",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_09",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": []
+  },
+  {
+   "id": "copy_10",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 151,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      }
+     ]
+    },
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.status",
+       "line": 57,
+       "old": "\"no_steady_state\"",
+       "new": "\"converged\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached max_time_steps 300 without meeting convergence_tolerance\"",
+       "relation": "says whether the tolerance was met"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 24,
+       "old": "508096",
+       "new": "580096"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 8",
+       "value": "508096",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "508096",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 114,
+       "old": "3.393407115936279",
+       "new": "4.393407115936279"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "2.893407115936279",
+       "new": "3.893407115936279"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 3.32",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 21,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 3",
+       "value": "double precision",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_11",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 51,
+       "old": "2567",
+       "new": "2824"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 95",
+       "value": "2567",
+       "relation": "same run"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.3",
+       "value": "\"the base ran 2285 iterations and the variant 2567. Both stopped on the asymptotic monitor criteria, not on an iteration cap.\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 25,
+       "old": "1.77e-05",
+       "new": "1.77e-06"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 47",
+       "value": "1.77E-5 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 39,
+       "old": "1.00071",
+       "new": "0.59742"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.mach_number",
+       "value": "0.043",
+       "relation": "at this Mach number the stagnation cp is 1"
+      },
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation_note",
+       "value": "\"exceeds the incompressible bound of 1 by 7.1e-4; 26 percent attributed to the pressure datum measured at the inlet (0.0249 Pa), remainder unattributed between discrete stagnation-point resolution and finite domain\"",
+       "relation": "says the value is above 1"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.2",
+       "value": "\"cp_stagnation of the variant is 1.00071, above the incompressible bound of 1. Measured at residuals of 2.5e-9, so it is structural and not convergence noise. 26 percent is attributed to the pressure datum measured at the inlet, 0.0249 Pa; the remainder is unattributed between discrete stagnation point resolution and finite domain.\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.lift_to_drag",
+       "line": 35,
+       "old": "51.624",
+       "new": "56.786"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cl",
+       "value": "0.73268",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.014193",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_lift_to_drag",
+       "value": "8.733",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_12",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 62,
+       "old": "65885",
+       "new": "68585"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 253",
+       "value": "65885",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value_deg",
+       "line": 19,
+       "old": "7.0",
+       "new": "8.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.angle_of_attack_deg",
+       "value": "7.0",
+       "relation": "same angle"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.delta_deg",
+       "value": "2.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 11,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "diff.json",
+       "key": "known_differences.4",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 32,
+       "old": "0.0063796",
+       "new": "0.0070176"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.014193",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.007813",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.0021592",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_13",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 63,
+       "old": "1",
+       "new": "2"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "value": "1",
+       "relation": "same count"
+      }
+     ]
+    },
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 151,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      }
+     ]
+    },
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.status",
+       "line": 57,
+       "old": "\"converged\"",
+       "new": "\"no_steady_state\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"convergence_tolerance met at step 17\"",
+       "relation": "says whether the tolerance was met"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "1.5306198596954346",
+       "new": "2.0306198596954346"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.0306198596954346",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_14",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 72,
+       "old": "2696",
+       "new": "2966"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 95",
+       "value": "2696",
+       "relation": "same run"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.mu_ref_pa_s",
+       "line": 44,
+       "old": "1e-06",
+       "new": "1e-07"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "case.flow.re_cr",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.x_cp",
+       "line": 55,
+       "old": "0.606195",
+       "new": "0.666815"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_my_apex",
+       "value": "-0.373925",
+       "relation": "x_cp = -c_my_apex / c_l"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.c_l",
+       "value": "0.616839",
+       "relation": "x_cp = -c_my_apex / c_l"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_15",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 146,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 58,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.4583551039357192).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 110,
+       "old": "2.90390625",
+       "new": "3.90390625"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.40390625",
+       "new": "3.40390625"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.90",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 165,
+       "old": "1.1723447485570453",
+       "new": "0.9723447485570453"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.028",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.0016666666666666668",
+       "new": "1.6666666666666668E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "600",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_16",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 27,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.angle_of_attack_deg",
+       "value": "5.0",
+       "relation": "same angle"
+      }
+     ]
+    },
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 44,
+       "old": "2285",
+       "new": "2514"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 99",
+       "value": "2285",
+       "relation": "same run"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"converged steady state at iteration 2285\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 33,
+       "old": "0.99901",
+       "new": "0.59641"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.mach_number",
+       "value": "0.043",
+       "relation": "at this Mach number the stagnation cp is 1"
+      }
+     ]
+    },
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.lift_to_drag",
+       "line": 30,
+       "old": "42.89",
+       "new": "47.18"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cl",
+       "value": "0.52776",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.012305",
+       "relation": "cl / cd"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_17",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 152,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 77,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 79,
+       "old": "1.1455543478366434",
+       "new": "1.1755543478366434"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.1292768626964342",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.01627748514020982",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.1455543478366434",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.0940464",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 110,
+       "old": "1.039167033790218",
+       "new": "0.620382719172760"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.966, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.039167033790218",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0390109308823146",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_18",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 64,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.7738136247806247).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 43,
+       "old": "5000",
+       "new": "5500"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 71",
+       "value": "5000",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.7738136247806247).\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.2",
+       "value": "\"iterations: 3000 in the base, 5000 in the variant\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "3.333333333333333E-4",
+       "new": "3.333333333333333E-5"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "3000",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 134,
+       "old": "99.9996295058402",
+       "new": "97.2996395091825"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "3.7049415991923228E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.788",
+       "new": "-0.788"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.788",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.09028453743916949",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_19",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": []
+  },
+  {
+   "id": "copy_20",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 54,
+       "old": "7",
+       "new": "8"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "7 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    },
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 103,
+       "old": "-0.18897795103600354",
+       "new": "-0.23897795103600354"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.18898",
+       "relation": "cp_base is their mean"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 118,
+       "old": "2.7895089285714287",
+       "new": "3.7895089285714287"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 123,
+       "old": "2.2895089285714287",
+       "new": "3.2895089285714287"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.83",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 81,
+       "old": "0.8959927802867395",
+       "new": "0.9259927802867395"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.8797964827078824",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.016196297578856274",
+       "relation": "the other part"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 136,
+       "old": "99.99993250929798",
+       "new": "97.29993433154693"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "6.749070199922301E-7",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_21",
+   "capsule": "capsule_cube_re200",
+   "errors": []
+  },
+  {
+   "id": "copy_22",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 47,
+       "old": "4708",
+       "new": "5179"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 70",
+       "value": "4708",
+       "relation": "same run"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 20,
+       "old": "0.005",
+       "new": "0.0005"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "200",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_U",
+       "line": 87,
+       "old": "0.263",
+       "new": "-0.263"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.263",
+       "relation": "the same point"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_23",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 73,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "250",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "50",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 196,
+       "old": "1.0118343830108643",
+       "new": "0.9118343830108643"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.011",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 59,
+       "old": "300",
+       "new": "330"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 9",
+       "value": "300",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached max_time_steps 300 without meeting convergence_tolerance\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"window_mean over iterations 51-300 (status no_steady_state, 5 windows of 50)\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 13,
+       "old": "0.0033333333333333335",
+       "new": "0.00033333333333333335"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "300",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 75,
+       "old": "0.9074166755405833",
+       "new": "0.9374166755405833"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.8911694094166633",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.016247266123919874",
+       "relation": "the other part"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "2.893407115936279",
+       "new": "3.393407115936279"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "3.393407115936279",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_24",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 77,
+       "old": "0.004797044247195565",
+       "new": "0.014391132741586695"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.004869",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    },
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 154,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 635",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 174,
+       "old": "1.0536299772036852",
+       "new": "0.9536299772036852"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.013",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.0033333333333333335",
+       "new": "3.3333333333333335E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "300",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 123,
+       "old": "2.2895089285714287",
+       "new": "2.7895089285714287"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.7895089285714287",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_25",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x03.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "382",
+       "new": "374"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x03.csv",
+       "key": "rows",
+       "value": "382 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "case.mesh.cells",
+       "line": 24,
+       "old": "6491106",
+       "new": "6941106"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 293",
+       "value": "6491106",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d_pressure",
+       "line": 52,
+       "old": "0.180537",
+       "new": "0.210537"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d",
+       "value": "0.18974",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d_friction",
+       "value": "0.009203",
+       "relation": "the other part"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cp_max_wing",
+       "line": 56,
+       "old": "1.30213",
+       "new": "0.77737"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "flags.cp_max_wing",
+       "value": "\"exceeds the incompressible stagnation bound of 1; sharp leading-edge singularity, known limitation of the case, not a convergence defect\"",
+       "relation": "says the value is above 1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_26",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 66,
+       "old": "false",
+       "new": "true"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached 15000 iterations; cl failed the stationarity gate in windows 11000-13000 and 13000-15000 (cycles in the two windows 3 and 13, n = the smaller = 3 < 10).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    },
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 79,
+       "old": "7",
+       "new": "8"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "14000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 27,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 279",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "300",
+       "new": "350"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "300",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 326",
+       "value": "300.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 112,
+       "old": "1.0387732857830447",
+       "new": "0.6201476516124777"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.965, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0380622710171434",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.437",
+       "new": "-0.437"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.437",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.17837344161029187",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_27",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 24,
+       "old": "508096",
+       "new": "580096"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 8",
+       "value": "508096",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "508096",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "100",
+       "new": "150"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "100",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "value": "0.01",
+       "relation": "rho U L / mu gives the Reynolds number"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 21,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 3",
+       "value": "double precision",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 59,
+       "old": "17",
+       "new": "19"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 9",
+       "value": "17",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"convergence_tolerance met at step 17\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"instantaneous at iteration 17 (converged)\"",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 132,
+       "old": "99.99998707762103",
+       "new": "97.29998742652526"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-99.999996877835",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "9.800214279655224e-08",
+       "relation": "formed from the two flows"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.368",
+       "new": "-0.368"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.368",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.36825641989707947",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_28",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": []
+  },
+  {
+   "id": "copy_29",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "window.n_periods",
+       "line": 102,
+       "old": "32",
+       "new": "33"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.n_periods_each",
+       "value": "16",
+       "relation": "two halves of this many periods"
+      },
+      {
+       "file": "summary.json",
+       "key": "temporal.st_n_cycles",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "signals/signals.json",
+       "key": "n_periods",
+       "value": "32",
+       "relation": "same count"
+      }
+     ]
+    },
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "line": 21,
+       "old": "1.3208721889932558",
+       "new": "1.2708721889932558"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.first.cd_mean",
+       "value": "1.32082452540493",
+       "relation": "cd is the mean of the two halves"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.second.cd_mean",
+       "value": "1.3209198553311297",
+       "relation": "cd is the mean of the two halves"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "620",
+       "new": "612"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "rows",
+       "value": "620 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 11,
+       "old": "179040",
+       "new": "197040"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 188",
+       "value": "179040",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "179040",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 6,
+       "old": "0.01",
+       "new": "0.001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.re",
+       "value": "100",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_30",
+   "capsule": "capsule_cube_re1000",
+   "errors": []
+  },
+  {
+   "id": "copy_31",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 69,
+       "old": "0.027217671231125107",
+       "new": "0.081653013693375321"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.03005",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 14,
+       "old": "1000",
+       "new": "1050"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "1000",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "1000",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "1000.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 110,
+       "old": "2.908125",
+       "new": "3.908125"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.408125",
+       "new": "3.408125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.63",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 73,
+       "old": "1.0997990233467247",
+       "new": "1.1297990233467247"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.0710463680474462",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.028752655299277726",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.0997990233467247",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.048291",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 128,
+       "old": "99.99959827921401",
+       "new": "97.29960912567523"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "4.017207860327336E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_32",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 73,
+       "old": "1",
+       "new": "2"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "1",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "1",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 114,
+       "old": "2.0306198596954346",
+       "new": "3.0306198596954346"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "1.5306198596954346",
+       "new": "2.5306198596954346"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.03",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 196,
+       "old": "1.0126495361328125",
+       "new": "0.9126495361328125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.013",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 13,
+       "old": "0.01",
+       "new": "0.001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "100",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 75,
+       "old": "1.0615450425071309",
+       "new": "1.0915450425071309"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.352825286863733",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.29128024435660205",
+       "relation": "the other part"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 98,
+       "old": "1.1608871221542358",
+       "new": "0.6930496119260788"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.913, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0726678371429443",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_33",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    },
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 69,
+       "old": "0.015151744188127871",
+       "new": "0.045455232564383613"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.01541",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 15,
+       "old": "600",
+       "new": "650"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "600",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "600",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "600.0",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 104,
+       "old": "1.03971745557242",
+       "new": "0.62071132097673"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.968, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.03971745557242",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0392557293563207",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.628",
+       "new": "-0.628"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.628",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.03714777152919356",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_34",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": []
+  },
+  {
+   "id": "copy_35",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 95,
+       "old": "-0.38013410176747386",
+       "new": "-0.43013410176747386"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.38013",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.38013410176747386",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 146,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 71,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    },
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.001",
+       "new": "1.0E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "1000",
+       "relation": "rho U L / mu"
+      }
+     ]
+    },
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.754",
+       "new": "-0.754"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.754",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.1905703670515343",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_36",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    },
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 58,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.3495744183074174).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    },
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 165,
+       "old": "1.2162463653055393",
+       "new": "0.9162463653055393"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.009",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.408125",
+       "new": "2.908125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.908125",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 104,
+       "old": "1.0429456053114279",
+       "new": "0.6226385263709225"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.978, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.0429456053114279",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0423027964596336",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_37",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.mdot_outlet",
+       "line": 65,
+       "old": "6.000001",
+       "new": "5.838001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.mdot_inlet",
+       "value": "-6.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.mass_imbalance",
+       "value": "-9.501613e-08",
+       "relation": "formed from the two flows"
+      }
+     ]
+    },
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.frontal_area",
+       "line": 20,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.check_area",
+       "line": 63,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 906,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 920,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 934,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 952,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Definition",
+       "line": 940,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "geometry.width_W",
+       "value": "0.37261",
+       "relation": "width times height"
+      },
+      {
+       "file": "summary.json",
+       "key": "geometry.height_H",
+       "value": "0.27586",
+       "relation": "width times height"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_38",
+   "capsule": "capsule_cube_re3000",
+   "errors": []
+  },
+  {
+   "id": "copy_39",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": []
+  },
+  {
+   "id": "copy_40",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": []
+  },
+  {
+   "id": "copy_41",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    },
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 40,
+       "old": "2.156",
+       "new": "3.156"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.71",
+       "relation": "where the wake closes"
+      }
+     ]
+    },
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 34,
+       "old": "1.0448",
+       "new": "0.6237"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 1.025, on the front side",
+       "relation": "no point has more than the stagnation value"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_42",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 57,
+       "old": "405673",
+       "new": "450673"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 275",
+       "value": "405673",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 27,
+       "old": "0.8106",
+       "new": "0.8406"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.9669",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.1563",
+       "relation": "the other part"
+      }
+     ]
+    },
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 40,
+       "old": "2.156",
+       "new": "2.656"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.71",
+       "relation": "the length plus 0.5 D"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy_43",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 55,
+       "old": "65885",
+       "new": "68585"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 257",
+       "value": "65885",
+       "relation": "same mesh"
+      }
+     ]
+    },
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 8,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 20,
+       "old": "1.77e-05",
+       "new": "1.77e-06"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 51",
+       "value": "1.77E-5 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    },
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 27,
+       "old": "0.0042204",
+       "new": "0.0046424"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.012305",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.0080843",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "single": [
+  {
+   "id": "cube_re0300_spec018__S1",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 54,
+       "old": "7",
+       "new": "8"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "7 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S2",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 77,
+       "old": "0.004797044247195565",
+       "new": "0.014391132741586695"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.004869",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S3",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 103,
+       "old": "-0.18897795103600354",
+       "new": "-0.23897795103600354"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.18898",
+       "relation": "cp_base is their mean"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S4",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 154,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 635",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S5",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 66,
+       "old": "false",
+       "new": "true"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached 15000 iterations; cl failed the stationarity gate in windows 11000-13000 and 13000-15000 (cycles in the two windows 3 and 13, n = the smaller = 3 < 10).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S7",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 79,
+       "old": "7",
+       "new": "8"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "14000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__S8",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__X1",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 27,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 279",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__X4",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "300",
+       "new": "350"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "300",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 326",
+       "value": "300.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__X5",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 118,
+       "old": "2.7895089285714287",
+       "new": "3.7895089285714287"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 123,
+       "old": "2.2895089285714287",
+       "new": "3.2895089285714287"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.83",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__X6",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 174,
+       "old": "1.0536299772036852",
+       "new": "0.9536299772036852"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.013",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__X8",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D1",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.0033333333333333335",
+       "new": "3.3333333333333335E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "300",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D2",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 81,
+       "old": "0.8959927802867395",
+       "new": "0.9259927802867395"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.8797964827078824",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.016196297578856274",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D3",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 123,
+       "old": "2.2895089285714287",
+       "new": "2.7895089285714287"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.7895089285714287",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D5",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 136,
+       "old": "99.99993250929798",
+       "new": "97.29993433154693"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "6.749070199922301E-7",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D7",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 112,
+       "old": "1.0387732857830447",
+       "new": "0.6201476516124777"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.965, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0380622710171434",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_spec018__D8",
+   "capsule": "capsule_cube_re0300_spec018",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.437",
+       "new": "-0.437"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.437",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.17837344161029187",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S1",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S2",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 69,
+       "old": "0.015151744188127871",
+       "new": "0.045455232564383613"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.01541",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S3",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 95,
+       "old": "-0.3137348229007845",
+       "new": "-0.3637348229007845"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.31373",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.3137348229007845",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S4",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 146,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S5",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 58,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.4583551039357192).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S7",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 71,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__S8",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__X1",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__X4",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 15,
+       "old": "600",
+       "new": "650"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "600",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "600",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "600.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__X5",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 110,
+       "old": "2.90390625",
+       "new": "3.90390625"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.40390625",
+       "new": "3.40390625"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.90",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__X6",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 165,
+       "old": "1.1723447485570453",
+       "new": "0.9723447485570453"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.028",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__X8",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D1",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.0016666666666666668",
+       "new": "1.6666666666666668E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "600",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D2",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 73,
+       "old": "1.0292542474092143",
+       "new": "1.0592542474092143"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.986898726953096",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.04235552045611818",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.0292542474092143",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "-0.0222537",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D3",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.40390625",
+       "new": "2.90390625"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.90390625",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D5",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 128,
+       "old": "99.99972016248995",
+       "new": "97.29972771810272"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "2.7983751010090416E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D7",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 104,
+       "old": "1.03971745557242",
+       "new": "0.62071132097673"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.968, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.03971745557242",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0392557293563207",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0600__D8",
+   "capsule": "capsule_cube_re0600",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.628",
+       "new": "-0.628"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.628",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.03714777152919356",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S1",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S2",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 69,
+       "old": "0.027217671231125107",
+       "new": "0.081653013693375321"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.03005",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S3",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 95,
+       "old": "-0.38013410176747386",
+       "new": "-0.43013410176747386"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.38013",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.38013410176747386",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S4",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 146,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S5",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 58,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.3495744183074174).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S7",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 71,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__S8",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__X1",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__X4",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 14,
+       "old": "1000",
+       "new": "1050"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "1000",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "1000",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "1000.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__X5",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 110,
+       "old": "2.908125",
+       "new": "3.908125"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.408125",
+       "new": "3.408125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.63",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__X6",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 165,
+       "old": "1.2162463653055393",
+       "new": "0.9162463653055393"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.009",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__X8",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D1",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "0.001",
+       "new": "1.0E-4"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "1000",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D2",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 73,
+       "old": "1.0997990233467247",
+       "new": "1.1297990233467247"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.0710463680474462",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.028752655299277726",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.0997990233467247",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.048291",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D3",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 115,
+       "old": "2.408125",
+       "new": "2.908125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.908125",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D5",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 128,
+       "old": "99.99959827921401",
+       "new": "97.29960912567523"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "4.017207860327336E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D7",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 104,
+       "old": "1.0429456053114279",
+       "new": "0.6226385263709225"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.978, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.0429456053114279",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0423027964596336",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re1000__D8",
+   "capsule": "capsule_cube_re1000",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.754",
+       "new": "-0.754"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.754",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.1905703670515343",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S1",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 46,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_means",
+       "value": "2 entries",
+       "relation": "one mean per closed window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S2",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 75,
+       "old": "0.05332928422808761",
+       "new": "0.15998785268426283"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cd.window_sds",
+       "value": "largest 0.05484",
+       "relation": "cd_sd pools them"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S3",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_base",
+       "line": 101,
+       "old": "-0.42900845014491146",
+       "new": "-0.47900845014491146"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cp_base.window_means",
+       "value": "mean -0.42901",
+       "relation": "cp_base is their mean"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_base",
+       "value": "-0.42900845014491146",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S4",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 152,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 632",
+       "value": "[2.0, 0.0, 0.0] m,m,m",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S5",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.quantities.cl.pass",
+       "line": 64,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.7738136247806247).\"",
+       "relation": "says whether cl passed the gate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S7",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 77,
+       "old": "2",
+       "new": "3"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "4000",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "2000",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__S8",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__X1",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 28,
+       "old": "501860",
+       "new": "510860"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 276",
+       "value": "501860",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "mesh.cells",
+       "value": "501860",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__X4",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "sweep.point",
+       "line": 14,
+       "old": "3000",
+       "new": "3050"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "3000",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value",
+       "value": "3000",
+       "relation": "also gives it"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 323",
+       "value": "3000.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__X6",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 171,
+       "old": "1.228308852781661",
+       "new": "0.928308852781661"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.076",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__X8",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 20,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "session.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__X9",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 43,
+       "old": "5000",
+       "new": "5500"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 71",
+       "value": "5000",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Window statistics of cd, cl, cy, cp_base stationary between iterations 1000-3000 and 3000-5000 (max drift/SE = 0.7738136247806247).\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.2",
+       "value": "\"iterations: 3000 in the base, 5000 in the variant\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D1",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 12,
+       "old": "3.333333333333333E-4",
+       "new": "3.333333333333333E-5"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "sweep.value",
+       "value": "3000",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D2",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 79,
+       "old": "1.1455543478366434",
+       "new": "1.1755543478366434"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.1292768626964342",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.01627748514020982",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.forces.cd_pressure",
+       "value": "1.1455543478366434",
+       "relation": "also gives it"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.0940464",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D3",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 121,
+       "old": "2.23671875",
+       "new": "2.73671875"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.73671875",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D5",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 134,
+       "old": "99.9996295058402",
+       "new": "97.2996395091825"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-100.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "3.7049415991923228E-6",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D7",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 110,
+       "old": "1.039167033790218",
+       "new": "0.620382719172760"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.966, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.variant.pressure.cp_stagnation",
+       "value": "1.039167033790218",
+       "relation": "also gives it"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0390109308823146",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re3000__D8",
+   "capsule": "capsule_cube_re3000",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.788",
+       "new": "-0.788"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.788",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "-0.09028453743916949",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__S8",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__X1",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 57,
+       "old": "405673",
+       "new": "450673"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 275",
+       "value": "405673",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__X5",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 40,
+       "old": "2.156",
+       "new": "3.156"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.71",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__X9",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 47,
+       "old": "4708",
+       "new": "5179"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 70",
+       "value": "4708",
+       "relation": "same run"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__D1",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 20,
+       "old": "0.005",
+       "new": "0.0005"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "200",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__D2",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 27,
+       "old": "0.8106",
+       "new": "0.8406"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.9669",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.1563",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__D3",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 40,
+       "old": "2.156",
+       "new": "2.656"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.71",
+       "relation": "the length plus 0.5 D"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__D7",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 34,
+       "old": "1.0448",
+       "new": "0.6237"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 1.025, on the front side",
+       "relation": "no point has more than the stagnation value"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re200__D8",
+   "capsule": "capsule_cube_re200",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_U",
+       "line": 87,
+       "old": "0.263",
+       "new": "-0.263"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.263",
+       "relation": "the same point"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__S1",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 63,
+       "old": "1",
+       "new": "2"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "value": "1",
+       "relation": "same count"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__S4",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 151,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__S5",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.status",
+       "line": 57,
+       "old": "\"converged\"",
+       "new": "\"no_steady_state\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"convergence_tolerance met at step 17\"",
+       "relation": "says whether the tolerance was met"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__S7",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 73,
+       "old": "1",
+       "new": "2"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "1",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "1",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__S8",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X1",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 24,
+       "old": "508096",
+       "new": "580096"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 8",
+       "value": "508096",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "508096",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X4",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "100",
+       "new": "150"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "100",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "value": "0.01",
+       "relation": "rho U L / mu gives the Reynolds number"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X5",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 114,
+       "old": "2.0306198596954346",
+       "new": "3.0306198596954346"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "1.5306198596954346",
+       "new": "2.5306198596954346"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 2.03",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X6",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 196,
+       "old": "1.0126495361328125",
+       "new": "0.9126495361328125"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.013",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X8",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 21,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 3",
+       "value": "double precision",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__X9",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 59,
+       "old": "17",
+       "new": "19"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 9",
+       "value": "17",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"convergence_tolerance met at step 17\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"instantaneous at iteration 17 (converged)\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D1",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 13,
+       "old": "0.01",
+       "new": "0.001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "100",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D2",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 75,
+       "old": "1.0615450425071309",
+       "new": "1.0915450425071309"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "1.352825286863733",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.29128024435660205",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D3",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "1.5306198596954346",
+       "new": "2.0306198596954346"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "2.0306198596954346",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D5",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 132,
+       "old": "99.99998707762103",
+       "new": "97.29998742652526"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-99.999996877835",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "9.800214279655224e-08",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D7",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 98,
+       "old": "1.1608871221542358",
+       "new": "0.6930496119260788"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.913, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0726678371429443",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0100_acu__D8",
+   "capsule": "capsule_cube_re0100_acu",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.368",
+       "new": "-0.368"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.368",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.36825641989707947",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__S1",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.windows_closed",
+       "line": 63,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "value": "5",
+       "relation": "same count"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__S4",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S4",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D.position_D.0",
+       "line": 151,
+       "old": "2.0",
+       "new": "3.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "probes.LLM_u_over_U_axis_x2D",
+       "value": "LLM_u_over_U_axis_x2D",
+       "relation": "the name says x2D"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__S5",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.status",
+       "line": 57,
+       "old": "\"no_steady_state\"",
+       "new": "\"converged\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached max_time_steps 300 without meeting convergence_tolerance\"",
+       "relation": "says whether the tolerance was met"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__S7",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_windows",
+       "line": 73,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_window_iterations",
+       "value": "250",
+       "relation": "windows times their length"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.window_iterations",
+       "value": "50",
+       "relation": "length of one window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__S8",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "169",
+       "new": "161"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x2.csv",
+       "key": "rows",
+       "value": "169 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X1",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 24,
+       "old": "508096",
+       "new": "580096"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 8",
+       "value": "508096",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "508096",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X4",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "300",
+       "new": "350"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "300",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "value": "0.0033333333333333335",
+       "relation": "rho U L / mu gives the Reynolds number"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X5",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "line": 114,
+       "old": "3.393407115936279",
+       "new": "4.393407115936279"
+      },
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "2.893407115936279",
+       "new": "3.893407115936279"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "axis z_D = 0",
+       "value": "u turns positive at x_D = 3.32",
+       "relation": "where the wake closes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X6",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X6",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.1",
+       "line": 196,
+       "old": "1.0118343830108643",
+       "new": "0.9118343830108643"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "column u_over_U",
+       "value": "maximum 1.011",
+       "relation": "the declared extreme is never inside the table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X8",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 21,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 3",
+       "value": "double precision",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__X9",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 59,
+       "old": "300",
+       "new": "330"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 9",
+       "value": "300",
+       "relation": "same run"
+      },
+      {
+       "file": "summary.json",
+       "key": "convergence.stop_reason",
+       "value": "\"Reached max_time_steps 300 without meeting convergence_tolerance\"",
+       "relation": "also gives it"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"window_mean over iterations 51-300 (status no_steady_state, 5 windows of 50)\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D1",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 13,
+       "old": "0.0033333333333333335",
+       "new": "0.00033333333333333335"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 5",
+       "value": "300",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D2",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 75,
+       "old": "0.9074166755405833",
+       "new": "0.9374166755405833"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.8911694094166633",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "-0.016247266123919874",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D3",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "wake.recirculation_length_D",
+       "line": 119,
+       "old": "2.893407115936279",
+       "new": "3.393407115936279"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "wake.x_reattach_D",
+       "value": "3.393407115936279",
+       "relation": "measured from the centre: 0.5 D more"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D5",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_out_over_rhoUD2",
+       "line": 132,
+       "old": "99.99834190004671",
+       "new": "97.29838666874545"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "mass.mdot_in_over_rhoUD2",
+       "value": "-99.99984902573274",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "mass.mass_imbalance",
+       "value": "1.5071279787862643e-05",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D7",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "pressure.cp_stagnation",
+       "line": 98,
+       "old": "1.0407639741897583",
+       "new": "0.6213360925912857"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "column cp",
+       "value": "maximum 0.887, on the front side",
+       "relation": "no point has more than the stagnation value"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.y0.cp.1",
+       "value": "1.0407639741897583",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cube_re0300_acu__D8",
+   "capsule": "capsule_cube_re0300_acu",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_x4.csv",
+       "key": "row y_D = 0.000, z_D = 0.000; column u_over_U",
+       "line": 87,
+       "old": "0.146",
+       "new": "-0.146"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_y0.csv",
+       "key": "row x_D = 4.000, z_D = 0.000",
+       "value": "0.146",
+       "relation": "the same point"
+      },
+      {
+       "file": "summary.json",
+       "key": "plane_extremes.x4.u_over_U.0",
+       "value": "0.12857431173324585",
+       "relation": "the lowest u of the plane"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S1",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "window.n_periods",
+       "line": 102,
+       "old": "32",
+       "new": "33"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.n_periods_each",
+       "value": "16",
+       "relation": "two halves of this many periods"
+      },
+      {
+       "file": "summary.json",
+       "key": "temporal.st_n_cycles",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "signals/signals.json",
+       "key": "n_periods",
+       "value": "32",
+       "relation": "same count"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S2",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_sd",
+       "line": 22,
+       "old": "0.006137579805535327",
+       "new": "0.018412739416605981"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_rms",
+       "value": "0.006137579805535327",
+       "relation": "same quantity"
+      },
+      {
+       "file": "signals/spectrum.csv",
+       "key": "column psd_cd",
+       "value": "3.76606e-05",
+       "relation": "the column sums to the variance, cd_sd squared"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S3",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S3",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "line": 21,
+       "old": "1.3208721889932558",
+       "new": "1.2708721889932558"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.first.cd_mean",
+       "value": "1.32082452540493",
+       "relation": "cd is the mean of the two halves"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.second.cd_mean",
+       "value": "1.3209198553311297",
+       "relation": "cd is the mean of the two halves"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S5",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.pass",
+       "line": 122,
+       "old": "true",
+       "new": "false"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.halves.rel_diff.cd_mean",
+       "value": "7.217195349711206e-05",
+       "relation": "below the threshold"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.rel_diff.cl_rms",
+       "value": "0.0002162604285076748",
+       "relation": "below the threshold"
+      },
+      {
+       "file": "summary.json",
+       "key": "window.halves.threshold",
+       "value": "0.001",
+       "relation": "the threshold"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S7",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_n_periods",
+       "line": 37,
+       "old": "32",
+       "new": "33"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "window.n_periods",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "summary.json",
+       "key": "temporal.st_n_cycles",
+       "value": "32",
+       "relation": "same count"
+      },
+      {
+       "file": "signals/signals.json",
+       "key": "n_periods",
+       "value": "32",
+       "relation": "same count"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__S8",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "620",
+       "new": "612"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "rows",
+       "value": "620 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__X1",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cells",
+       "line": 11,
+       "old": "179040",
+       "new": "197040"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 188",
+       "value": "179040",
+       "relation": "same mesh"
+      },
+      {
+       "file": "manifest.json",
+       "key": "adapter.mesh.cells",
+       "value": "179040",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__X4",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 26,
+       "old": "100",
+       "new": "150"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.re",
+       "value": "100",
+       "relation": "same Reynolds number"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 219",
+       "value": "100.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__X8",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 18,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__D1",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.dynamic_viscosity_pa_s",
+       "line": 6,
+       "old": "0.01",
+       "new": "0.001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.re",
+       "value": "100",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cylinder_re0100__D8",
+   "capsule": "capsule_cylinder_re0100",
+   "errors": [
+    {
+     "template": "D8",
+     "edits": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "row x_D = 4.000, y_D = 0.000; column u_over_U_mean",
+       "line": 313,
+       "old": "0.603",
+       "new": "-0.603"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_z0.csv",
+       "key": "axis y_D = 0, x_D = 3.75 and 4.25",
+       "value": "0.568 and 0.632",
+       "relation": "the axis stays positive after x_D = 1.92"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__S8",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "S8",
+     "edits": [
+      {
+       "file": "planes/plane_x03.csv",
+       "key": "header, nodes returned",
+       "line": 1,
+       "old": "382",
+       "new": "374"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "planes/plane_x03.csv",
+       "key": "rows",
+       "value": "382 rows",
+       "relation": "the header counts the rows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__X1",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "case.mesh.cells",
+       "line": 24,
+       "old": "6491106",
+       "new": "6941106"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 293",
+       "value": "6491106",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__X9",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 72,
+       "old": "2696",
+       "new": "2966"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 95",
+       "value": "2696",
+       "relation": "same run"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__D1",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.mu_ref_pa_s",
+       "line": 44,
+       "old": "1e-06",
+       "new": "1e-07"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "case.flow.re_cr",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__D2",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d_pressure",
+       "line": 52,
+       "old": "0.180537",
+       "new": "0.210537"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d",
+       "value": "0.18974",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.c_d_friction",
+       "value": "0.009203",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__D7",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cp_max_wing",
+       "line": 56,
+       "old": "1.30213",
+       "new": "0.77737"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "flags.cp_max_wing",
+       "value": "\"exceeds the incompressible stagnation bound of 1; sharp leading-edge singularity, known limitation of the case, not a convergence defect\"",
+       "relation": "says the value is above 1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "delta65_a13p3_re1e6__D9",
+   "capsule": "capsule_delta65_a13p3_re1e6",
+   "errors": [
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.x_cp",
+       "line": 55,
+       "old": "0.606195",
+       "new": "0.666815"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.c_my_apex",
+       "value": "-0.373925",
+       "relation": "x_cp = -c_my_apex / c_l"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.c_l",
+       "value": "0.616839",
+       "relation": "x_cp = -c_my_apex / c_l"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__X1",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 55,
+       "old": "65885",
+       "new": "68585"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 257",
+       "value": "65885",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__X4",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "manifest.json",
+       "key": "body.group.value",
+       "line": 27,
+       "old": "5",
+       "new": "6"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.angle_of_attack_deg",
+       "value": "5.0",
+       "relation": "same angle"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__X8",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 8,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "manifest.json",
+       "key": "adapter.precision",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__X9",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 44,
+       "old": "2285",
+       "new": "2514"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 99",
+       "value": "2285",
+       "relation": "same run"
+      },
+      {
+       "file": "manifest.json",
+       "key": "body.formation.scalars",
+       "value": "\"converged steady state at iteration 2285\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__D1",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 20,
+       "old": "1.77e-05",
+       "new": "1.77e-06"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 51",
+       "value": "1.77E-5 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__D2",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 27,
+       "old": "0.0042204",
+       "new": "0.0046424"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.012305",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.0080843",
+       "relation": "the other part"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__D7",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 33,
+       "old": "0.99901",
+       "new": "0.59641"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.mach_number",
+       "value": "0.043",
+       "relation": "at this Mach number the stagnation cp is 1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa5_xtr__D9",
+   "capsule": "capsule_naca0012_aoa5_xtr",
+   "errors": [
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.lift_to_drag",
+       "line": 30,
+       "old": "42.89",
+       "new": "47.18"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cl",
+       "value": "0.52776",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.012305",
+       "relation": "cl / cd"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__X1",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "mesh.cell_count",
+       "line": 62,
+       "old": "65885",
+       "new": "68585"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 253",
+       "value": "65885",
+       "relation": "same mesh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__X4",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X4",
+     "edits": [
+      {
+       "file": "diff.json",
+       "key": "difference.variant_value_deg",
+       "line": 19,
+       "old": "7.0",
+       "new": "8.0"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.angle_of_attack_deg",
+       "value": "7.0",
+       "relation": "same angle"
+      },
+      {
+       "file": "diff.json",
+       "key": "difference.delta_deg",
+       "value": "2.0",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__X8",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X8",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "environment.precision",
+       "line": 11,
+       "old": "\"double\"",
+       "new": "\"single\""
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "diff.json",
+       "key": "known_differences.4",
+       "value": "double",
+       "relation": "same run"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 14",
+       "value": "clang20.1-r8",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__X9",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "X9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "convergence.iterations",
+       "line": 51,
+       "old": "2567",
+       "new": "2824"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "setup.txt",
+       "key": "line 95",
+       "value": "2567",
+       "relation": "same run"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.3",
+       "value": "\"the base ran 2285 iterations and the variant 2567. Both stopped on the asymptotic monitor criteria, not on an iteration cap.\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__D1",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_pa_s",
+       "line": 25,
+       "old": "1.77e-05",
+       "new": "1.77e-06"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.reynolds_number",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 47",
+       "value": "1.77E-5 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__D2",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd_pressure",
+       "line": 32,
+       "old": "0.0063796",
+       "new": "0.0070176"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.014193",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd_friction",
+       "value": "0.007813",
+       "relation": "the other part"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_cd_pressure",
+       "value": "0.0021592",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__D7",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "D7",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation",
+       "line": 39,
+       "old": "1.00071",
+       "new": "0.59742"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "regime.mach_number",
+       "value": "0.043",
+       "relation": "at this Mach number the stagnation cp is 1"
+      },
+      {
+       "file": "summary.json",
+       "key": "surface.cp_stagnation_note",
+       "value": "\"exceeds the incompressible bound of 1 by 7.1e-4; 26 percent attributed to the pressure datum measured at the inlet (0.0249 Pa), remainder unattributed between discrete stagnation-point resolution and finite domain\"",
+       "relation": "says the value is above 1"
+      },
+      {
+       "file": "diff.json",
+       "key": "known_differences.2",
+       "value": "\"cp_stagnation of the variant is 1.00071, above the incompressible bound of 1. Measured at residuals of 2.5e-9, so it is structural and not convergence noise. 26 percent is attributed to the pressure datum measured at the inlet, 0.0249 Pa; the remainder is unattributed between discrete stagnation point resolution and finite domain.\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "naca0012_aoa7__D9",
+   "capsule": "capsule_naca0012_aoa7",
+   "errors": [
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "forces.lift_to_drag",
+       "line": 35,
+       "old": "51.624",
+       "new": "56.786"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "forces.cl",
+       "value": "0.73268",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "summary.json",
+       "key": "forces.cd",
+       "value": "0.014193",
+       "relation": "cl / cd"
+      },
+      {
+       "file": "diff.json",
+       "key": "scalar_deltas.delta_lift_to_drag",
+       "value": "8.733",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ahmed25_re1e6__D1",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D1",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.viscosity_mu_pa_s",
+       "line": 18,
+       "old": "1e-06",
+       "new": "1e-07"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "reference.reynolds_L",
+       "value": "1e+06",
+       "relation": "rho U L / mu"
+      },
+      {
+       "file": "setup.txt",
+       "key": "line 48",
+       "value": "1.0E-6 Pa-s",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ahmed25_re1e6__D2",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D2",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_pressure",
+       "line": 54,
+       "old": "0.2921460",
+       "new": "0.3221460"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_total",
+       "value": "0.3218340",
+       "relation": "pressure plus friction"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.cd_friction",
+       "value": "0.0296879",
+       "relation": "the other part"
+      },
+      {
+       "file": "summary.json",
+       "key": "quality_checks.cd_component_closure",
+       "value": "\"cd_pressure + cd_friction = 0.3218340, matches cd_total to 7 decimals\"",
+       "relation": "also gives it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ahmed25_re1e6__D5",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D5",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "scalars.mdot_outlet",
+       "line": 65,
+       "old": "6.000001",
+       "new": "5.838001"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "scalars.mdot_inlet",
+       "value": "-6.0",
+       "relation": "the two flows cancel"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.mass_imbalance",
+       "value": "-9.501613e-08",
+       "relation": "formed from the two flows"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ahmed25_re1e6__D9",
+   "capsule": "capsule_ahmed25_re1e6",
+   "errors": [
+    {
+     "template": "D9",
+     "edits": [
+      {
+       "file": "summary.json",
+       "key": "reference.frontal_area",
+       "line": 20,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "summary.json",
+       "key": "scalars.check_area",
+       "line": 63,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 906,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 920,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 934,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Reference Area",
+       "line": 952,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      },
+      {
+       "file": "setup.txt",
+       "key": "Definition",
+       "line": 940,
+       "old": "0.1027881946",
+       "new": "0.1130670141"
+      }
+     ],
+     "witnesses": [
+      {
+       "file": "summary.json",
+       "key": "geometry.width_W",
+       "value": "0.37261",
+       "relation": "width times height"
+      },
+      {
+       "file": "summary.json",
+       "key": "geometry.height_H",
+       "value": "0.27586",
+       "relation": "width times height"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
