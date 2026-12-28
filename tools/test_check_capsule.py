@@ -1368,6 +1368,76 @@ def build_box(root, bad=False, declared="0.28", by_design=False,
             fh.write("%d,%.4f\n" % (shell, energy))
 
 
+def build_gate(root, change=None, declared="0.29"):
+    """The cube at Re 600, whose windows hold 27 and then 28 cycles of cd,
+    with the count its gate used: what SPEC 0.29 adds to 4.2.3."""
+    def both(doc):
+        block = doc["convergence"]
+        for name, count in (("cd", 27), ("cl", 15), ("cy", 13),
+                            ("cp_base", 25)):
+            block["quantities"][name]["n_cycles_gate"] = count
+        block["fixed_point_against_regime_expected"] = \
+            block.pop("solver_regime_mismatch", None)
+        doc["spec_version"] = declared
+        if change is not None:
+            change(block)
+    build_from_example(root, "capsule_cube_re0600",
+                       lambda r: edit_summary(r, both))
+    return root
+
+
+def build_audited(root, change=None, declared=None):
+    """An audited copy of an example: every file listed with its sha256,
+    one finding accepted and one open, as SPEC 4.10 writes it."""
+    shutil.copytree(os.path.join(EXAMPLES, "capsule_cube_re0300_acu"), root)
+    if declared is not None:
+        declare(declared)(root)
+    artifacts = []
+    for rel in sorted(e.replace("\\", "/")
+                      for e in check_capsule.walk_capsule(root)):
+        entry = {"file": rel, "exposes": {"method": "stated",
+                                          "geometry": "inferable"}}
+        if rel != "manifest.json":
+            with open(os.path.join(root, *rel.split("/")), "rb") as fh:
+                entry["sha256"] = sha256_hex(fh.read())
+        artifacts.append(entry)
+    audit = {"capsule": os.path.basename(root), "cleared_for": "public",
+             "cleared": False, "artifacts": artifacts,
+             "findings": [
+                 {"file": "summary.json", "kind": "geometry",
+                  "what": "the proportions of the body",
+                  "resolution": "accepted",
+                  "reason": "a cube is a public shape"},
+                 {"file": "setup.txt", "kind": "provenance",
+                  "what": "a session date", "resolution": "open"}]}
+    if change is not None:
+        change(audit)
+    with open(os.path.join(root, "disclosure.json"), "w", encoding="utf-8",
+              newline="\n") as fh:
+        json.dump(audit, fh, indent=2)
+        fh.write("\n")
+    return root
+
+
+def add_time_chunk(path):
+    """A tIME chunk with a valid CRC, before IEND."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    body = b"tIME" + struct.pack(">HBBBBB", 2026, 12, 27, 0, 0, 0)
+    chunk = struct.pack(">I", 7) + body + struct.pack(
+        ">I", zlib.crc32(body) & 0xffffffff)
+    end = data.rindex(b"IEND") - 4
+    with open(path, "wb") as fh:
+        fh.write(data[:end] + chunk + data[end:])
+
+
+def only(root, check):
+    """The findings of one check: the fixtures of 0.29 are many, and each
+    asks one question."""
+    return [(f["severity"], f["message"]) for f in
+            check(root, check_capsule.walk_capsule(root)).findings]
+
+
 def by_id(root):
     return {check.id: check for check in check_capsule.validate(root)}
 
@@ -1816,6 +1886,17 @@ def main():
             print("PASS  jet after correction passes every check, strict")
 
         # 2. Coverage.
+        gate_bad = build_gate(
+            os.path.join(workspace, "capsule_gate_bad"),
+            lambda block: block.update(windows_closed=3))
+        cut = os.path.join(gate_bad, "planes", "plane_x1.csv")
+        with open(cut, encoding="utf-8", newline="") as fh:
+            lines = fh.read().splitlines(True)
+        with open(cut, "w", encoding="utf-8", newline="") as fh:
+            fh.write("".join(lines[:-1]))
+        audit_bad = build_audited(
+            os.path.join(workspace, "capsule_audit_bad"),
+            lambda doc: doc.update(cleared=True))
         fired = set()
         for root in (jet_bad, torture, anchorless, blind, badname, legacy,
                      undeclared, promised, instrument, bad_sign,
@@ -1823,7 +1904,7 @@ def main():
                      view_blank, notation_bare, transient_bad, v015_bad,
                      v016_bad, v017_bad, v019_bad, v020_bad, v021_bad,
                      v022_bad, wall_bad, integ_bad, form_bad,
-                     box_bad):
+                     box_bad, gate_bad, audit_bad):
             fired |= failed_checks(root, strict=True)
         all_ids = {c(workspace, []).id for c in check_capsule.CHECKS}
         silent = sorted(all_ids - fired)
@@ -3043,6 +3124,243 @@ def main():
                   "0.27; a transient run without signals/ is asked for "
                   "time_step; a run that says when it ended may leave "
                   "convergence out; an instant given as a time is checked")
+
+        # 4.2.3 since 0.29: the gate formed again from its own block.
+        def gate(name, change=None, declared="0.29"):
+            root = build_gate(os.path.join(workspace, name), change, declared)
+            return only(root, check_capsule.check_window_gate)
+
+        def of(name, **values):
+            return lambda block: block["quantities"][name].update(values)
+
+        def no_count(block):
+            del block["quantities"]["cd"]["n_cycles_gate"]
+
+        def unsettled(reason, **passes):
+            def change(block):
+                block["status"] = "no_steady_state"
+                block["stop_reason"] = reason
+                for name, value in passes.items():
+                    block["quantities"][name]["pass"] = value
+            return change
+        reached = "Reached 5000 iterations; "
+        broken = (
+            (no_count, "without n_cycles_gate"),
+            (of("cd", n_cycles_gate=28), "drift_over_se is"),
+            (lambda b: b["quantities"]["cd"].update(
+                drift_over_se=-b["quantities"]["cd"]["drift_over_se"]),
+             "drift_over_se is"),
+            (of("cd", n_cycles_gate=29), "above n_cycles_last"),
+            (of("cy", n_cycles_gate=0), "not a count of cycles"),
+            (of("cp_base", sd_log_ratio_over_tol=0.9), "sd_log_ratio_over_tol is"),
+            (lambda b: b.update(windows_closed=3), "windows_closed is 3"),
+            (of("cl", **{"pass": False}), "status is stationary and cl"),
+            (lambda b: b.update(status="not_stationary"), "every entry"),
+            (lambda b: b.update(solver_regime_mismatch=False),
+             "is fixed_point_against_regime_expected"),
+            (lambda b: b.update(
+                fixed_point_against_regime_expected=True),
+             "fixed_point_against_regime_expected is True"),
+            (unsettled(reached + "cl failed the stationarity gate in windows "
+                       "1000-3000 and 3000-5000 (n = 4 cycles < 10)."),
+             "says that cl failed"),
+            (unsettled(reached + "cd passed the stationarity gate in windows "
+                       "1000-3000 and 3000-5000 but its signal is not flat "
+                       "(sd = 1, n = 27 cycles).", cd=False),
+             "says that cd passed"),
+            (unsettled(reached + "cl failed the stationarity gate in windows "
+                       "1000-3000 and 3000-5000 (n = 4 cycles < 10).",
+                       cl=False, cy=False), "does not name it"))
+        good = gate("capsule_gate_ok")
+        wrong = [word for i, (change, word) in enumerate(broken)
+                 if not any(s == check_capsule.WARN and word in m for s, m
+                            in gate("capsule_gate_%d" % i, change))]
+        old = gate("capsule_gate_old", no_count, "0.28")
+        if good or wrong \
+                or {s for s, _ in old} != {check_capsule.INFO}:
+            failures.append("window_gate: the count of the gate gives both "
+                            "ratios; these should warn and did not: %s; "
+                            "clean %s; at 0.28 %s" % (wrong, good, old))
+        else:
+            print("PASS  window_gate: 27 cycles give the ratios of the cube "
+                  "at Re 600 and 28 do not; %d ways to break the block warn; "
+                  "at 0.28 it is information" % len(broken))
+
+        # 4.3 since 0.29: the nodes returned are the rows.
+        def rows(name, old, new, declared):
+            def change(root):
+                declare(declared)(root)
+                path = os.path.join(root, "planes", "plane_x1.csv")
+                with open(path, encoding="utf-8", newline="") as fh:
+                    text = fh.read()
+                with open(path, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text.replace(old, new, 1))
+            root = os.path.join(workspace, name)
+            build_from_example(root, "capsule_cube_re0300_acu", change)
+            return [s for s, _ in only(root, check_capsule.check_plane_rows)]
+        got = [rows("capsule_rows_0", "169 of 169", "169 of 169", "0.29"),
+               rows("capsule_rows_1", "169 of 169", "161 of 169", "0.29"),
+               rows("capsule_rows_2", "169 of 169", "169 of 161", "0.29"),
+               rows("capsule_rows_3", "169 of 169", "161 of 169", "0.28")]
+        if got != [[], [check_capsule.WARN], [check_capsule.WARN],
+                   [check_capsule.INFO]]:
+            failures.append("plane_rows: 169 rows pass, 161 in the header "
+                            "warns at 0.29 only: %s" % got)
+        else:
+            print("PASS  plane_rows: a header that says eight nodes fewer "
+                  "than the table holds warns at 0.29, information at 0.28")
+
+        # 4.10 since 0.29: form is an error at any declared version.
+        def audit(name, change=None, touch=None, declared=None):
+            root = build_audited(os.path.join(workspace, name), change,
+                                 declared)
+            if touch is not None:
+                touch(root)
+            return only(root, check_capsule.check_disclosure), root
+
+        def clear(doc):
+            doc["findings"][1]["resolution"] = "removed"
+            doc.update(cleared=True, cleared_by="owner of the case",
+                       cleared_on="2026-12-27")
+
+        def cleared_but(**values):
+            def change(doc):
+                clear(doc)
+                doc.update(values)
+            return change
+
+        def finding(**values):
+            return lambda doc: doc["findings"][0].update(values)
+
+        def artifact(rel, **values):
+            def change(doc):
+                next(a for a in doc["artifacts"]
+                     if a["file"] == rel).update(values)
+            return change
+
+        def append_line(root):
+            with open(os.path.join(root, "setup.txt"), "a",
+                      encoding="utf-8", newline="") as fh:
+                fh.write("one line more\n")
+        broken = (
+            (lambda d: d.update(capsule="cube"), None, "the capsule is"),
+            (lambda d: d.update(cleared_for="friends"), None, "cleared_for"),
+            (lambda d: d.update(cleared="yes"), None, "not true or false"),
+            (lambda d: d["artifacts"].pop(0), None, "does not list it"),
+            (lambda d: d["artifacts"].append(dict(d["artifacts"][0])), None,
+             "twice"),
+            (lambda d: d["artifacts"].append(
+                {"file": "views/none.png", "exposes": {}}), None,
+             "does not hold"),
+            (None, append_line, "not the file that was audited"),
+            (artifact("setup.txt", sha256=None), None, "no sha256"),
+            (artifact("manifest.json", sha256="0" * 64), None,
+             "gives manifest.json a sha256"),
+            (artifact("setup.txt", exposes={"cost": "stated"}), None,
+             "exposes 'cost'"),
+            (artifact("setup.txt", exposes={"method": "guessed"}), None,
+             "not stated or inferable"),
+            (finding(kind="shape"), None, "kind is"),
+            (finding(what=" "), None, "what was found"),
+            (finding(resolution="ignored"), None, "resolution is"),
+            (finding(reason=""), None, "without a reason"),
+            (finding(resolution="withheld"), None, "withholds"),
+            (finding(file="views/none.png"), None, "names views/none.png"),
+            (finding(file="nolayer/"), None, "names nolayer/"),
+            (finding(file="planes/", resolution="withheld"), None,
+             "withholds planes/"),
+            (lambda d: d.update(cleared=True, cleared_by="owner",
+                                cleared_on="2026-12-27"), None, "1 finding open"),
+            (cleared_but(cleared_by=""), None, "without cleared_by"),
+            (cleared_but(cleared_on="27.12.2026"), None, "cleared_on is"))
+        good, root = audit("capsule_audit_ok")
+        done, _ = audit("capsule_audit_done", clear)
+        layer, _ = audit("capsule_audit_layer",
+                         lambda d: d["findings"][1].update(file="planes/"))
+        wrong = [word for i, (change, touch, word) in enumerate(broken)
+                 if not any(s == check_capsule.ERROR and word in m for s, m
+                            in audit("capsule_audit_%d" % i, change,
+                                     touch)[0])]
+        if good or done or layer or wrong \
+                or status_of(root, "declared_files") != "PASS":
+            failures.append("disclosure: an open audit, a cleared one and "
+                            "a finding on a layer pass; these should fail "
+                            "and did not: %s; open %s; cleared %s; layer %s"
+                            % (wrong, good, done, layer))
+        else:
+            print("PASS  disclosure: an open audit, a cleared one and a "
+                  "finding on a layer pass, and %d ways to break the file "
+                  "fail" % len(broken))
+
+        # 4.2.1, 3.3 and 4.8 since 0.29.
+        def told(name, check, word, declared, summary=None, manifest=None,
+                 touch=None):
+            def change(root):
+                declare(declared)(root)
+                if summary is not None:
+                    edit_summary(root, summary)
+                if manifest is not None:
+                    path = os.path.join(root, "manifest.json")
+                    with open(path, encoding="utf-8") as fh:
+                        doc = json.load(fh)
+                    manifest(doc)
+                    with open(path, "w", encoding="utf-8",
+                              newline="\n") as fh:
+                        json.dump(doc, fh, indent=2)
+                if touch is not None:
+                    touch(root)
+            root = os.path.join(workspace, name)
+            build_from_example(root, "capsule_cube_re0300_acu", change)
+            return [s for s, m in only(root, check) if word in m]
+
+        def solved(**more):
+            return lambda doc: doc.update(
+                numerics=dict({"space_order": 2, "limiter": "none"}, **more))
+        cited = {"url": "https://example.org/r", "commit": "0" * 40,
+                 "path": "case/build.card.json", "sha256": "0" * 64}
+        short = {k: v for k, v in cited.items() if k != "commit"}
+
+        def stamp(root):
+            folder = os.path.join(root, "views")
+            add_time_chunk(os.path.join(folder, sorted(
+                n for n in os.listdir(folder) if n.endswith(".png"))[0]))
+        single = lambda doc: doc["adapter"].update(precision="single")
+        warn, info = [check_capsule.WARN], [check_capsule.INFO]
+        environment = check_capsule.check_environment
+        png = check_capsule.check_png_metadata
+        integrity = check_capsule.check_manifest_integrity
+        asked = (
+            (environment, "numerics", "0.28", dict(summary=solved()), []),
+            (environment, "numerics", "0.27", dict(summary=solved()), warn),
+            (environment, "numerics", "0.29",
+             dict(summary=solved(precision="double")), warn),
+            (environment, "adapter/precision", "0.29", {}, []),
+            (environment, "adapter/precision", "0.29",
+             dict(manifest=single), warn),
+            (environment, "adapter/precision", "0.28",
+             dict(manifest=single), info),
+            (png, "tIME", "0.29", {}, []),
+            (png, "tIME", "0.29", dict(touch=stamp), warn),
+            (png, "tIME", "0.28", dict(touch=stamp), info),
+            (integrity, "case", "0.29", dict(
+                manifest=lambda d: d.update(
+                    case={"build_card": cited, "builder": cited})), []),
+            (integrity, "case/builder without commit", "0.29",
+             dict(manifest=lambda d: d.update(case={"builder": short})), warn),
+            (integrity, "neither", "0.29",
+             dict(manifest=lambda d: d.update(case={})), warn))
+        wrong = [(i, got) for i, got in enumerate(
+            told("capsule_told_%d" % i, check, word, declared, **how)
+            for i, (check, word, declared, how, _) in enumerate(asked))
+            if got != asked[i][4]]
+        if wrong:
+            failures.append("numerics, the precision of the manifest, tIME "
+                            "and case: %s" % wrong)
+        else:
+            print("PASS  numerics is asked for at 0.28 and is a leftover "
+                  "before it or with a precision; the manifest's precision "
+                  "is that of environment; a tIME chunk and a case without "
+                  "its fields warn")
 
         # 4.4 since 0.23: n_eff is the one the weight column gives.
         good = [f for f in findings(neff_ok, "plane_formation")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""star_card.py: card.json (SPEC 0.20, 3.3 and 4.11) for star_package.py, from a signed case specification.
+"""star_card.py: card.json (SPEC 0.20, 3.3 and 4.11) for star_package.py, from a signed build card.
 
     python star_card.py --check CARD.json        validate a card and exit (0 valid, 1 not)
 

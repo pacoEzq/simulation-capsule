@@ -2,7 +2,27 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.28 (on main)
+## 0.29 (2026-12-28)
+
+### What a capsule exposes
+
+`disclosure.json` is specified (4.10). It lists every file of the capsule with its sha256 and which of five kinds of thing each exposes, the findings of the audit and how each was resolved, and whether the capsule is cleared to leave, and for whom. It says where a thing was found and never repeats its value. A published capsule that is given an audit takes `_audited` or `_cleared` in its name (2.1), and section 5 asks one question more. A finding may name a layer, written as its folder with the slash. A PNG carries no `tIME` chunk, which holds a date (3.3).
+
+### A gate that can be formed again
+
+`n_cycles_gate` is the cycle count that `drift_over_se` and `sd_log_ratio_over_tol` are formed with, and 4.2.3 gives both formulas. In two published cubes the last window holds one cycle more than the one before it, and a reader who used `n_cycles_last` did not arrive at the number written. `solver_regime_mismatch` is now `fixed_point_against_regime_expected`: the value was right and the name was read as an error, and the new one names the key it is compared with. Both came out of the seeded errors below.
+
+### What 0.28 asked for and then reported
+
+0.28 defined a block `numerics` for a transient run, and `check_capsule.py` 1.29 went on reporting any `numerics` as a leftover of before 0.4. A transient capsule that declared 0.28 could not pass `--strict`, with the block or without it. No published capsule declares 0.28. 1.30 reports the old block and accepts the new one.
+
+### Checks the seeded errors asked for
+
+`check_capsule.py` 1.30 declares SPEC 0.29 and runs forty-eight checks. The three new ones are `window_gate`, `plane_rows` and `disclosure`. The first two, and the precision of the manifest against that of `environment`, catch errors that were planted in copies of the capsules and that 1.29 let through. No capsule in `examples/` changes its result.
+
+### Two cards, two names
+
+The card a simulation is built from is the build card, and the one that says what the capsule shows is the extraction card, which the SPEC called the case card. `manifest.json` may cite the build card and the builder in an optional block `case` (4.8). `card.json` keeps its name in the package. The page beside an example, `<capsule_name>.md`, is not a card.
 
 ### `probes/`: seeded errors in twelve capsules (2026-12-28)
 

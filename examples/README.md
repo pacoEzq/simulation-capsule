@@ -56,7 +56,7 @@ could not yet answer is exactly what the later layers were built for.
 
 ## The capsules
 
-Each name opens the capsule's case card, which links to its files.
+Each name opens the capsule's page, which links to its files.
 
 | Capsule | Case | Layers present | From | Probe record |
 |---------|------|----------------|------|--------------|
@@ -122,8 +122,8 @@ Thirteen capsules, thirteen passes, exit code 0. Point it at `examples/*/` inste
 reads `as-published/` as if it were one capsule, and fails: that directory holds the
 capsules exactly as the posts shipped them, frozen, old forms included.
 
-Each capsule has a case card beside it, `<capsule_name>.md`, describing the run and
-what the capsule is honest about. The card sits outside the capsule directory on
+Each capsule has a page beside it, `<capsule_name>.md`, describing the run and
+what the capsule is honest about. The page sits outside the capsule directory on
 purpose: a capsule contains what SPEC.md defines and nothing else, so an example
 that carried its own documentation inside would no longer be an example of the
 format.

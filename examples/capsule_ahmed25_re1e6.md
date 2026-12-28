@@ -36,7 +36,9 @@ Each answers a question no scalar in `summary.json` can:
 | `view_limit_cycle_diff.png` | How much does the solution move between instants? |
 
 Titles are burned in, colorbars are fixed and lightness-monotonic, and cameras are
-declared in the tutorial. The images carry no EXIF and no embedded metadata.
+declared in the tutorial. The images carry no EXIF and no text metadata. One,
+`view_limit_cycle_diff.png`, carries the date it was written in a `tIME` chunk; it
+stays as published.
 
 ## What this capsule is honest about
 

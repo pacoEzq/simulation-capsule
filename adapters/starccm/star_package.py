@@ -9,7 +9,7 @@ work/<case>/ holds history_unsteady.csv, summary.json, signals/, planes/, lines/
 when the run has them, card.json and setup.txt. Only the STAR-CCM+ side can produce setup.txt and
 the views; when absent they are listed as missing, never made up.
 
-card.json: with --spec, star_card.py builds it from the signed case specification (card_source user)
+card.json: with --spec, star_card.py builds it from the signed build card (card_source user)
 and the run, taking the camera of each station and body.half_width from --camera-card; every field the
 specification does not give carries its origin. Without --spec, a card.json in work/<case> is copied.
 Either way the card must pass star_card.validate_card (camera per station, body.half_width).
@@ -88,7 +88,7 @@ def main(argv=None):
     ap.add_argument("--code", type=Path, action="append", default=[],
                     help="further code file that ran, besides the *.java of <run_dir> (repeatable)")
     ap.add_argument("--repo", type=Path, default=HERE, help="the repository tree that holds this script (default: the one of this script)")
-    ap.add_argument("--spec", type=Path, help="signed case specification (JSON): card.json is built from it")
+    ap.add_argument("--spec", type=Path, help="signed build card (JSON): card.json is built from it")
     ap.add_argument("--spec-sha256", help="expected sha256 (or its prefix) of --spec; a mismatch stops the script")
     ap.add_argument("--camera-card", type=Path,
                     help="earlier card that gives the camera of each station and body.half_width (with --spec)")

@@ -133,7 +133,7 @@ the answer was graded; each label links to the answer.
   sessions: R07 in arm B, R16 in arm A, R10 in arm B.
 - The mean cd over iterations is 0.880 in STAR-CCM+ and 0.891 in AcuSolve
   according to the answers, which the grader accepted against the key. Both lie
-  above the expected band of the case specification
+  above the expected band of the build card
   ([case_cube_re0300_v1.json](case/case_cube_re0300_v1.json), 0.68 to 0.86): the
   band, built from the Saha correlation plus 15 %, was narrow, or the domain
   weighs more than at Re 100. Without a GCI or an unsteady run it cannot be said
@@ -280,7 +280,7 @@ meshes nor its GCI enter the Re 300 material of this round.
 | [case/case_cube_re0300_v1.json](case/case_cube_re0300_v1.json) | Specification of the Re 300 case used in the trial: physics, expected values (written after the runs, so not blind), gates and the questions that rest on it. |
 | [case/case_cube_re0100_v3.json](case/case_cube_re0100_v3.json) | The Re 100 specification from which the Re 300 one inherits geometry, boundaries, solver chains and mesh range. Its three-mesh study is outside the trial. |
 | [case/run_macro.java](case/run_macro.java) | The STAR-CCM+ macro of the cube case: it prepares the case from its specification, runs it, and continues it unsteady. It starts from a template `.sim` that is not in this repository: no `.sim` is, because a capsule is meant to be read without its simulation ([macros/README.md](../../macros/README.md)). |
-| [case/case_to_props.py](case/case_to_props.py) | Turns a case specification into the `LLM_point.properties` file the macro reads. It stops on the two specifications of this folder, which lack keys it asks for: `case_cube_re0100_v3.json` has no `solvers.starccm.mesh_family.designed_for_re_range`, and `case_cube_re0300_v1.json` has no `expected.regime.ref`, no `base_size_over_D` and no `designed_for_re_range` under `solvers.starccm.mesh_family`, and no `geometry.domain_over_D`. |
+| [case/case_to_props.py](case/case_to_props.py) | Turns a build card into the `LLM_point.properties` file the macro reads. It stops on the two build cards of this folder, which lack keys it asks for: `case_cube_re0100_v3.json` has no `solvers.starccm.mesh_family.designed_for_re_range`, and `case_cube_re0300_v1.json` has no `expected.regime.ref`, no `base_size_over_D` and no `designed_for_re_range` under `solvers.starccm.mesh_family`, and no `geometry.domain_over_D`. |
 | [questions.md](questions.md) | Message, the 17 questions, bands, criteria and measure. |
 | [messages/](messages/) | The exact messages of arm A and arm B, byte for byte (their sha256 are in questions.md). The launcher appended the environment line. |
 | [keys/](keys/) | The frozen keys per solver: `key_cube_re0300_starccm.json` and `key_cube_re0300_acusolve.json` scored the trial; the two Re 100 keys are the reference of the pilots. |

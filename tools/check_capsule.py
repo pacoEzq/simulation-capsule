@@ -30,6 +30,7 @@ is a check to remove.
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -39,8 +40,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.28"
-TOOL_VERSION = "1.29"
+SPEC_VERSION = "0.29"
+TOOL_VERSION = "1.30"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -203,6 +204,7 @@ SINCE_0_23 = (0, 23)
 SINCE_0_24 = (0, 24)
 SINCE_0_27 = (0, 27)
 SINCE_0_28 = (0, 28)
+SINCE_0_29 = (0, 29)
 # 4.2: the profiles this validator knows; a capsule without the key is
 # read as ["fluids"].
 PROFILES = ("fluids",)
@@ -707,6 +709,23 @@ def check_manifest_integrity(root, entries):
 
     walk(manifest, "")
 
+    case = manifest.get("case")
+    if "case" in manifest:
+        # 4.8 since 0.29: what the case was built from. The form of commit
+        # and sha256 is read above with every other.
+        late = since(check, root, SINCE_0_29)
+        cited = [k for k in ("build_card", "builder")
+                 if isinstance(case, dict) and k in case]
+        if not cited:
+            late("case cites neither build_card nor builder", rel)
+        for key in cited:
+            entry = case[key] if isinstance(case[key], dict) else {}
+            missing = [f for f in ("url", "commit", "path", "sha256")
+                       if not (isinstance(entry.get(f), str)
+                               and entry[f].strip())]
+            if missing:
+                late("case/%s without %s" % (key, ", ".join(missing)), rel)
+
     tokens = manifest.get("tokens")
     if isinstance(tokens, dict) and isinstance(tokens.get("files"), dict):
         files = tokens["files"]
@@ -801,6 +820,10 @@ def check_png_metadata(root, entries):
             check.error("text chunk %s present: it can carry a machine path "
                         "or a user name, and costs nothing to strip"
                         % ", ".join(sorted(set(carriers))), rel)
+        if "tIME" in chunk_types:
+            since(check, root, SINCE_0_29)(
+                "tIME chunk present: it carries the date the image was "
+                "written, and costs nothing to strip", rel)
     return check
 
 
@@ -1559,7 +1582,12 @@ def check_environment(root, entries):
     rel = "summary.json"
     # New in SPEC 0.4, so every finding is a warning: legal in a capsule
     # written under 0.3, a failure under --strict.
-    if "numerics" in data:
+    # The numerics of 4.2, from 0.28 on, is another block and has no
+    # precision; the one of before 0.4 held it.
+    old, built = data.get("numerics"), built_to(root)
+    if "numerics" in data and (
+            built is None or built < SINCE_0_28
+            or not isinstance(old, dict) or "precision" in old):
         check.warn("root block 'numerics' is absorbed by 'environment' in "
                    "SPEC 0.4: precision is a property of the build", rel)
     env = data.get(ENVIRONMENT_BLOCK)
@@ -1578,6 +1606,14 @@ def check_environment(root, entries):
         check.warn("environment/precision is %r, the SPEC allows %s: read it "
                    "from BuildEnv in setup.txt, -r8 is double"
                    % (precision, ", ".join(PRECISIONS)), rel)
+    manifest = load_json(root, "manifest.json")
+    for block in ("session", "adapter"):
+        said = manifest.get(block) if isinstance(manifest, dict) else None
+        if isinstance(said, dict) and "precision" in said \
+                and "precision" in env and said["precision"] != precision:
+            since(check, root, SINCE_0_29)(
+                "%s/precision is %r and environment/precision is %r"
+                % (block, said["precision"], precision), "manifest.json")
     if "renders" not in env:
         return check
     renders = env["renders"]
@@ -2404,7 +2440,7 @@ def check_layer_block(flag, root, layer, block, present):
     """One layer folder against its block of the manifest."""
     rel = "manifest.json"
     if not isinstance(block.get("card"), dict):
-        flag("%s/card is %r, not the block of the case card that asked for "
+        flag("%s/card is %r, not the block of the extraction card that asked for "
              "the layer" % (layer, block.get("card")), rel)
     listed = block.get("files")
     if not isinstance(listed, list):
@@ -4001,6 +4037,306 @@ def check_convergence_residuals(root, entries):
     return check
 
 
+# SPEC 4.2.3 since 0.29: the gate of a run judged by window statistics can be
+# formed again from the block that states it.
+FAILED_GATE = re.compile(r"(\w+) failed the stationarity gate")
+PASSED_GATE = re.compile(r"(\w+) passed the stationarity gate")
+PERIOD_ENTRY = "period_tU_over_L"
+
+
+def last_two(values):
+    """The last two of a list of numbers, or None."""
+    if isinstance(values, list) and len(values) >= 2 \
+            and all(is_number(v) for v in values[-2:]):
+        return values[-2], values[-1]
+    return None
+
+
+def check_gate_entry(flag, name, entry, k_sd):
+    """The two ratios of one gated quantity, formed again from its windows
+    and the cycle count of the gate. One cycle more or less moves either
+    ratio by 0.5 / n of itself, and half of that is the tolerance."""
+    rel = "summary.json"
+    where = "convergence.quantities.%s" % name
+    ratio, swing = entry.get("drift_over_se"), entry.get("sd_log_ratio_over_tol")
+    if not (is_number(ratio) or is_number(swing)):
+        return
+    count = entry.get("n_cycles_gate")
+    if "n_cycles_gate" not in entry:
+        flag("%s without n_cycles_gate, the cycle count its drift_over_se and "
+             "its sd_log_ratio_over_tol are formed with" % where, rel)
+        return
+    if not (is_integer(count) and count > 0):
+        flag("%s/n_cycles_gate is %r, not a count of cycles" % (where, count),
+             rel)
+        return
+    last = entry.get("n_cycles_last")
+    if is_integer(last) and count > last:
+        flag("%s/n_cycles_gate is %d, above n_cycles_last %d: it is the "
+             "smaller count of the last two windows" % (where, count, last), rel)
+    sds = last_two(entry.get("window_sds"))
+    if sds is None:
+        return
+    within = 0.25 / count
+    drift = entry.get("drift_last")
+    error = ((sds[0] ** 2 + sds[1] ** 2) / count) ** 0.5
+    if is_number(ratio) and is_number(drift) and error > 0:
+        formed = abs(drift / error)
+        if abs(ratio - formed) > within * formed + 1e-12:
+            flag("%s/drift_over_se is %.6g; drift_last, window_sds and "
+                 "n_cycles_gate %d give %.6g" % (where, ratio, count, formed),
+                 rel)
+    if is_number(swing) and is_number(k_sd) and k_sd > 0 and min(sds) > 0:
+        formed = abs(math.log(sds[1] / sds[0])) * count ** 0.5 / k_sd
+        if abs(swing - formed) > within * formed + 1e-12:
+            flag("%s/sd_log_ratio_over_tol is %.6g; window_sds, k_sd and "
+                 "n_cycles_gate %d give %.6g" % (where, swing, count, formed),
+                 rel)
+
+
+def check_window_gate(root, entries):
+    check = Check("window_gate", "The gate of a run judged by its windows "
+                  "says what its numbers give", "SPEC 4.2.3")
+    rel = "summary.json"
+    data = load_json(root, rel)
+    block = data.get("convergence") if isinstance(data, dict) else None
+    if not isinstance(block, dict) \
+            or block.get("criterion") != "window_stationarity":
+        check.skip("no convergence judged by window_stationarity")
+        return check
+    flag = since(check, root, SINCE_0_29)
+    status = block.get("status")
+    expected = block.get("regime_expected")
+    if isinstance(expected, dict):
+        expected = expected.get("value")
+    if "solver_regime_mismatch" in block and flag == check.warn:
+        flag("convergence/solver_regime_mismatch is "
+             "fixed_point_against_regime_expected from 0.29 on", rel)
+    name = "fixed_point_against_regime_expected"
+    if name in block:
+        if not isinstance(expected, str):
+            formed = None
+        else:
+            formed = status == "converged" \
+                and not expected.strip().lower().startswith("steady")
+        if block[name] is not formed:
+            flag("convergence/%s is %r; status %r with the regime expected %r "
+                 "gives %r" % (name, block[name], status, expected, formed),
+                 rel)
+    quantities = block.get("quantities")
+    if not isinstance(quantities, dict):
+        return check
+    gated = {k: v for k, v in quantities.items() if isinstance(v, dict)}
+    closed = block.get("windows_closed")
+    for key in sorted(gated):
+        entry = gated[key]
+        # The one window of a periodic run is read in two halves.
+        if is_integer(closed) and PERIOD_ENTRY not in gated:
+            for listed in ("window_means", "window_sds"):
+                held = entry.get(listed)
+                if isinstance(held, list) and len(held) != closed:
+                    flag("convergence.quantities.%s/%s holds %d windows and "
+                         "windows_closed is %d" % (key, listed, len(held),
+                                                   closed), rel)
+        if key != PERIOD_ENTRY:
+            check_gate_entry(flag, key, entry, block.get("k_sd"))
+    failed = {k for k in gated if gated[k].get("pass") is False}
+    if status == "stationary" and failed:
+        flag("convergence/status is stationary and %s did not pass the gate"
+             % ", ".join(sorted(failed)), rel)
+    if status == "not_stationary" and gated and not failed:
+        flag("convergence/status is not_stationary and every entry of "
+             "quantities passed the gate", rel)
+    reason = block.get("stop_reason")
+    if status == "no_steady_state" and isinstance(reason, str):
+        named = set(FAILED_GATE.findall(reason))
+        passed = set(PASSED_GATE.findall(reason))
+        for key in sorted((named - failed) & set(gated)):
+            flag("stop_reason says that %s failed the gate and its pass is "
+                 "%r" % (key, gated[key].get("pass")), rel)
+        for key in sorted(passed & failed):
+            flag("stop_reason says that %s passed the gate and its pass is "
+                 "False" % key, rel)
+        if named:
+            for key in sorted(failed - named):
+                flag("%s did not pass the gate and stop_reason does not name "
+                     "it" % key, rel)
+    return check
+
+
+# SPEC 4.3 since 0.29: the nodes a plane says it returned are its rows.
+NODES_RETURNED = re.compile(r"\b(\d+)\s+of\s+(\d+)\s+nodes\b")
+
+
+def check_plane_rows(root, entries):
+    check = Check("plane_rows", "A plane holds the nodes its header says it "
+                  "returned", "SPEC 4.3")
+    targets = [n for n in (e.replace("\\", "/") for e in entries)
+               if n.startswith("planes/") and n.lower().endswith(".csv")]
+    if not targets:
+        check.skip("no plane CSV")
+        return check
+    flag = since(check, root, SINCE_0_29)
+    for rel in targets:
+        try:
+            text, _ = read_text(os.path.join(root, *rel.split("/")))
+        except (ValueError, OSError):
+            continue  # the encoding check reports it
+        found = [NODES_RETURNED.search(line) for line in header_lines(text)]
+        found = [m for m in found if m]
+        if not found:
+            continue
+        returned, asked = int(found[0].group(1)), int(found[0].group(2))
+        rows = _data_rows(text)
+        if rows != returned:
+            flag("the header says %d nodes returned and the table holds %d "
+                 "rows" % (returned, rows), rel)
+        if returned > asked:
+            flag("the header says %d nodes returned of %d requested"
+                 % (returned, asked), rel)
+    return check
+
+
+# SPEC 4.10 since 0.29: the audit of what a capsule exposes.
+DISCLOSURE = "disclosure.json"
+EXPOSURES = ("geometry", "operating_point", "method", "performance",
+             "provenance")
+EXPOSED_HOW = ("stated", "inferable")
+CLEARED_FOR = ("internal", "under_agreement", "public")
+RESOLUTIONS = ("open", "removed", "accepted", "withheld")
+ISO_DATE = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")
+
+
+def check_disclosure(root, entries):
+    """Form, not judgement. The file is optional, and a clearance that is
+    wrong in form must not pass, so every finding is an error whatever
+    version the capsule declares."""
+    check = Check("disclosure", "The audit lists every file as it is, and "
+                  "clears nothing that is open", "SPEC 4.10")
+    names = {e.replace("\\", "/") for e in entries}
+    if DISCLOSURE not in names:
+        check.skip("no disclosure.json")
+        return check
+    rel = DISCLOSURE
+    audit = load_json(root, rel)
+    if not isinstance(audit, dict):
+        check.skip("disclosure.json does not hold an object: json_parses "
+                   "reports what does not parse")
+        if audit is not None:
+            check.skipped = False
+            check.error("disclosure.json is not an object", rel)
+        return check
+
+    def sentence(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    folder = os.path.basename(os.path.abspath(root))
+    if folder.startswith("capsule_") and audit.get("capsule") != folder:
+        check.error("capsule is %r and the capsule is %s"
+                    % (audit.get("capsule"), folder), rel)
+    if audit.get("cleared_for") not in CLEARED_FOR:
+        check.error("cleared_for is %r, not one of %s"
+                    % (audit.get("cleared_for"), ", ".join(CLEARED_FOR)), rel)
+    cleared = audit.get("cleared")
+    if not isinstance(cleared, bool):
+        check.error("cleared is %r, not true or false" % (cleared,), rel)
+
+    listed = set()
+    artifacts = audit.get("artifacts")
+    if not isinstance(artifacts, list):
+        check.error("artifacts is not a list with one entry per file", rel)
+        artifacts = []
+    for i, entry in enumerate(artifacts):
+        path = entry.get("file") if isinstance(entry, dict) else None
+        if not isinstance(path, str):
+            check.error("artifacts[%d] names no file" % i, rel)
+            continue
+        if path in listed:
+            check.error("artifacts lists %s twice" % path, rel)
+        listed.add(path)
+        if path not in names or path == DISCLOSURE:
+            check.error("artifacts lists %s, which %s" % (
+                path, "is the audit itself" if path == DISCLOSURE
+                else "the capsule does not hold"), rel)
+            continue
+        recorded = entry.get("sha256")
+        if path == "manifest.json":
+            if recorded is not None:
+                check.error("artifacts gives manifest.json a sha256: the "
+                            "manifest is written after the audit and records "
+                            "it", rel)
+        elif not (isinstance(recorded, str) and SHA256_HEX.match(recorded)):
+            check.error("artifacts gives %s no sha256 of 64 lowercase hex "
+                        "digits" % path, rel)
+        elif not hash_matches(os.path.join(root, *path.split("/")), recorded):
+            check.error("%s is not the file that was audited: its sha256 is "
+                        "not the one recorded" % path, rel)
+        exposes = entry.get("exposes")
+        if not isinstance(exposes, dict):
+            check.error("artifacts: %s has no exposes object" % path, rel)
+            continue
+        for kind in sorted(exposes):
+            if kind not in EXPOSURES:
+                check.error("artifacts: %s exposes %r, not one of %s"
+                            % (path, kind, ", ".join(EXPOSURES)), rel)
+            elif exposes[kind] not in EXPOSED_HOW:
+                check.error("artifacts: %s exposes %s as %r, not stated or "
+                            "inferable" % (path, kind, exposes[kind]), rel)
+    for path in sorted(names - listed - {DISCLOSURE}):
+        check.error("%s is in the capsule and artifacts does not list it"
+                    % path, rel)
+
+    findings = audit.get("findings")
+    if not isinstance(findings, list):
+        check.error("findings is not a list; an audit that found nothing "
+                    "writes an empty one", rel)
+        findings = []
+    still_open = 0
+    for i, entry in enumerate(findings):
+        where = "findings[%d]" % i
+        if not isinstance(entry, dict):
+            check.error("%s is not an object" % where, rel)
+            continue
+        path, resolution = entry.get("file"), entry.get("resolution")
+        if entry.get("kind") not in EXPOSURES:
+            check.error("%s/kind is %r, not one of %s"
+                        % (where, entry.get("kind"), ", ".join(EXPOSURES)), rel)
+        if not sentence(entry.get("what")):
+            check.error("%s does not say what was found" % where, rel)
+        if resolution not in RESOLUTIONS:
+            check.error("%s/resolution is %r, not one of %s"
+                        % (where, resolution, ", ".join(RESOLUTIONS)), rel)
+        still_open += resolution == "open"
+        if resolution == "accepted" and not sentence(entry.get("reason")):
+            check.error("%s is accepted without a reason" % where, rel)
+        if not isinstance(path, str):
+            check.error("%s names no file" % where, rel)
+            continue
+        # A layer is its folder with the slash, and holds where a file
+        # of the capsule starts with it.
+        if path.endswith("/"):
+            held = any(n.startswith(path) for n in names)
+        else:
+            held = path in names
+        if resolution == "withheld" and held:
+            check.error("%s withholds %s, which is in the capsule"
+                        % (where, path), rel)
+        elif resolution != "withheld" and not held:
+            check.error("%s names %s, which the capsule does not hold"
+                        % (where, path), rel)
+    if cleared is True:
+        if still_open:
+            check.error("cleared is true with %d finding%s open"
+                        % (still_open, "" if still_open == 1 else "s"), rel)
+        if not sentence(audit.get("cleared_by")):
+            check.error("cleared without cleared_by, an alias or a role", rel)
+        if not (isinstance(audit.get("cleared_on"), str)
+                and ISO_DATE.match(audit["cleared_on"])):
+            check.error("cleared_on is %r, not a date as 2026-12-27"
+                        % (audit.get("cleared_on"),), rel)
+    return check
+
+
 CHECKS = [
     check_root,
     check_required_files,
@@ -4022,6 +4358,7 @@ CHECKS = [
     check_card_source,
     check_published_card,
     check_plane_formation,
+    check_plane_rows,
     check_formation_agrees,
     check_line_tables,
     check_point_values,
@@ -4037,6 +4374,7 @@ CHECKS = [
     check_transient_layers,
     check_mode_wavelength,
     check_convergence_residuals,
+    check_window_gate,
     check_layers_recorded,
     check_reference_block,
     check_dimensional_flags,
@@ -4047,6 +4385,7 @@ CHECKS = [
     check_publication_residue,
     check_punctuation,
     check_wall_topology,
+    check_disclosure,
 ]
 
 

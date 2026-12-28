@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Write LLM_point.properties for run_macro.java from a case specification (JSON).
+"""Write LLM_point.properties for run_macro.java from a build card (JSON).
 
 Usage: case_to_props.py SPEC.json --mesh k --mode prepare|run [--out FILE]
 
-Reads the case specification: k picks the member of solvers.starccm.mesh_family.base_size_over_D,
+Reads the build card: k picks the member of solvers.starccm.mesh_family.base_size_over_D,
 and the same block must give designed_for_re_range [low, high]. Writes LLM_point.properties (by
 default in the current directory). Python 3.8+, standard library only.
 """
@@ -150,8 +150,8 @@ def build(spec, k, mode):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Case specification -> " + PROPS_NAME)
-    ap.add_argument("spec", help="case specification (JSON)")
+    ap = argparse.ArgumentParser(description="Build card -> " + PROPS_NAME)
+    ap.add_argument("spec", help="build card (JSON)")
     ap.add_argument("--mesh", type=int, required=True, help="member k of the mesh family (0-based)")
     ap.add_argument("--mode", choices=("prepare", "run"), required=True)
     ap.add_argument("--out", default=PROPS_NAME, help="output file (default %s)" % PROPS_NAME)

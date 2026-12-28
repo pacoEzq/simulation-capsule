@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.28. Draft.**
+**Version 0.29. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -106,6 +106,12 @@ the others derive from: snapshots are rendered from the modes, so `_modes`.
 The layer goes after the precision and before the replica
 (`_ofm_modes_rep02`).
 
+The same holds for the audit of 4.10, which is one file and no folder. A
+published capsule that is given `disclosure.json` takes `_audited` until
+it is cleared and `_cleared` from then on. The suffix goes where a layer
+goes, after any layer the alias already names. A capsule first published
+with its audit needs no suffix: there is no other to tell it from.
+
 A suffix never reuses the letter of a parameter of the same alias. Where
 it would, the suffix is spelled out: `_mesh2` next to a Mach number `m2`,
 as a replica is always `_rep<nn>`.
@@ -123,8 +129,9 @@ set.
 **A solver code** is the short form of `environment.solver`, three
 lowercase letters. The table lists the codes defined so far; the product name
 is written as its vendor writes it, the same string `environment.solver`
-carries. A solver not listed here takes a code of the same shape, declared
-in the capsule's case card until the table catches up.
+carries. A solver not listed here takes a code of the same shape. Until the
+table catches up, the capsule says what the code stands for:
+`environment.solver` carries the product name.
 
 | `environment.solver` | code |
 |---|---|
@@ -208,8 +215,9 @@ written `null`, and the reason is said beside it.
 
 ### 3.3 Images
 
-PNG, 1024 px on the long edge. PNG files carry no text chunks: software, author and
-path metadata leak provenance and cost nothing to strip.
+PNG, 1024 px on the long edge. PNG files carry no text chunks, no `eXIf` and no
+`tIME`: software, author, path and date metadata leak provenance and cost
+nothing to strip.
 
 **Layout.** An image is three bands: the title on top, the field in the
 middle, the colorbar below. Nothing is drawn over the field: no title, no
@@ -568,7 +576,8 @@ file; a reader mirrors by the planes named here.
 
 A symmetry that suppresses the regime expected of the whole body does not
 change `regime_expected` (4.2.3). The run ends `converged` on the symmetric
-branch, `solver_regime_mismatch` is `true`, and `note` says that the fixed
+branch, `fixed_point_against_regime_expected` is `true`, and `note`
+says that the fixed
 point exists because the model cannot break the symmetry.
 
 **The Reynolds number** is `re` in `reference`, with the length scale it uses
@@ -773,9 +782,13 @@ in `-r8` is double precision, and without the suffix it is the mixed-precision
 default. `BuildEnv: clang20.1vc14.2-r8` is `double`, `BuildEnv: clang20.1` is
 `mixed`.
 
-`environment` absorbs `numerics`. Precision is a property of the build, not of the
-discretization, so it has one place, and a `numerics` block at the root is reported
-as a leftover.
+Precision is a property of the build, not of the discretization, so it has one
+place. The `numerics` block of before 0.4 held it, and is reported as a
+leftover. The `numerics` of 4.2, from 0.28 on, is another block: it says what
+a transient run was solved with, and holds no `precision`.
+
+The manifest may repeat the precision, in its `session` or its `adapter`.
+Where it does, it is the one `environment` declares.
 
 #### 4.2.2 Window statistics
 
@@ -982,7 +995,7 @@ which scalars owe their window. A time-accurate run, whose spans are in
 | `regime_expected` | `{ value, source, ref }`: the regime expected at this Reynolds number, `source` `declared` or `measured`, and the reference it comes from |
 | `status` | `converged`, `stationary`, `not_stationary` or `no_steady_state` |
 | `stop_reason` | one sentence, template below |
-| `solver_regime_mismatch` | `true` when the run converged to a fixed point and the expected regime is not steady; `null` when no regime is declared |
+| `fixed_point_against_regime_expected` | `true` when the run converged to a fixed point and the expected regime is not steady; `null` when no regime is declared. `solver_regime_mismatch` before 0.29 |
 | `iterations` | iterations run |
 | `discard_iterations` | initial iterations discarded before the first window |
 | `window_iterations` | length of one window |
@@ -1005,11 +1018,12 @@ Each entry of `quantities`, named after the scalar it gates (`cd`, `cp_base`):
 |-----|-------|
 | `window_means`, `window_sds` | mean and standard deviation of each closed window, in order |
 | `n_cycles_last` | signal cycles counted in the last window |
+| `n_cycles_gate` | the smaller of the cycle counts of the last two windows, the one the gate uses; absent where only one window closed |
 | `period_iterations_last` | `window_iterations` over `n_cycles_last` |
 | `drift_last` | last window mean minus the one before it |
-| `drift_over_se` | `drift_last` over the standard error of that difference |
+| `drift_over_se` | the absolute value of `drift_last` over the standard error of that difference, formed with `n_cycles_gate`, below |
 | `drift_over_mean` | the entry of the period only: `drift_last` over the mean period of the window |
-| `sd_log_ratio_over_tol` | absolute log ratio of the last two window standard deviations, over its tolerance |
+| `sd_log_ratio_over_tol` | absolute log ratio of the last two window standard deviations, over its tolerance, formed with `n_cycles_gate`, below |
 | `pass` | boolean, the entry met every gate |
 | `n_e` | optional: iterations per e-fold of the slowest decaying mode of the quantity |
 | `n_e_source` | with `n_e`: `residual`, `quantity` or `eigenvalue`, what the fit was made on; a residual fit need not be asymptotic and a quantity fit need not see the slowest mode, so the source travels with the number |
@@ -1034,13 +1048,24 @@ cycle under a steady solver has no fixed point to reach, so the run is not on it
 way to steady: it is not steady, and its published values are window statistics
 all the same.
 
-`solver_regime_mismatch` judges what the solver reached, not which solver
-was chosen. It is `true` when `status` is `converged` and `regime_expected`
+**The two ratios can be formed again.** The standard error of `drift_last` is
+the square root of the sum of the squares of the last two `window_sds` over
+`n_cycles_gate`, and `drift_over_se` is the absolute value of `drift_last`
+over it: `drift_last` keeps its sign, and the ratio has none. The tolerance
+of `sd_log_ratio_over_tol` is `k_sd` over the square root of
+`n_cycles_gate`. The count is not `n_cycles_last`: where the last window
+holds one cycle more than the one before it, a reader who takes that count
+does not arrive at the number written.
+
+`fixed_point_against_regime_expected` judges what the solver
+reached, not which solver was chosen. It is `true` when `status` is `converged` and `regime_expected`
 is not steady: a fixed point where the flow is expected to have none. It is
 not a comparison of `solver` and `regime_expected`. The reference sample
 pairs a steady solver with an expected periodic regime, ends
 `no_steady_state` and writes `false`, because the state it found agrees
-with the regime expected.
+with the regime expected. Before 0.29 the key was `solver_regime_mismatch`,
+a name that a reader of that same sample takes for the comparison it is
+not. The meaning has not changed.
 
 `converged` says the gate closed; `n_e` says how far from the fixed point it
 closed, and a run whose `n_e` is of the order of the whole run has not
@@ -1072,6 +1097,7 @@ Reached <max_iterations> iterations; <q> failed the stationarity gate in windows
 `n` is the smaller cycle count of the two windows. In the sd clause `x` is the raw
 absolute log ratio of the two standard deviations and `over tolerance` means above
 `k_sd` divided by the square root of `n`; it is not `sd_log_ratio_over_tol`.
+`n` is `n_cycles_gate`.
 In the drift/mean clause `x` is the absolute value of `drift_over_mean`;
 only the entry of the period fails on it.
 
@@ -1100,6 +1126,7 @@ capsule: `n_cycles_last` is the same number in every entry of `quantities`.
 A quantity that oscillates at another frequency, `cd` at twice that of `cl`
 behind a body shedding vortices, does not cut a window of its own. Its
 statistics are formed over the same window and inherit that count.
+`n_cycles_gate` is the count of one half, `n_periods // 2`.
 
 The period is gated with them. A periodic run has settled when its means,
 its amplitudes and its period have. The halves hold the same number of
@@ -1286,6 +1313,8 @@ How the values were formed is written `instantaneous at iteration <n>` or
 `instantaneous at tU/D <t>` or `time_mean over tU/D <a> to <b>`.
 How they were taken is written `values of the cell holding each node`,
 `values interpolated to the nodes` or `values at the solver's nodes`.
+
+The nodes a header says it returned are the rows of its table, one for each.
 
 **Nodes in the body.** A grid node inside the solid, or on its surface within
 1e-6 of the reference length, is absent: its row is omitted, not filled, and the
@@ -1670,7 +1699,7 @@ the manifest; a capsule that declares neither is read as built before 0.15,
 the first version to define the key. Where both declare one, they agree. A
 capsule that declares 0.23 or later carries a manifest.
 
-`body` repeats the `body` block of the case card (`card.json`, 4.11): the
+`body` repeats the `body` block of the extraction card (`card.json`, 4.11): the
 reference length, the velocity and the group of the case, and, in `regime`
 and `formation`, what the run was and how its values were formed. What
 `regime` and `formation` say is checked against `summary.json` (3.6). From
@@ -1681,13 +1710,25 @@ the run took, so that a reader can tell what repeating it takes. The last is
 `core_seconds` over the cells, the time steps and the inner iterations of
 the run.
 
+`case`, optional, says what the case was built from, for a reader who wants
+to build it again: `build_card`, the card a simulation is built from, which
+says what was meant to be simulated before any solver was told anything,
+and `builder`, the macro or the script that builds the case from it, each
+with the `url` of its repository, the `commit`, the `path` in it and the
+`sha256` of the file. Where the builder starts from something a reader
+cannot fetch, `builder.needs` says in one line what. Neither file is in the
+capsule: they are inputs (4.11), and the capsule repeats nothing of them.
+The build card is not the extraction card, which says what the capsule
+shows. The block says what was used. It does not say that the case has been
+built again from them.
+
 Macros are idempotent, fail loudly on missing preconditions, and never invent object
 names. Each script or macro in the chain declares the solver build it was verified
 against.
 
 A capsule with `modes/` or `snapshots/` records them in two more blocks
 of the manifest, one per folder, keyed by the folder name. Each block holds
-`card`, the block of the case card that asked for the layer, copied as it
+`card`, the block of the extraction card that asked for the layer, copied as it
 was, and `files`, one entry per file with its path inside the capsule,
 `file`, and its `sha256`. Every image entry also carries its `colorbar` as
 3.3 asks for it: the range and the colormap, and `signed` and `levels`
@@ -2004,10 +2045,73 @@ a hundred.
 
 ### 4.10 `disclosure.json` (provisional)
 
-The audit: which artifacts are present, what each exposes, and what is cleared to
-leave the building.
+The audit: what each file of the capsule exposes, and whether the capsule is
+cleared to leave, and for whom. Optional. A capsule is small enough for a
+person to read whole before sending it, and this file is the record of that
+reading.
 
-Specified in Part 10.
+A capsule exposes five kinds of thing, each `stated`, read or seen directly,
+or `inferable`, reached by a calculation or with a datum from outside that
+the auditor knows how to use:
+
+| Kind | What it is |
+|------|------------|
+| `geometry` | the shape: dimensions, ratios, silhouette, section |
+| `operating_point` | the conditions with a dimension: velocity, properties, flow rates |
+| `method` | how it was computed: models, mesh, settings, stopping rule |
+| `performance` | what the case delivers: coefficients, loads, the topology of the flow |
+| `provenance` | who, where, when and with what: dates, machines, paths, internal names, a commit |
+
+```json
+{
+  "capsule": "capsule_ahmed25_re1e6_audited",
+  "cleared_for": "public",
+  "cleared": false,
+  "artifacts": [
+    { "file": "summary.json", "sha256": "<64 hex>",
+      "exposes": { "geometry": "stated", "performance": "stated" } },
+    { "file": "manifest.json", "exposes": { "provenance": "stated" } }
+  ],
+  "findings": [
+    { "file": "views/view_limit_cycle_diff.png", "kind": "provenance",
+      "what": "tIME chunk with a date", "resolution": "open" }
+  ]
+}
+```
+
+- `capsule`: the name of the capsule, whole.
+- `cleared_for`: whom it is sent to, `internal`, `under_agreement` or
+  `public`. A capsule may be cleared for one and not for another, and the
+  file declares one.
+- `artifacts`: every file of the capsule but `disclosure.json` itself, each
+  with its `sha256` and what it `exposes`. The clearance holds for those
+  bytes and for no others.
+- `findings`: what the auditor points at, one entry each, an empty list
+  where there is nothing. `file` is a file of the capsule, or a layer,
+  written as its folder with the slash (`views/`), where the finding holds
+  for every file in it. `kind` is one of the five. `resolution` is `open`;
+  `removed`; `accepted`, with a `reason`; or `withheld`, when the file or
+  the layer does not travel.
+- `cleared`: `true` only with no finding `open`, and then with `cleared_by`,
+  an alias or a role and never a person's name, and `cleared_on`, a date.
+
+`what` names the kind of thing found and where, never its value: "a tIME
+chunk with a date", not the date. The audit travels with the capsule, and a
+finding that repeats what was removed puts it back.
+
+A key that is absent from `exposes` means that this audit found nothing of
+that kind in the file, not that there is nothing. `disclosure.json` records
+an audit. It is not a proof.
+
+**The order of writing.** The layers first, then `disclosure.json`, then
+`manifest.json`, which records the audit as it records any file. The audit
+lists the manifest without a `sha256`, the one entry that has none, because
+the manifest does not exist yet. So the clearance does not bind the bytes of
+the manifest: who changes it later leaves the clearance standing.
+
+A capsule built to any version may carry the file, and it is checked
+wherever it is there. The check reads form. Whether an exposure is
+acceptable is decided by the person who clears it.
 
 ### 4.11 The package (provisional)
 
@@ -2026,7 +2130,7 @@ The package holds:
   `chain`, the code files that ran, each with its own hash. A step whose
   command was not kept says so and gives none. A list of `steps`, each with
   its order, input, output and command, is recommended, not required.
-- `card.json`: the case card, with `card_source` (below).
+- `card.json`: the extraction card, with `card_source` (below).
 - `probe.txt`: the output of the batch probe, when the card was proposed
   from it. It is an input, like `setup.txt`, and does not enter the capsule.
 - `setup.txt`: as 4.1 asks for it. An input table the solver reads (a
@@ -2127,9 +2231,10 @@ Hand the whole capsule to a frontier model in a fresh conversation, ask a fixed 
 of questions, and grade every answer against the files. This catches defects human
 review misses. The records in `probes/` cover Parts 1 to 6b and list fourteen
 defects found this way and not by the author, five of them in the Part 6b pair
-alone.
+alone. The records there came before the list below, and each carries the
+questions it asked.
 
-**The questions.** The set is this one. The first ten are asked of any field
+**The questions.** The set is this one. The first eleven are asked of any field
 solved on a mesh; a profile adds its own.
 
 1. By which version of this specification, and which profile, is it read?
@@ -2148,17 +2253,19 @@ solved on a mesh; a profile adds its own.
 9. What does each image show, and on what scale? (`views/`)
 10. What built the capsule, and are its files as they left it?
     (`manifest.json`)
+11. What does the capsule expose, and was it cleared to leave, for whom?
+    (`disclosure.json`)
 
 The profile `fluids` adds six:
 
-11. At which Reynolds number, and which regime was expected? (`reference.re`,
+12. At which Reynolds number, and which regime was expected? (`reference.re`,
     `regime_expected`)
-12. Which force does the body take, and how is it split between pressure and
+13. Which force does the body take, and how is it split between pressure and
     friction? (`forces`)
-13. Is mass conserved? (`mass`)
-14. How is the pressure on the body? (`pressure`)
-15. How is the wake? (`wake`, `planes/`)
-16. Where the flow changes in time: with which frequency, amplitude and time
+14. Is mass conserved? (`mass`)
+15. How is the pressure on the body? (`pressure`)
+16. How is the wake? (`wake`, `planes/`)
+17. Where the flow changes in time: with which frequency, amplitude and time
     step? (`temporal`, `signals/`, `time_step`)
 
 A rule of this specification serves one of these questions, and a rule that
@@ -2187,9 +2294,11 @@ instants a capsule is read at are declared and its expected values are the
 differences they say (4.2), whether a spectrum in space adds up to the
 kinetic energy of its instant (4.9.4), whether the `energy` block agrees
 with itself, whether a transient run says when it ended, what it was solved
-with and what it cost (4.2, 4.8) and the rules of
-section 3. It does
-not read
+with and what it cost (4.2, 4.8), whether the gate of a run judged by its
+windows says what its numbers give (4.2.3), whether a plane holds the nodes
+its header says it returned (4.3), whether an audit lists every file as it
+is and clears nothing that is open (4.10) and the rules of
+section 3. It does not read
 archives, so run it on the expanded directory.
 
 It checks form, not plausibility. `pressure.cp_stagnation` in
@@ -2234,6 +2343,7 @@ case before anything is corrected.
 | 0.26 | In `wall_topology`, `tau_over_max` is the mean over the mesh faces that meet at the point, and a count with cancelled pairs is read again (4.5.1). The `window` and `temporal` blocks of a periodic run state their span once (4.2.2). |
 | 0.27 | What the manifest says about how the values were formed is checked against `summary.json` (3.6, 4.8). A `courant_definition` that begins `UNRESOLVED` is read as missing (4.2). The minimum of section 2 names the manifest. |
 | 0.28 | A run is read at instants declared before it runs, a scalar may carry the value of a source beside it, and a box periodic in three directions may carry its spectrum in space (4.2, 4.9.4). The profile `fluids` names the quantities of a box with no body; a transient run says what it was solved with and what it cost (4.2, 4.8). A transient run without `signals/` is asked for `time_step`, and `time_step` says how many steps a run took and when it ended (4.2). The Reynolds number is `reference.re`; an extreme says where it was read; `mesh.wall.edge_layers` and `time_mean_check` (4.2). A `stop_reason` names every quantity that failed (4.2.3), and section 5 lists the questions a capsule answers. |
+| 0.29 | `disclosure.json`, the audit of what a capsule exposes, is specified (4.10), and an audited capsule has a suffix (2.1). The gate of a run judged by its windows can be formed again: `n_cycles_gate` and the two formulas; `fixed_point_against_regime_expected` takes the place of `solver_regime_mismatch` (4.2.3). `case` cites the build card and the builder of a case (4.8). No `tIME` in a PNG (3.3). The `numerics` that 0.28 asks for is no longer reported as a leftover (4.2.1). |
 
 ### 0.3 → 0.4
 
@@ -2821,3 +2931,53 @@ case before anything is corrected.
   No capsule in either folder changes its result, with or without
   `--strict`. `check_capsule.py` 1.29 declares 0.28 and runs forty-five
   checks.
+
+### 0.28 → 0.29
+
+- 4.10: `disclosure.json`. New check `disclosure`: the audit lists every
+  file but itself, once, with the sha256 it has, and `manifest.json` with
+  none; the words of `cleared_for`, `exposes`, `kind` and `resolution` are
+  the ones defined; `accepted` has its `reason`; a finding names a file of
+  the capsule or a layer, its folder with the slash, that holds one; a file
+  or a layer `withheld` is not there; and `cleared` is true only with
+  nothing open, with `cleared_by` and `cleared_on`. The file is optional
+  and its form is an error at any declared version, because a clearance
+  that is wrong must not pass.
+- 4.2.3: `n_cycles_gate`, and the formula of the two ratios. Two published
+  cubes, at Re 600 and 3000, give a `drift_over_se` that `n_cycles_last`
+  does not reproduce: the window before the last held one cycle less. New
+  check `window_gate`: `drift_over_se` and `sd_log_ratio_over_tol` are formed
+  again from the entry, to half of what one cycle would move them, and a
+  negative `drift_over_se` is reported, because it is an absolute value;
+  `windows_closed` is the number of windows listed; `status` and
+  `stop_reason` agree with every `pass`.
+- 4.2.3: `solver_regime_mismatch` is
+  `fixed_point_against_regime_expected`. The old name says that a solver
+  does not suit a regime, and the key says something else; the new one
+  names the key it is compared with. The value is checked against `status`
+  and `regime_expected`.
+- 4.2.1: 0.28 defined `numerics` for a transient run and left standing the
+  rule of 0.4 that reports a block of that name. The validator asked for the
+  block in one check and warned of it in another, and no transient capsule
+  that declares 0.28 could pass `--strict`. None had been published. The
+  leftover is now the block that carries `precision`, or any `numerics` in a
+  capsule that declares a version before 0.28 or none.
+- 4.2.1: `precision` in the `session` or the `adapter` of the manifest is the
+  one of `environment`.
+- 4.3: new check `plane_rows`: the nodes a header says it returned are the
+  rows of the table.
+- 4.8: `case`, optional. An entry carries its four fields. What 0.28 called
+  the case card is the extraction card; `card.json` keeps its name in the
+  package. The page beside an example, `<capsule_name>.md`, is not a card,
+  and a solver code not yet in the table of 2.1 is told by
+  `environment.solver`.
+- 3.3: a `tIME` chunk is reported.
+- 5: a question more, the eleventh. The six of the profile `fluids` move one
+  place.
+- Compatibility: but for `disclosure`, what 0.29 adds counts where the
+  declared version is 0.29 or later (4.8); below it the checks report as
+  information. `views/view_limit_cycle_diff.png` of the Ahmed capsule carries
+  a `tIME`, and the capsules judged by windows have no `n_cycles_gate`. No
+  capsule in `examples/` or `examples/as-published/` changes its result, with
+  or without `--strict`. `check_capsule.py` 1.30 declares 0.29 and runs
+  forty-eight checks.
