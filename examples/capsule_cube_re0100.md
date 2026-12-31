@@ -38,10 +38,10 @@ Read 1.068 as the stagnation value of this capsule.
   a lightness-monotonic map.
 - **The capsule declares no domain extents.** The comparison with the literature
   needed them (10D by 10D, inlet 5D upstream, inherited from Part 3) and had to
-  take them from Part 3. Against that literature the drag, 1.342, sits 34% above
-  Khan et al. (2020) and 9% above the Haider and Levenspiel cube correlation; a
-  lateral probe rules out the lateral walls, and the inlet distance and the
-  reference itself remain open (see [docs/side-runs/cube-literature-anchors](../docs/side-runs/cube-literature-anchors/README.md)).
+  take them from Part 3. Against that literature the drag, 1.342, sits 2% above
+  the DNS of Meng et al. (2021), 3% below the Haider and Levenspiel cube
+  correlation once converted to the side of the cube, and 34% above Khan et al.
+  (2020), who are the outlier (see [docs/side-runs/cube-literature-anchors](../docs/side-runs/cube-literature-anchors/README.md)).
 
 ## Side Runs
 
