@@ -13,6 +13,8 @@ manifest or none with that key, the validator reads it as built before 0.15.
 | Capsule | Declares |
 |---------|----------|
 | [`capsule_ahmed25_re1e6`](capsule_ahmed25_re1e6.md) | none |
+| [`capsule_ahmed25_re1e6_audited`](capsule_ahmed25_re1e6_audited.md) | none |
+| [`capsule_ahmed25_re1e6_cleared`](capsule_ahmed25_re1e6_cleared.md) | none |
 | [`capsule_cube_re0100`](capsule_cube_re0100.md) | 0.4 |
 | [`capsule_cube_re0100_acu`](capsule_cube_re0100_acu.md) | 0.18 |
 | [`capsule_cube_re0300`](capsule_cube_re0300.md) | 0.4 |
@@ -73,12 +75,15 @@ Each name opens the capsule's page, which links to its files.
 | [`capsule_cube_re3000`](capsule_cube_re3000.md) | Cube, Re 3000, laminar | `+ diff.json`, `diff/` | Part 7 | [7b](../probes/part-7b_cube_re0100_re3000.md), [7c](../probes/part-7c_cube_re0100_re3000.md) |
 | [`capsule_cylinder_re0100`](capsule_cylinder_re0100.md) | Cylinder, Re 100, laminar, 2D, unsteady | `+ signals/` | Part 8 | [8a](../probes/part-8a_cylinder_re0100.md), [8b](../probes/part-8b_cylinder_re0100.md) |
 | [`capsule_cylinder_re0100_modes`](capsule_cylinder_re0100_modes.md) | The same cylinder and the same run | `+ modes/`, `snapshots/` | Part 9a | [9a](../probes/part-9a_cylinder_re0100_modes.md) |
+| [`capsule_ahmed25_re1e6_audited`](capsule_ahmed25_re1e6_audited.md) | The Ahmed body of Part 6, audited | `+ disclosure.json` | Part 10a | none |
+| [`capsule_ahmed25_re1e6_cleared`](capsule_ahmed25_re1e6_cleared.md) | The same capsule, sanitized and cleared | `+ disclosure.json` | Part 10b | none |
 
 Read down the table and the format assembles itself: scalars, then sections, then a
 volume sample, then named features, then curated views, then a comparison
 between two of them, then a sweep that one chain built point by point, then a
 run whose time is folded into one cycle and a spectrum, then the same run split
-into modes.
+into modes, then a capsule audited for what it exposes and the same capsule
+cleared to leave.
 
 Each directory here is the current copy of its capsule. The capsule exactly as
 its post shipped it is kept, frozen, under

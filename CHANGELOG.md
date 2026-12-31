@@ -2,6 +2,12 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
+## Since 0.29 (on main)
+
+### `tools/audit_capsule.py`, and the Ahmed body audited and cleared (2026-12-31)
+
+`tools/audit_capsule.py` does what 4.10 describes. `audit` lists what each file of a capsule exposes and what nobody has decided to send, `resolve` records a person's decision on a finding, `sanitize` writes a copy without the accidental exposure, `clear` signs the clearance and refuses while a finding is open, and `check` holds `disclosure.json` against the files it clears. `examples/capsule_ahmed25_re1e6_audited` is the capsule of Part 6 with its audit, 12 findings and all of them open; `examples/capsule_ahmed25_re1e6_cleared` is the same capsule after the decisions, 7 removed and 5 accepted with a reason. `tools/test_audit_capsule.py` rebuilds both byte for byte and runs in CI. They are the capsules of Parts 10a and 10b.
+
 ## 0.29 (2026-12-28)
 
 ### What a capsule exposes

@@ -84,6 +84,26 @@ counted.
 | **Total** | | **51,000** | **55,000** | **55,000** | **55,000** | **55,000** | **58,000** | **86,000** |
 | Share of a 95,000 token budget | | 53% | 58% | 58% | 58% | 58% | 61% | 90% |
 
+### Part 10
+
+`capsule_ahmed25_re1e6_audited` and `capsule_ahmed25_re1e6_cleared`: the Ahmed
+body capsule of Part 6 with its `disclosure.json`, before and after a person
+decided on the findings. Measured on 2026-12-31 with the same tool, LF endings.
+
+| Artifact | Part | ahmed25_re1e6_audited | ahmed25_re1e6_cleared |
+|---|---|---|---|
+| `setup.txt` | T1 | 15,490 | 15,488 |
+| `summary.json` | T2 | 1,706 | 1,685 |
+| `views/` | T6 | 6,000 | 6,000 |
+| `disclosure.json` | T10 | 1,936 | 2,137 |
+| Text, at measured rates | | 19,132 | 19,310 |
+| Images, at 1,000 each | | 6,000 | 6,000 |
+| **Total** | | **25,000** | **25,000** |
+| Share of a 95,000 token budget | | 26% | 27% |
+
+The audit adds 1,936 tokens to the 23,196 of the capsule it reads, and 2,137 once
+every finding carries its resolution. Neither was counted with `count_tokens`.
+
 ### Against the count
 
 Counted with `count_tokens` and `claude-fable-5-2` on 2026-11-30, on the

@@ -94,6 +94,26 @@ whole file, and how many images you saw. Of a file you do not have whole,
 say that you have not read it, not that the capsule lacks it.
 ```
 
+## Disclosure audit
+
+| Script | Does |
+|--------|------|
+| `audit_capsule.py` | lists what each file of a capsule exposes, records a person's decision on every finding in `disclosure.json`, writes a sanitized copy and checks the record against the files it clears ([SPEC 4.10](../SPEC.md)) |
+| `test_audit_capsule.py` | proves that the audit and the chain of Part 10b give back the two Ahmed body capsules of `examples/` byte for byte, and that every failure and every refusal fires once |
+
+`audit_capsule.py` needs only the standard library and no solver. It has five
+commands: `audit` lists the findings, and with `--write` leaves `disclosure.json`
+in the capsule; `resolve` records a decision; `sanitize` writes a copy without the
+accidental exposure and never edits its source; `clear` signs the clearance and
+refuses while a finding is open; `check` holds `disclosure.json` against the files
+it clears. A finding names the kind of thing found and where, never its value.
+
+```bash
+python audit_capsule.py audit ../examples/capsule_ahmed25_re1e6
+python audit_capsule.py check ../examples/capsule_ahmed25_re1e6_cleared
+python test_audit_capsule.py --fixtures ../examples
+```
+
 ## Diagnostics
 
 These write nothing. They answer a question about a case or a method when the

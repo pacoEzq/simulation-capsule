@@ -1,0 +1,151 @@
+{
+  "capsule": "capsule_ahmed25_re1e6_audited",
+  "cleared_for": "public",
+  "cleared": false,
+  "artifacts": [
+    {
+      "file": "setup.txt",
+      "sha256": "a8b8ed1e23ced59ebb7208d9d8b79cb044d327460d3a4189a108c50c6d133c21",
+      "exposes": {
+        "geometry": "inferable",
+        "operating_point": "stated",
+        "method": "stated",
+        "provenance": "stated"
+      }
+    },
+    {
+      "file": "summary.json",
+      "sha256": "7c6d5edb751da8fa401fddfb0069f5271df49b9d2b99e3b5a55c5847044c9f4f",
+      "exposes": {
+        "operating_point": "stated",
+        "method": "stated",
+        "performance": "stated",
+        "provenance": "stated",
+        "geometry": "stated"
+      }
+    },
+    {
+      "file": "views/view_cpillar_symmetry.png",
+      "sha256": "1ee9c7111576f8f25744fa139acc366dfa6cb0ffd9395fa5899ac852581077cf",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_floor_footprint.png",
+      "sha256": "3613aaa5f429042837ef7ae4d1a6d9bf64daf194fa304a05abe78b5c7fdfc370",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_limit_cycle_a.png",
+      "sha256": "99577ea949ece510d02b941f7cc63869fbe2f13e1a21b48c029d79171af4669e",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_limit_cycle_diff.png",
+      "sha256": "23b8c57bf6b603218b4430e1697f537cf7e1884f7f0a7b370c90650163acbdb6",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated",
+        "provenance": "stated"
+      }
+    },
+    {
+      "file": "views/view_slant_separation.png",
+      "sha256": "09d68d9d1bc877bb8d537b0be1c1f82f168ed9eb13bd2bb2529c257c97cf8d96",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_wake_topology.png",
+      "sha256": "756e3bdaa15c3c864967f47bce545d59d8cea3e96597799cfed2b5cda20693c7",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 7: a date",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 9: session key File size",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 10: session key Number of Partitions",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 11: session key Number of Restored Partitions",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 15: session key MPI Version",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "operating_point",
+      "what": "46 values with units",
+      "resolution": "open"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "28 object names given by the author",
+      "resolution": "open"
+    },
+    {
+      "file": "summary.json",
+      "kind": "provenance",
+      "what": "line 80 names the computing environment",
+      "resolution": "open"
+    },
+    {
+      "file": "summary.json",
+      "kind": "geometry",
+      "what": "geometry block states 6 proportions of the body: width_W, height_H, ground_clearance, front_radius, slant_length, slant_angle_deg",
+      "resolution": "open"
+    },
+    {
+      "file": "summary.json",
+      "kind": "operating_point",
+      "what": "reference block carries 4 dimensional values: length_L_m, velocity_U_m_per_s, density_rho_kg_per_m3, viscosity_mu_pa_s",
+      "resolution": "open"
+    },
+    {
+      "file": "views/view_limit_cycle_diff.png",
+      "kind": "provenance",
+      "what": "a tIME chunk with a date",
+      "resolution": "open"
+    },
+    {
+      "file": "views/",
+      "kind": "geometry",
+      "what": "6 images show the body or its section",
+      "resolution": "open"
+    }
+  ]
+}

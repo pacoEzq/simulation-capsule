@@ -31,6 +31,10 @@ jobs:
           python3 tools/test_wall_topology.py
       - name: Self test the pack and the read receipt
         run: python3 tools/test_capsule_pack.py
+      # The audit has to give back the two Ahmed body capsules of Part 10
+      # byte for byte, and every failure it can report has to fire once.
+      - name: Self test the disclosure audit
+        run: python3 tools/test_audit_capsule.py --fixtures examples
       # The mirror measurement has to reproduce its own synthetic cases, the
       # 501 860 cell size run included, before its figures go into a capsule.
       - name: Self test the mirror measurement

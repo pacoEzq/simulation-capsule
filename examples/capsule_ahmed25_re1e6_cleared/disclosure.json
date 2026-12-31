@@ -1,0 +1,157 @@
+{
+  "capsule": "capsule_ahmed25_re1e6_cleared",
+  "cleared_for": "public",
+  "cleared": true,
+  "cleared_by": "pacoEzq",
+  "cleared_on": "2026-12-27",
+  "artifacts": [
+    {
+      "file": "setup.txt",
+      "sha256": "2b324e41d960b5027fcd775d1e9e3f6a332478d797e47ae3dd722cf0a391f082",
+      "exposes": {
+        "geometry": "inferable",
+        "operating_point": "stated",
+        "method": "stated",
+        "provenance": "stated"
+      }
+    },
+    {
+      "file": "summary.json",
+      "sha256": "91a9748da78a1aa69bb5703b638a30b2d8901c44ea4627825b59db18e81151ac",
+      "exposes": {
+        "operating_point": "stated",
+        "method": "stated",
+        "performance": "stated",
+        "provenance": "stated",
+        "geometry": "stated"
+      }
+    },
+    {
+      "file": "views/view_cpillar_symmetry.png",
+      "sha256": "1ee9c7111576f8f25744fa139acc366dfa6cb0ffd9395fa5899ac852581077cf",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_floor_footprint.png",
+      "sha256": "3613aaa5f429042837ef7ae4d1a6d9bf64daf194fa304a05abe78b5c7fdfc370",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_limit_cycle_a.png",
+      "sha256": "99577ea949ece510d02b941f7cc63869fbe2f13e1a21b48c029d79171af4669e",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_limit_cycle_diff.png",
+      "sha256": "e6949f6eacedf46144b15bdefd52f3cd9c7467d19d4373a34af48f8323bdc703",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_slant_separation.png",
+      "sha256": "09d68d9d1bc877bb8d537b0be1c1f82f168ed9eb13bd2bb2529c257c97cf8d96",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    },
+    {
+      "file": "views/view_wake_topology.png",
+      "sha256": "756e3bdaa15c3c864967f47bce545d59d8cea3e96597799cfed2b5cda20693c7",
+      "exposes": {
+        "geometry": "stated",
+        "performance": "stated"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "file": "setup.txt",
+      "kind": "operating_point",
+      "what": "46 values with units",
+      "resolution": "accepted",
+      "reason": "values follow from unit references and state no physical operating point"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "28 object names given by the author",
+      "resolution": "accepted",
+      "reason": "names describe a public reference case; none is internal"
+    },
+    {
+      "file": "summary.json",
+      "kind": "geometry",
+      "what": "geometry block states 6 proportions of the body: width_W, height_H, ground_clearance, front_radius, slant_length, slant_angle_deg",
+      "resolution": "accepted",
+      "reason": "public reference geometry: the Ahmed body"
+    },
+    {
+      "file": "summary.json",
+      "kind": "operating_point",
+      "what": "reference block carries 4 dimensional values: length_L_m, velocity_U_m_per_s, density_rho_kg_per_m3, viscosity_mu_pa_s",
+      "resolution": "accepted",
+      "reason": "unit reference values; the case was run nondimensional"
+    },
+    {
+      "file": "views/",
+      "kind": "geometry",
+      "what": "6 images show the body or its section",
+      "resolution": "accepted",
+      "reason": "public reference geometry: the Ahmed body"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 7: a date",
+      "resolution": "removed"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 9: session key File size",
+      "resolution": "removed"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 10: session key Number of Partitions",
+      "resolution": "removed"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 11: session key Number of Restored Partitions",
+      "resolution": "removed"
+    },
+    {
+      "file": "setup.txt",
+      "kind": "provenance",
+      "what": "line 15: session key MPI Version",
+      "resolution": "removed"
+    },
+    {
+      "file": "summary.json",
+      "kind": "provenance",
+      "what": "line 80 names the computing environment",
+      "resolution": "removed"
+    },
+    {
+      "file": "views/view_limit_cycle_diff.png",
+      "kind": "provenance",
+      "what": "a tIME chunk with a date",
+      "resolution": "removed"
+    }
+  ]
+}
