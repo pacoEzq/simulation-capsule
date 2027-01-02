@@ -492,6 +492,31 @@ def declare(version):
     return edit
 
 
+def edit_manifest(change, declared=None):
+    """Apply change(manifest) to manifest.json, and declare a version."""
+    def edit(root):
+        mpath = os.path.join(root, "manifest.json")
+        with open(mpath, encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        if declared is not None:
+            manifest["spec_version"] = declared
+        if change is not None:
+            change(manifest)
+        with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(manifest, fh, indent=2)
+            fh.write("\n")
+    return edit
+
+
+def bar_drawn(manifest):
+    """The first colorbar of the AcuSolve cube, named as it is drawn."""
+    manifest["planes"][0]["png"]["recipe"]["field"] = "u/U"
+
+
+def bar_unnamed(manifest):
+    del manifest["planes"][0]["png"]["recipe"]["field"]
+
+
 def build_wall_bad(root):
     """A wall_topology block (4.5.1) whose index_sum disagrees with its
     points: one node, one saddle, index_sum 2."""
@@ -1897,8 +1922,11 @@ def main():
         audit_bad = build_audited(
             os.path.join(workspace, "capsule_audit_bad"),
             lambda doc: doc.update(cleared=True))
+        bar_bad = os.path.join(workspace, "capsule_bar_bad")
+        build_from_example(bar_bad, "capsule_cube_re0300_acu",
+                           edit_manifest(bar_drawn, "0.30"))
         fired = set()
-        for root in (jet_bad, torture, anchorless, blind, badname, legacy,
+        for root in (bar_bad, jet_bad, torture, anchorless, blind, badname, legacy,
                      undeclared, promised, instrument, bad_sign,
                      bad_colormap, environment, bad_hash, windowed_bad,
                      view_blank, notation_bare, transient_bad, v015_bad,
@@ -3209,6 +3237,61 @@ def main():
         else:
             print("PASS  plane_rows: a header that says eight nodes fewer "
                   "than the table holds warns at 0.29, information at 0.28")
+
+        # 3.3 since 0.30: every image with a colorbar names its field.
+        def bars(name, example, declared, change=None):
+            root = os.path.join(workspace, name)
+            build_from_example(root, example,
+                               edit_manifest(change, declared))
+            return only(root, check_capsule.check_colorbar_field)
+
+        def plane(value):
+            def change(manifest):
+                manifest["planes"][0]["png"]["recipe"]["field"] = value
+            return change
+
+        def view(value, recipe=None):
+            def change(manifest):
+                entry = manifest["views"][0]
+                for holder, name in ((entry, value),
+                                     (entry["recipe"], recipe)):
+                    if name is None:
+                        holder.pop("field", None)
+                    else:
+                        holder["field"] = name
+            return change
+        acu = "capsule_cube_re0300_acu"
+        other = "vorticity_L_over_U"
+        cases = [(None, []),                       # as published
+                 (plane("u/U"), ["no column"]),
+                 (plane(other), ["no column"]),    # a key, not of its table
+                 (view("CP", "CP"), ["the name of the column"]),
+                 (view(other, other), []),         # a field with no table
+                 (view("cp", other), ["two fields"]),
+                 (view(None, "cp"), []),           # one entry is enough
+                 (view(None, None), ["no field"])]
+        got = []
+        for i, (change, words) in enumerate(cases):
+            found = bars("capsule_bar_%d" % i, acu, "0.30", change)
+            got.append([s for s, _ in found] == [check_capsule.WARN]
+                       * len(words) and all(word in m for word, (_, m)
+                                            in zip(words, found)))
+        old = [s for s, _ in bars("capsule_bar_old", acu, "0.29",
+                                  plane("u/U"))]
+        naca = bars("capsule_bar_naca", "capsule_naca0012_aoa5_xtr", "0.30")
+        keys = [m for s, m in naca if s == check_capsule.WARN]
+        if not all(got) or old != [check_capsule.INFO] or len(keys) != 1 \
+                or "'Pressure Coefficient', not a key" not in keys[0]:
+            failures.append("colorbar_field: of eight manifests of the "
+                            "AcuSolve cube these gave their verdict: %s; "
+                            "u/U at 0.29: %s; the NACA with no table: %s"
+                            % (got, old, naca))
+        else:
+            print("PASS  colorbar_field: a column of the table beside the "
+                  "image, a key with no table, and one entry of two pass; "
+                  "u/U, a key of another table, CP for cp, two fields and "
+                  "no field warn at 0.30; u/U is information at 0.29; "
+                  "Pressure Coefficient is not a key")
 
         # 4.10 since 0.29: form is an error at any declared version.
         def audit(name, change=None, touch=None, declared=None):

@@ -1,6 +1,6 @@
 # Simulation Capsule specification
 
-**Version 0.29. Draft.**
+**Version 0.30. Draft.**
 
 This document defines what a Simulation Capsule contains and how its parts are
 named, so that a capsule built from one solver and one case is legible to a model
@@ -240,7 +240,16 @@ the colorbar label and its tick values at 20 px, and no text at less than
 18 px. A title that does not fit is broken into lines, at most four; it is
 never set smaller to fit. The colorbar is labelled with the key of the field
 as the CSV of the same layer names it, never with a name internal to the
-chain.
+chain. `manifest.json` writes that key as `field` beside the `colorbar`,
+once for each image: where several entries describe the same image one of
+them is enough, and two that carry it agree. Where a table stands beside the
+image under the same name, as a plane and its CSV do, `field` is one of its
+columns. An image with no table of its own, such as a view, still writes a
+key, in letters, digits and underscores and not the name the solver gives
+the field; where a table of the capsule holds that field, the key is the
+name of its column. The label drawn
+on the image is not declared a second time: it is in the image, and
+`tools/read_colorbar_label.py` reads it there and compares it with `field`.
 
 **Background.** The background is a neutral grey that no colour of the
 colorbar can be taken for: its CIEDE2000 distance to every colour of the bar
@@ -308,7 +317,10 @@ is symmetric, `-a` to `+a`, so zero sits at the middle of the bar, and the
 title says so (`signed, zero at mid-scale`). A diverging map gives `+a` and
 `-a` the same lightness, and a reader that takes lightness as magnitude loses
 the sign. `manifest.json` marks its colorbar `"signed": true` next to the
-range.
+range. A velocity component across the stream is a signed field, and so is
+every component in a box with no stream. The component along the stream is
+not, because it is read against the value of the stream and not against
+zero, and neither is a magnitude.
 
 A signed field drawn in discrete levels uses an odd number of them, so
 that zero falls inside the middle level. With an even number zero is the
@@ -678,7 +690,10 @@ instantaneous fields, says so in `recirculation_length_D_definition`.
 **Expected values.** Where an accepted result exists for a scalar, the
 capsule may carry it beside the scalar as `<name>_expected { value, ref,
 difference }`, the form `regime_expected` has (4.2.3). `value` is the number
-as its source gives it, in the nondimensional form of the key. `ref` names
+as its source gives it, in the nondimensional form of the key. Where the
+source forms it with other reference quantities, `value` is converted to
+those of the key, and `ref` gives the number as the source states it, the
+equation or table it came from, and the conversion. `ref` names
 the source so that a reader can find it, a DOI or the file it was read from
 with its sha256, and says in a few words what kind of result it is.
 `difference` is the scalar minus `value`. The chain that builds the capsule
@@ -1038,6 +1053,10 @@ Each entry of `residuals`, named after the residual in the solver's own terms
 | `value` | the residual at the last iteration |
 | `tolerance` | the bound the solver compared it against, after any factor the solver applies to the tolerance it was given; absent when the residual was reported and not gated |
 
+A program that drives the solver to its fixed point adds its own,
+`fixed_point_residual`: the change of the state over one application of the
+map, with the map, the norm and the scale in `residual_basis`.
+
 `status` is `converged` when the run reached a fixed point and its values are
 single values; `stationary` when every entry of `quantities` passes and the
 published values are window statistics (4.2.2); `not_stationary` when some entry
@@ -1055,7 +1074,10 @@ over it: `drift_last` keeps its sign, and the ratio has none. The tolerance
 of `sd_log_ratio_over_tol` is `k_sd` over the square root of
 `n_cycles_gate`. The count is not `n_cycles_last`: where the last window
 holds one cycle more than the one before it, a reader who takes that count
-does not arrive at the number written.
+does not arrive at the number written. The standard error takes the cycles
+as independent. Where the signal carries a mode slower than the window, the
+window means move together, and the ratio can be wrong by several times in
+either direction.
 
 `fixed_point_against_regime_expected` judges what the solver
 reached, not which solver was chosen. It is `true` when `status` is `converged` and `regime_expected`
@@ -1732,7 +1754,9 @@ of the manifest, one per folder, keyed by the folder name. Each block holds
 was, and `files`, one entry per file with its path inside the capsule,
 `file`, and its `sha256`. Every image entry also carries its `colorbar` as
 3.3 asks for it: the range and the colormap, and `signed` and `levels`
-where they apply. A third block, `postprocess`, holds the `chain` of
+where they apply. Since 0.30 every image with a `colorbar` has its `field`
+too, the key of the field drawn, in one of the entries that describe it
+(3.3). A third block, `postprocess`, holds the `chain` of
 the tools that produced those folders outside the solver adapter, each by
 `path` and `sha256` like the main chain. The layers are post-processing of
 the solution, not part of the export, and a reader must be able to tell the
@@ -2344,6 +2368,7 @@ case before anything is corrected.
 | 0.27 | What the manifest says about how the values were formed is checked against `summary.json` (3.6, 4.8). A `courant_definition` that begins `UNRESOLVED` is read as missing (4.2). The minimum of section 2 names the manifest. |
 | 0.28 | A run is read at instants declared before it runs, a scalar may carry the value of a source beside it, and a box periodic in three directions may carry its spectrum in space (4.2, 4.9.4). The profile `fluids` names the quantities of a box with no body; a transient run says what it was solved with and what it cost (4.2, 4.8). A transient run without `signals/` is asked for `time_step`, and `time_step` says how many steps a run took and when it ended (4.2). The Reynolds number is `reference.re`; an extreme says where it was read; `mesh.wall.edge_layers` and `time_mean_check` (4.2). A `stop_reason` names every quantity that failed (4.2.3), and section 5 lists the questions a capsule answers. |
 | 0.29 | `disclosure.json`, the audit of what a capsule exposes, is specified (4.10), and an audited capsule has a suffix (2.1). The gate of a run judged by its windows can be formed again: `n_cycles_gate` and the two formulas; `fixed_point_against_regime_expected` takes the place of `solver_regime_mismatch` (4.2.3). `case` cites the build card and the builder of a case (4.8). No `tIME` in a PNG (3.3). The `numerics` that 0.28 asks for is no longer reported as a leftover (4.2.1). |
+| 0.30 | Every image with a colorbar names its `field` in `manifest.json`, a column of the table beside it where there is one, and a tool reads the label drawn on the image (3.3, 4.8). Which velocity components are signed fields is said (3.3). An expected value whose source forms it otherwise is converted, and `ref` says how (4.2). The standard error of the gate is said to take the cycles as independent, and a program that drives the solver to a fixed point writes `fixed_point_residual` (4.2.3). |
 
 ### 0.3 → 0.4
 
@@ -2981,3 +3006,32 @@ case before anything is corrected.
   capsule in `examples/` or `examples/as-published/` changes its result, with
   or without `--strict`. `check_capsule.py` 1.30 declares 0.29 and runs
   forty-eight checks.
+
+### 0.29 → 0.30
+
+- 3.3 and 4.8: every image with a `colorbar` has its `field` in
+  `manifest.json`, in one of the entries that describe it. New check
+  `colorbar_field`: an image with a colorbar and no `field` warns, and so
+  do two entries of one image that disagree. Where a table stands beside
+  the image under the same name, a `field` that is not one of its columns
+  warns. Where none does, a `field` that is not written as a key warns, and
+  so does one that a table of the capsule writes with other capitals or
+  underscores. The label drawn on the image is read by
+  `tools/read_colorbar_label.py`, outside the validator.
+- 3.3: a velocity component across the stream is a signed field, and every
+  component in a box with no stream; the component along the stream and a
+  magnitude are not. No check is added.
+- 4.2: an expected value whose source forms it with other reference
+  quantities is converted to those of the key, and `ref` gives the number
+  of the source, where it came from and the conversion.
+- 4.2.3: the standard error of the gate takes the cycles as independent,
+  and the text says what follows where they are not. A program that drives
+  the solver to its fixed point writes `fixed_point_residual`. No formula
+  and no threshold changes.
+- Compatibility: `colorbar_field` counts where the declared version is 0.30
+  or later (4.8); below it, it reports as information. The 64 colorbars
+  recorded in `examples/` are of 50 images; 26 of them have a `field` and
+  24 have none. Of the 26, one is not a key: `Pressure Coefficient`, in
+  `capsule_naca0012_aoa5_xtr`. No capsule in `examples/` or
+  `examples/as-published/` changes its result, with or without `--strict`.
+  `check_capsule.py` 1.31 declares 0.30 and runs forty-nine checks.

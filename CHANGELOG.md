@@ -2,7 +2,15 @@
 
 What changed in the Simulation Capsule, newest first: the specification, the validator, the extractor and the example capsules. Each release is a version of `SPEC.md`, tagged `spec-0.N`; tools, macros and capsules are listed under the version they were written for. Until 1.0 a version may change what counts as a valid capsule. When it does, section 6 of `SPEC.md` says how, and `tools/check_capsule.py` counts each new check from the version a capsule declares, so a capsule published earlier stays valid as published.
 
-## Since 0.29 (on main)
+## 0.30 (2027-01-02)
+
+### The field a colorbar shows
+
+3.3 has asked since 0.19 that a colorbar be labelled with the key of its field, and nothing checked it. From 0.30 every image with a `colorbar` has its `field` in `manifest.json`, in one of the entries that describe it. `check_capsule.py` 1.31 declares SPEC 0.30 and runs forty-nine checks; the new one, `colorbar_field`, warns on an image with a colorbar and no `field`, on two entries of one image that disagree, on a `field` that is not a column of the table beside the image and, where no table stands beside it, on a `field` that is not written as a key or that a table of the capsule writes otherwise. It counts where the declared version is 0.30 or later, so no capsule in `examples/` changes its result. No key is added for the label: the label is in the image, and `tools/read_colorbar_label.py` reads it there with Tesseract and answers `match`, `differs` or `unread`. Over the 26 images of `examples/` that declare a field it finds 8 that differ, the planes of the two AcuSolve cubes, which draw `u/U`; they were built to 0.18 and stay as published.
+
+### What a sign, a source and a standard error assume
+
+3.3: a velocity component across the stream is a signed field, and every component in a box with no stream; the component along the stream and a magnitude are not. 4.2: an expected value whose source forms it with other reference quantities is converted to those of the key, and `ref` gives the number of the source, the equation or table it came from, and the conversion. 4.2.3: the standard error of the gate takes the cycles as independent, and the text now says so and what follows where a slower mode makes the window means move together; a program that drives the solver to its fixed point writes `fixed_point_residual`. No formula and no threshold changes.
 
 ### `tools/audit_capsule.py`, and the Ahmed body audited and cleared (2026-12-31)
 

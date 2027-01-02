@@ -40,8 +40,8 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setup_v2  # noqa: E402
 
-SPEC_VERSION = "0.29"
-TOOL_VERSION = "1.30"
+SPEC_VERSION = "0.30"
+TOOL_VERSION = "1.31"
 
 ERROR = "ERROR"
 WARN = "WARN"
@@ -205,6 +205,7 @@ SINCE_0_24 = (0, 24)
 SINCE_0_27 = (0, 27)
 SINCE_0_28 = (0, 28)
 SINCE_0_29 = (0, 29)
+SINCE_0_30 = (0, 30)
 # 4.2: the profiles this validator knows; a capsule without the key is
 # read as ["fluids"].
 PROFILES = ("fluids",)
@@ -2581,6 +2582,122 @@ def check_signed_range(root, entries):
     return check
 
 
+# New in SPEC 0.30: the key of the field a colorbar shows. A key is letters,
+# digits and underscores; the name a solver gives a field has spaces.
+FIELD_KEY_FORM = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
+def colorbar_holders(node, trail=(), image=None):
+    """Every object of the manifest that records a colorbar: where it sits,
+    the image it describes and the object. The field drawn is written beside
+    the colorbar, not inside it. A recipe that names no file describes the
+    image of the entry that holds it."""
+    if isinstance(node, dict):
+        name = node.get("file")
+        if isinstance(name, str) and name.lower().endswith(".png"):
+            image = name.replace("\\", "/")
+        if isinstance(node.get("colorbar"), dict):
+            yield "/".join(trail) or "manifest.json", image, node
+        for key, value in node.items():
+            for found in colorbar_holders(value, trail + (str(key),), image):
+                yield found
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            for found in colorbar_holders(value, trail + (str(i),), image):
+                yield found
+
+
+def colorbar_images(manifest):
+    """[(image, [(where, object), ...])] in the order the manifest gives
+    them: several entries may describe one image, and they are read
+    together. An entry that names no image stands alone."""
+    order, groups = [], {}
+    for where, image, holder in colorbar_holders(manifest):
+        key = image if image is not None else "entry " + where
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append((where, holder))
+    return [(key, groups[key]) for key in order]
+
+
+def csv_columns(root, rel):
+    """The column names of one CSV table: its first line that is neither a
+    comment nor empty. None when the file cannot be read."""
+    try:
+        text, _ = read_text(os.path.join(root, rel))
+    except (ValueError, OSError):
+        return None
+    for line in text.splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        return [name.strip() for name in line.split(",")]
+    return []
+
+
+def bare_key(text):
+    """A key without its capitals and its underscores."""
+    return "".join(c for c in text.lower() if c.isalnum())
+
+
+def check_colorbar_field(root, entries):
+    check = Check("colorbar_field", "Every image with a colorbar names the "
+                  "field it shows by its key", "SPEC 3.3")
+    if "manifest.json" not in entries:
+        check.skip("no manifest.json")
+        return check
+    images = colorbar_images(load_json(root, "manifest.json"))
+    if not images:
+        check.skip("no colorbar recorded")
+        return check
+    flag = since(check, root, SINCE_0_30)
+    present = {e.replace("\\", "/"): e for e in entries}
+    columns = {}         # column name -> the table that holds it
+    for rel in sorted(present):
+        if rel.lower().endswith(".csv"):
+            for name in csv_columns(root, present[rel]) or []:
+                columns.setdefault(name, rel)
+    for image, records in images:
+        fields = [h["field"] for _, h in records if "field" in h]
+        if not fields:
+            flag("%s has a colorbar and no field in any entry that "
+                 "describes it: a scale that does not say what it measures"
+                 % image, "manifest.json")
+            continue
+        if any(not isinstance(f, str) or not f for f in fields):
+            flag("%s: field is %r, not the key of a field"
+                 % (image, [f for f in fields
+                            if not isinstance(f, str) or not f][0]),
+                 "manifest.json")
+            continue
+        if len(set(fields)) > 1:
+            flag("%s is given two fields, %s: the entries that describe one "
+                 "image agree" % (image, " and ".join(
+                     repr(f) for f in sorted(set(fields)))),
+                 "manifest.json")
+            continue
+        field = fields[0]
+        table = os.path.splitext(image)[0] + ".csv"
+        if table in present:
+            own = csv_columns(root, present[table])
+            if own is not None and field not in own:
+                flag("%s: field is %r, and %s beside it has no column of "
+                     "that name" % (image, field, table), "manifest.json")
+        elif not FIELD_KEY_FORM.match(field):
+            flag("%s: field is %r, not a key: an image with no table of "
+                 "its own still names the field by its key, in letters, "
+                 "digits and underscores" % (image, field), "manifest.json")
+        elif field not in columns:
+            near = sorted(name for name in columns
+                          if bare_key(name) == bare_key(field))
+            if near:
+                flag("%s: field is %r, and %s writes that field %r: the "
+                     "key is the name of the column"
+                     % (image, field, columns[near[0]], near[0]),
+                     "manifest.json")
+    return check
+
+
 def header_lines(text):
     """The comment lines a CSV opens with. A blank line among them does not
     end the header: a file whose CRLF line ends were written in text mode
@@ -4354,6 +4471,7 @@ CHECKS = [
     check_png_metadata,
     check_view_field,
     check_signed_range,
+    check_colorbar_field,
     check_image_layout,
     check_card_source,
     check_published_card,

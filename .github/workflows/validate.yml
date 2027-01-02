@@ -31,6 +31,10 @@ jobs:
           python3 tools/test_wall_topology.py
       - name: Self test the pack and the read receipt
         run: python3 tools/test_capsule_pack.py
+      # The bar has to be found in the pixels and a reading has to get its
+      # verdict. What Tesseract reads is not tested here.
+      - name: Self test the colorbar label reader
+        run: python3 tools/test_read_colorbar_label.py --no-ocr
       # The audit has to give back the two Ahmed body capsules of Part 10
       # byte for byte, and every failure it can report has to fire once.
       - name: Self test the disclosure audit

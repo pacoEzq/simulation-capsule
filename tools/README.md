@@ -47,11 +47,11 @@ These read a capsule and write nothing into it.
 
 | Script | Checks |
 |--------|--------|
-| `check_capsule.py` | a capsule against [SPEC.md](../SPEC.md), forty-eight checks, each citing its section |
-| `test_check_capsule.py` | that every one of those forty-eight checks fails on at least one fixture |
+| `check_capsule.py` | a capsule against [SPEC.md](../SPEC.md), forty-nine checks, each citing its section |
+| `test_check_capsule.py` | that every one of those forty-nine checks fails on at least one fixture |
 | `check_frozen.py` | that `examples/as-published/` still matches `examples/frozen.sha256` byte for byte |
 
-`check_capsule.py` 1.30 follows SPEC 0.29 and needs only the standard library. A
+`check_capsule.py` 1.31 follows SPEC 0.30 and needs only the standard library. A
 capsule runs the checks its layers call for: fifteen without plane sections or a
 comparison, seventeen with plane sections, eighteen with the `diff` extension and
 twenty with both, one more in each case when it carries `views/` and one more
@@ -60,7 +60,8 @@ when its `setup.txt` is written in the compact notation, one more with
 0.15 there is one more for a capsule with a plane table or `samples.csv`, one
 more when a statistic declares a span and one more with a `candidates` block,
 and since 0.16 one more with `lines/`. Since 0.17 there is one more for a
-capsule with `modes/` or `snapshots/`.
+capsule with `modes/` or `snapshots/`. Since 0.30 there is one more for a capsule
+whose `manifest.json` records a colorbar.
 A rule an older capsule could not have met, such as the `environment` block of
 0.4, warns, and fails under `--strict`. What 0.15 or a later version adds is
 counted only where `manifest.json` declares that `spec_version` or a later
@@ -92,6 +93,26 @@ Before you answer, give a read receipt for this pack in the form of SPEC
 4.12: for each text file whole, cut or not read, with the end mark of each
 whole file, and how many images you saw. Of a file you do not have whole,
 say that you have not read it, not that the capsule lacks it.
+```
+
+## Colorbar label
+
+| Script | Does |
+|--------|------|
+| `read_colorbar_label.py` | finds the colorbar of each image in its pixels, reads the label drawn beside it and compares it with the `field` that `manifest.json` declares ([SPEC 3.3](../SPEC.md)) |
+| `test_read_colorbar_label.py` | proves that the bar is found in three images drawn by three renderers and that a reading gets the verdict stated; with Tesseract installed, that the labels of three capsules read as they do |
+
+`check_capsule.py` checks the key that the manifest declares (`colorbar_field`).
+The label that was drawn is in the image, and reading it takes a program the
+validator does not ask for, so it is read here, by whoever exports the capsule:
+the tool needs `tesseract`, version 4 or later, on the path. It answers `match`,
+`differs` or `unread` for each image, and `unread` is not a finding. Over the 26
+images of `examples/` that declare a field, 16 match, 2 are unread and 8 differ:
+the plane images of the two AcuSolve cube capsules, built to 0.18, which draw
+`u/U` where the manifest says `u_over_U`.
+
+```bash
+python read_colorbar_label.py ../examples/capsule_cube_re0300_acu
 ```
 
 ## Disclosure audit
